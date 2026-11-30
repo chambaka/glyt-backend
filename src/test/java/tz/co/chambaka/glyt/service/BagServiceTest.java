@@ -24,9 +24,13 @@ import tz.co.chambaka.glyt.domain.enums.OpsEnums.ExceptionType;
 import tz.co.chambaka.glyt.domain.enums.OpsEnums.PhotoStage;
 import tz.co.chambaka.glyt.domain.enums.OpsEnums.Priority;
 import tz.co.chambaka.glyt.domain.enums.Role;
+import tz.co.chambaka.glyt.repo.AuditLogRepository;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BagSealRepository;
+import tz.co.chambaka.glyt.repo.BaggageExceptionRepository;
 import tz.co.chambaka.glyt.repo.BookingRepository;
+import tz.co.chambaka.glyt.repo.CustodyEventRepository;
+import tz.co.chambaka.glyt.repo.ManifestBagRepository;
 import tz.co.chambaka.glyt.repo.PhotoRepository;
 import tz.co.chambaka.glyt.repo.StorageLocationRepository;
 import tz.co.chambaka.glyt.repo.TrackingTokenRepository;
@@ -66,6 +70,10 @@ class BagServiceTest {
     @Mock TrackingTokenRepository trackingTokens;
     @Mock PhotoRepository photos;
     @Mock StorageLocationRepository storage;
+    @Mock ManifestBagRepository manifestBags;
+    @Mock CustodyEventRepository custodyEvents;
+    @Mock AuditLogRepository auditLogs;
+    @Mock BaggageExceptionRepository baggageExceptions;
     @Mock StaffContext staff;
     @Mock Journal journal;
     @Mock CodeGenerator codes;
@@ -79,8 +87,9 @@ class BagServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BagService(bags, bookings, seals, trackingTokens, photos, storage, staff, journal, codes,
-                exceptions, queries, TestFixtures.appProperties(), notifications);
+        service = new BagService(bags, bookings, seals, trackingTokens, photos, storage, manifestBags, custodyEvents,
+                auditLogs, baggageExceptions, staff, journal, codes, exceptions, queries, TestFixtures.appProperties(),
+                notifications);
         actor = TestFixtures.staff(Role.KIA_OFFICER, "KIA");
         detail = mock(BagDetail.class);
         when(staff.account()).thenReturn(actor);
@@ -217,7 +226,38 @@ class BagServiceTest {
         api(() -> service.store(1L, "A1"), HttpStatus.FORBIDDEN, "no");
         api(() -> service.ready(1L), HttpStatus.FORBIDDEN, "no");
         api(() -> service.release(1L, new ReleaseRequest("x", true, null, true)), HttpStatus.FORBIDDEN, "no");
+        api(() -> service.transitHotel(1L), HttpStatus.FORBIDDEN, "no");
+        api(() -> service.deliverHotel(1L), HttpStatus.FORBIDDEN, "no");
         verify(bags, never()).findById(any());
+    }
+
+    @Test
+    void transitHotelRequiresHotelOnBooking() {
+        actor = TestFixtures.staff(Role.ZNZ_OFFICER, "ZNZ");
+        when(staff.account()).thenReturn(actor);
+        Bag bag = bag(BagStatus.RECEIVED_ZNZ);
+        bag.getBooking().setZanzibarHotel(null);
+
+        api(() -> service.transitHotel(1L), HttpStatus.BAD_REQUEST, "Zanzibar hotel");
+    }
+
+    @Test
+    void transitAndDeliverHotelHappyPath() {
+        actor = TestFixtures.staff(Role.ZNZ_OFFICER, "ZNZ");
+        when(staff.account()).thenReturn(actor);
+        Bag bag = bag(BagStatus.RECEIVED_ZNZ);
+
+        assertThat(service.transitHotel(1L)).isSameAs(detail);
+        assertThat(bag.getStatus()).isEqualTo(BagStatus.IN_TRANSIT_HOTEL);
+        assertThat(bag.getCurrentLocation()).isEqualTo("HOTEL_TRANSIT");
+        verify(journal).custody(eq(bag), eq(actor), eq(CustodyEventType.HOTEL_TRANSIT), eq("ZNZ"),
+                contains("Hotel Z"), any(), eq(BagStatus.RECEIVED_ZNZ), eq(BagStatus.IN_TRANSIT_HOTEL));
+
+        photos(PhotoStage.HOTEL_DELIVERY);
+        assertThat(service.deliverHotel(1L)).isSameAs(detail);
+        assertThat(bag.getStatus()).isEqualTo(BagStatus.DELIVERED_HOTEL);
+        assertThat(bag.getCurrentLocation()).isEqualTo("HOTEL");
+        verify(notifications).enqueue(eq("EMAIL"), eq("jane@example.com"), eq("BAG_DELIVERED_HOTEL"), contains("GL-1"));
     }
 
     @Test

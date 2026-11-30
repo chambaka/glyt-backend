@@ -12,4 +12,6 @@ public interface PhotoRepository extends JpaRepository<Photo, Long> {
     List<Photo> findByBagIdOrderByCapturedAtAsc(Long bagId);
 
     long countByCapturedById(Long userId);
+
+    void deleteByBagId(Long bagId);
 }

@@ -1,6 +1,7 @@
 package tz.co.chambaka.glyt.web;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,9 +14,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tz.co.chambaka.glyt.domain.enums.Role;
+import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.AirlineService;
 import tz.co.chambaka.glyt.service.DashboardService;
 import tz.co.chambaka.glyt.service.ExceptionService;
+import tz.co.chambaka.glyt.service.KnownFlightService;
+import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.NotificationService;
 import tz.co.chambaka.glyt.service.PortalDepthService;
 import tz.co.chambaka.glyt.service.ReportService;
@@ -24,6 +28,12 @@ import tz.co.chambaka.glyt.service.StorageService;
 import tz.co.chambaka.glyt.service.UserAdminService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AirlineView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AirlineWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightEnsure;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelEnsure;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AuditView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.DashboardView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionRequest;
@@ -62,6 +72,8 @@ public class OpsController {
     private final NotificationService notifications;
     private final PortalDepthService portal;
     private final AirlineService airlines;
+    private final KnownFlightService flights;
+    private final KnownHotelService hotels;
 
     public OpsController(
             DashboardService dashboard,
@@ -72,7 +84,9 @@ public class OpsController {
             StaffContext staff,
             NotificationService notifications,
             PortalDepthService portal,
-            AirlineService airlines
+            AirlineService airlines,
+            KnownFlightService flights,
+            KnownHotelService hotels
     ) {
         this.dashboard = dashboard;
         this.storage = storage;
@@ -83,6 +97,8 @@ public class OpsController {
         this.notifications = notifications;
         this.portal = portal;
         this.airlines = airlines;
+        this.flights = flights;
+        this.hotels = hotels;
     }
 
     @GetMapping("/dashboard")
@@ -163,6 +179,71 @@ public class OpsController {
     public MessageResponse deleteAirline(@PathVariable Long id) {
         airlines.delete(id);
         return new MessageResponse("Airline deleted.", null);
+    }
+
+    @GetMapping("/config/flights")
+    public List<KnownFlightView> listFlights(
+            @RequestParam(required = false) String corridor,
+            @RequestParam(required = false) Boolean active
+    ) {
+        FlightCorridor value = null;
+        if (corridor != null && !corridor.isBlank()) {
+            try {
+                value = FlightCorridor.valueOf(corridor.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Corridor must be INTERNATIONAL_ARRIVAL or ZNZ.");
+            }
+        }
+        return flights.list(value, active);
+    }
+
+    @PostMapping("/config/flights")
+    public KnownFlightView createFlight(@RequestBody KnownFlightWrite request) {
+        return flights.create(request);
+    }
+
+    @PatchMapping("/config/flights/{id}")
+    public KnownFlightView updateFlight(@PathVariable Long id, @RequestBody KnownFlightWrite request) {
+        return flights.update(id, request);
+    }
+
+    @DeleteMapping("/config/flights/{id}")
+    public MessageResponse deleteFlight(@PathVariable Long id) {
+        flights.delete(id);
+        return new MessageResponse("Flight deleted.", null);
+    }
+
+    /** Create-or-return a known flight (customers and staff). */
+    @PostMapping("/flights")
+    public KnownFlightView ensureFlight(@RequestBody KnownFlightEnsure request) {
+        return flights.ensure(request);
+    }
+
+    @GetMapping("/config/hotels")
+    public List<KnownHotelView> listHotels(@RequestParam(required = false) Boolean active) {
+        return hotels.list(active);
+    }
+
+    @PostMapping("/config/hotels")
+    public KnownHotelView createHotel(@RequestBody KnownHotelWrite request) {
+        return hotels.create(request);
+    }
+
+    @PatchMapping("/config/hotels/{id}")
+    public KnownHotelView updateHotel(@PathVariable Long id, @RequestBody KnownHotelWrite request) {
+        return hotels.update(id, request);
+    }
+
+    @DeleteMapping("/config/hotels/{id}")
+    public MessageResponse deleteHotel(@PathVariable Long id) {
+        hotels.delete(id);
+        return new MessageResponse("Hotel deleted.", null);
+    }
+
+    /** Create-or-return a known hotel (customers and staff). */
+    @PostMapping("/hotels")
+    public KnownHotelView ensureHotel(@RequestBody KnownHotelEnsure request) {
+        return hotels.ensure(request);
     }
 
     @GetMapping("/catalog/services")

@@ -50,7 +50,7 @@ class StorageServiceTest {
         assertThat(board.get(1).bagId()).isEqualTo(4L);
         assertThat(board.get(1).bagCode()).isEqualTo("GL-4");
         assertThat(board.get(1).customerName()).isEqualTo("Jane Traveler");
-        assertThat(board.get(1).expectedCollection()).isEqualTo("2026-01-11");
+        assertThat(board.get(1).expectedCollection()).isEqualTo("2026-01-09");
         assertThat(board.get(1).arrivalDate()).isEqualTo(bag.getUpdatedAt().toString());
     }
 

@@ -202,7 +202,7 @@ class ReportServiceTest {
 
         assertThat(rows[0]).isEqualTo("position,status,bag_id,customer,expected_collection");
         assertThat(rows[1]).isEqualTo("\"A1\",\"Available\",\"\",\"\",\"\"");
-        assertThat(rows[2]).isEqualTo("\"A2\",\"Occupied\",\"GL-5\",\"Jane Traveler\",\"2026-01-11\"");
+        assertThat(rows[2]).isEqualTo("\"A2\",\"Occupied\",\"GL-5\",\"Jane Traveler\",\"2026-01-09\"");
     }
 
     // ---- exceptions / collections / audits ----

@@ -18,9 +18,13 @@ import tz.co.chambaka.glyt.domain.enums.OpsEnums.ExceptionState;
 import tz.co.chambaka.glyt.domain.enums.OpsEnums.ExceptionType;
 import tz.co.chambaka.glyt.domain.enums.OpsEnums.PhotoStage;
 import tz.co.chambaka.glyt.domain.enums.OpsEnums.Priority;
+import tz.co.chambaka.glyt.repo.AuditLogRepository;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BagSealRepository;
+import tz.co.chambaka.glyt.repo.BaggageExceptionRepository;
 import tz.co.chambaka.glyt.repo.BookingRepository;
+import tz.co.chambaka.glyt.repo.CustodyEventRepository;
+import tz.co.chambaka.glyt.repo.ManifestBagRepository;
 import tz.co.chambaka.glyt.repo.PhotoRepository;
 import tz.co.chambaka.glyt.repo.StorageLocationRepository;
 import tz.co.chambaka.glyt.repo.TrackingTokenRepository;
@@ -50,6 +54,10 @@ public class BagService {
     private final TrackingTokenRepository trackingTokens;
     private final PhotoRepository photos;
     private final StorageLocationRepository storage;
+    private final ManifestBagRepository manifestBags;
+    private final CustodyEventRepository custodyEvents;
+    private final AuditLogRepository auditLogs;
+    private final BaggageExceptionRepository baggageExceptions;
     private final StaffContext staff;
     private final Journal journal;
     private final CodeGenerator codes;
@@ -65,6 +73,10 @@ public class BagService {
             TrackingTokenRepository trackingTokens,
             PhotoRepository photos,
             StorageLocationRepository storage,
+            ManifestBagRepository manifestBags,
+            CustodyEventRepository custodyEvents,
+            AuditLogRepository auditLogs,
+            BaggageExceptionRepository baggageExceptions,
             StaffContext staff,
             Journal journal,
             CodeGenerator codes,
@@ -79,6 +91,10 @@ public class BagService {
         this.trackingTokens = trackingTokens;
         this.photos = photos;
         this.storage = storage;
+        this.manifestBags = manifestBags;
+        this.custodyEvents = custodyEvents;
+        this.auditLogs = auditLogs;
+        this.baggageExceptions = baggageExceptions;
         this.staff = staff;
         this.journal = journal;
         this.codes = codes;
@@ -296,6 +312,54 @@ public class BagService {
     }
 
     @Transactional
+    public BagDetail transitHotel(Long id) {
+        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+        UserAccount actor = staff.account();
+        Bag bag = load(id);
+        if (bag.getStatus() != BagStatus.RECEIVED_ZNZ && bag.getStatus() != BagStatus.STORED && bag.getStatus() != BagStatus.READY) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "This bag is " + bag.getStatus().staffLabel() + ". Mark it received in Zanzibar before hotel transit.");
+        }
+        String hotel = bag.getBooking() == null ? null : bag.getBooking().getZanzibarHotel();
+        if (hotel == null || hotel.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Set the Zanzibar hotel on the booking before hotel delivery.");
+        }
+        BagStatus previous = bag.getStatus();
+        bag.setStorageLocation(null);
+        bag.setStatus(BagStatus.IN_TRANSIT_HOTEL);
+        bag.setCurrentLocation("HOTEL_TRANSIT");
+        bag.setUpdatedAt(Instant.now());
+        journal.custody(bag, actor, CustodyEventType.HOTEL_TRANSIT, "ZNZ", "En route to " + hotel.trim(),
+                bag.getSealNumber(), previous, BagStatus.IN_TRANSIT_HOTEL);
+        journal.audit(bag, actor, "ZNZ", "en route to hotel", previous.name(), BagStatus.IN_TRANSIT_HOTEL.name());
+        return queries.toDetail(bag);
+    }
+
+    @Transactional
+    public BagDetail deliverHotel(Long id) {
+        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+        UserAccount actor = staff.account();
+        Bag bag = load(id);
+        expect(bag, BagStatus.IN_TRANSIT_HOTEL);
+        requirePhoto(id, PhotoStage.HOTEL_DELIVERY, "Hotel delivery photo");
+        String hotel = bag.getBooking() == null || bag.getBooking().getZanzibarHotel() == null
+                ? "hotel"
+                : bag.getBooking().getZanzibarHotel().trim();
+        BagStatus previous = bag.getStatus();
+        bag.setStatus(BagStatus.DELIVERED_HOTEL);
+        bag.setCurrentLocation("HOTEL");
+        bag.setUpdatedAt(Instant.now());
+        journal.custody(bag, actor, CustodyEventType.HOTEL_DELIVERY, "HOTEL", "Delivered to " + hotel,
+                bag.getSealNumber(), previous, BagStatus.DELIVERED_HOTEL);
+        journal.audit(bag, actor, "ZNZ", "delivered to hotel", previous.name(), BagStatus.DELIVERED_HOTEL.name());
+        notifications.enqueue("EMAIL", bag.getCustomer().getEmail(), "BAG_DELIVERED_HOTEL",
+                "{\"bagCode\":\"" + bag.getCode() + "\",\"hotel\":\"" + hotel.replace("\"", "") + "\",\"trackUrl\":\""
+                        + queries.trackingUrl(bag) + "\"}");
+        refreshBookingStatus(bag.getBooking());
+        return queries.toDetail(bag);
+    }
+
+    @Transactional
     public BagDetail cancel(Long id) {
         staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.KIA_OFFICER);
         UserAccount actor = staff.account();
@@ -310,6 +374,54 @@ public class BagService {
         return queries.toDetail(bag);
     }
 
+    @Transactional
+    public void delete(Long id) {
+        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.KIA_OFFICER);
+        Bag bag = load(id);
+        assertDeletable(bag);
+        Booking booking = bag.getBooking();
+        if (bag.getStorageLocation() != null) {
+            bag.setStorageLocation(null);
+            bags.save(bag);
+        }
+        Long bagId = bag.getId();
+        if (bag.getManifestLink() != null) {
+            bag.setManifestLink(null);
+            bags.save(bag);
+        }
+        manifestBags.deleteByBagId(bagId);
+        photos.deleteByBagId(bagId);
+        seals.deleteByBagId(bagId);
+        custodyEvents.deleteByBagId(bagId);
+        auditLogs.deleteByBagId(bagId);
+        baggageExceptions.deleteByBagId(bagId);
+        trackingTokens.deleteByBagId(bagId);
+        bags.delete(bag);
+        if (booking != null && booking.getId() != null) {
+            refreshBookingStatus(booking);
+        }
+    }
+
+    public void assertDeletable(Bag bag) {
+        // Admin console cleanup may remove bags at any stage (and bookings that still reference them).
+        if (staff.principal().role() == tz.co.chambaka.glyt.domain.enums.Role.ADMIN) {
+            return;
+        }
+        if (bag.getManifest() != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    bag.getCode() + " is on a manifest. Remove it from the manifest before deleting.");
+        }
+        BagStatus status = bag.getStatus();
+        if (status != BagStatus.BOOKED
+                && status != BagStatus.CANCELLED
+                && status != BagStatus.RECEIVED_KIA
+                && status != BagStatus.SEALED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    bag.getCode() + " is " + status.staffLabel()
+                            + ". Only bags that have not been handed to the airline can be deleted.");
+        }
+    }
+
     private void refreshBookingStatus(Booking booking) {
         if (booking == null || booking.getId() == null) {
             return;
@@ -319,8 +431,7 @@ public class BagService {
             return;
         }
         boolean allCancelled = related.stream().allMatch(row -> row.getStatus() == BagStatus.CANCELLED);
-        boolean allTerminal = related.stream().allMatch(row ->
-                row.getStatus() == BagStatus.COLLECTED || row.getStatus() == BagStatus.CANCELLED);
+        boolean allTerminal = related.stream().allMatch(row -> row.getStatus().isTerminal());
         String next = allCancelled ? "CANCELLED" : allTerminal ? "CLOSED" : "OPEN";
         if (!next.equals(booking.getStatus())) {
             booking.setStatus(next);
@@ -346,6 +457,12 @@ public class BagService {
         } else if (next == BagStatus.COLLECTED) {
             bag.setStorageLocation(null);
             bag.setCurrentLocation("CUSTOMER");
+        } else if (next == BagStatus.IN_TRANSIT_HOTEL) {
+            bag.setStorageLocation(null);
+            bag.setCurrentLocation("HOTEL_TRANSIT");
+        } else if (next == BagStatus.DELIVERED_HOTEL) {
+            bag.setStorageLocation(null);
+            bag.setCurrentLocation("HOTEL");
         } else if (next == BagStatus.HANDED_AIRLINE) {
             bag.setStorageLocation(null);
             bag.setCurrentLocation("AIRLINE");

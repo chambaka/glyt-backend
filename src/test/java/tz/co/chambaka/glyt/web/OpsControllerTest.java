@@ -9,9 +9,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import tz.co.chambaka.glyt.domain.enums.Role;
+import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.AirlineService;
 import tz.co.chambaka.glyt.service.DashboardService;
 import tz.co.chambaka.glyt.service.ExceptionService;
+import tz.co.chambaka.glyt.service.KnownFlightService;
+import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.NotificationService;
 import tz.co.chambaka.glyt.service.PortalDepthService;
 import tz.co.chambaka.glyt.service.ReportService;
@@ -20,6 +23,12 @@ import tz.co.chambaka.glyt.service.StorageService;
 import tz.co.chambaka.glyt.service.UserAdminService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AirlineView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AirlineWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightEnsure;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelEnsure;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AuditView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.DashboardView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionRequest;
@@ -74,6 +83,10 @@ class OpsControllerTest {
     PortalDepthService portal;
     @Mock
     AirlineService airlines;
+    @Mock
+    KnownFlightService flights;
+    @Mock
+    KnownHotelService hotels;
     @InjectMocks
     OpsController controller;
 
@@ -181,7 +194,48 @@ class OpsControllerTest {
         assertThat(controller.listAirlines(null)).isEmpty();
     }
 
+    @Test
+    void flightsCrudAndEnsure() {
+        List<KnownFlightView> rows = List.of(mock(KnownFlightView.class));
+        KnownFlightView one = mock(KnownFlightView.class);
+        KnownFlightWrite write = mock(KnownFlightWrite.class);
+        KnownFlightEnsure ensure = mock(KnownFlightEnsure.class);
+        when(flights.list(FlightCorridor.ZNZ, true)).thenReturn(rows);
+        when(flights.create(write)).thenReturn(one);
+        when(flights.update(9L, write)).thenReturn(one);
+        when(flights.ensure(ensure)).thenReturn(one);
+
+        assertThat(controller.listFlights("ZNZ", true)).isSameAs(rows);
+        assertThat(controller.createFlight(write)).isSameAs(one);
+        assertThat(controller.updateFlight(9L, write)).isSameAs(one);
+        assertThat(controller.ensureFlight(ensure)).isSameAs(one);
+
+        MessageResponse deleted = controller.deleteFlight(9L);
+        verify(flights).delete(9L);
+        assertThat(deleted.message()).isEqualTo("Flight deleted.");
+    }
+
     // ---- service catalogue ----
+
+
+    @Test
+    void hotelConfigAndEnsureDelegate() {
+        List<KnownHotelView> rows = List.of(new KnownHotelView(1, "Park Hyatt Zanzibar", "Stone Town", "Park Hyatt Zanzibar — Stone Town", true, 10));
+        KnownHotelWrite write = new KnownHotelWrite("Park Hyatt Zanzibar", "Stone Town", true, 10);
+        KnownHotelView one = rows.getFirst();
+        KnownHotelEnsure ensure = new KnownHotelEnsure("Custom Hotel", null);
+        when(hotels.list(true)).thenReturn(rows);
+        when(hotels.create(write)).thenReturn(one);
+        when(hotels.update(9L, write)).thenReturn(one);
+        when(hotels.ensure(ensure)).thenReturn(one);
+
+        assertThat(controller.listHotels(true)).isSameAs(rows);
+        assertThat(controller.createHotel(write)).isSameAs(one);
+        assertThat(controller.updateHotel(9L, write)).isSameAs(one);
+        assertThat(controller.ensureHotel(ensure)).isSameAs(one);
+        assertThat(controller.deleteHotel(9L).message()).containsIgnoringCase("deleted");
+        verify(hotels).delete(9L);
+    }
 
     @Test
     void catalogServicesCrud() {

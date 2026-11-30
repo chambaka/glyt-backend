@@ -8,6 +8,8 @@ public enum BagStatus {
     RECEIVED_ZNZ,
     STORED,
     READY,
+    IN_TRANSIT_HOTEL,
+    DELIVERED_HOTEL,
     COLLECTED,
     CANCELLED;
 
@@ -20,7 +22,9 @@ public enum BagStatus {
             case RECEIVED_ZNZ -> 4;
             case STORED -> 5;
             case READY -> 6;
-            case COLLECTED -> 7;
+            case IN_TRANSIT_HOTEL -> 7;
+            case DELIVERED_HOTEL -> 8;
+            case COLLECTED -> 9;
             case CANCELLED -> -1;
         };
     }
@@ -34,6 +38,8 @@ public enum BagStatus {
             case RECEIVED_ZNZ -> "Received in Zanzibar";
             case STORED -> "Stored in Zanzibar";
             case READY -> "Ready for collection";
+            case IN_TRANSIT_HOTEL -> "En route to hotel";
+            case DELIVERED_HOTEL -> "Delivered to hotel";
             case COLLECTED -> "Collected";
             case CANCELLED -> "Cancelled";
         };
@@ -42,14 +48,18 @@ public enum BagStatus {
     public String customerLabel() {
         return switch (this) {
             case BOOKED -> "Booking confirmed";
-            case RECEIVED_KIA -> "Bag received at Kilimanjaro";
-            case SEALED -> "Secured for transfer";
-            case HANDED_AIRLINE -> "On the way to Zanzibar";
+            case RECEIVED_KIA, SEALED -> "Collected at Kilimanjaro";
+            case HANDED_AIRLINE -> "Departed to Zanzibar";
             case RECEIVED_ZNZ -> "Arrived in Zanzibar";
-            case STORED -> "Secured in Zanzibar";
-            case READY -> "Ready for collection";
+            case STORED, READY -> "In Zanzibar";
+            case IN_TRANSIT_HOTEL -> "On the way to your hotel";
+            case DELIVERED_HOTEL -> "Delivered to hotel";
             case COLLECTED -> "Collected";
             case CANCELLED -> "Booking cancelled";
         };
+    }
+
+    public boolean isTerminal() {
+        return this == DELIVERED_HOTEL || this == COLLECTED || this == CANCELLED;
     }
 }

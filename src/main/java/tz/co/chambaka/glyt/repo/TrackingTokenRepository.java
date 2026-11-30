@@ -7,4 +7,6 @@ import java.util.Optional;
 
 public interface TrackingTokenRepository extends JpaRepository<TrackingToken, Long> {
     Optional<TrackingToken> findByTokenAndRevokedAtIsNull(String token);
+
+    void deleteByBagId(Long bagId);
 }

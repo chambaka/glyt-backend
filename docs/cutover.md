@@ -17,7 +17,7 @@ Use with `docs/production.md`. Sign each block. Do not skip backups.
 
 - [ ] Final pilot data export / backup of MySQL and photo storage
 - [ ] Confirm Nginx proxies to host API; only HTTPS public
-- [ ] Payment provider sandbox keys swapped for live keys (or confirm sandbox stay for soft launch)
+- [ ] CRDB Lipa Hapa merchant credentials live (`CRDB_MERCHANT_ID` / `CRDB_ACCESS_KEY` / `CRDB_PROFILE_ID`); set `APP_PAYMENTS_SANDBOX=false` (or confirm sandbox stay for soft launch)
 - [ ] Website build pointed at production API base URL
 - [ ] Admin UI production build deployed behind HTTPS
 - [ ] Freeze non-essential schema changes

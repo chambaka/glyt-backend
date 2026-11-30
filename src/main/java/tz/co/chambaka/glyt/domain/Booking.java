@@ -34,6 +34,10 @@ public class Booking {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "quotation_id")
+    private Quotation quotation;
+
     @Column(nullable = false)
     private String status = "OPEN";
 
@@ -45,6 +49,9 @@ public class Booking {
 
     @Column(nullable = false)
     private String zanzibarTravelDate;
+
+    @Column(nullable = false)
+    private String zanzibarDepartureDate;
 
     private String zanzibarFlight;
     private String tourOperator;

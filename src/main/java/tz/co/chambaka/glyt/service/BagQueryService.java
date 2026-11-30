@@ -153,6 +153,8 @@ public class BagQueryService {
     }
 
     public BagSummary summary(Bag bag) {
+        var manifest = bag.getManifest();
+        var window = BagTravelWindow.tryForBooking(bag.getBooking());
         return new BagSummary(
                 bag.getId(),
                 bag.getCode(),
@@ -166,8 +168,13 @@ public class BagQueryService {
                 bag.getSealNumber(),
                 bag.getWeightKg(),
                 bag.getUpdatedAt().toString(),
-                bag.getManifest() == null ? null : bag.getManifest().getNumber(),
-                travelDate(bag)
+                manifest == null ? null : manifest.getNumber(),
+                manifest == null ? null : manifest.getAirline(),
+                manifest == null ? null : manifest.getFlightNumber(),
+                travelDate(bag),
+                bag.getBooking() == null ? null : bag.getBooking().getZanzibarDepartureDate(),
+                window == null ? null : window.earliestIso(),
+                window == null ? null : window.latestIso()
         );
     }
 
@@ -184,6 +191,7 @@ public class BagQueryService {
     private CustomerView customer(Bag bag, boolean showPassport) {
         Customer customer = bag.getCustomer();
         var booking = bag.getBooking();
+        var window = BagTravelWindow.tryForBooking(booking);
         return new CustomerView(
                 customer.getId(),
                 customer.getFullName(),
@@ -194,13 +202,16 @@ public class BagQueryService {
                 booking == null ? null : booking.getInternationalArrivalFlight(),
                 booking == null ? null : booking.getKiaArrivalDate(),
                 booking == null ? null : booking.getZanzibarTravelDate(),
+                booking == null ? null : booking.getZanzibarDepartureDate(),
                 booking == null ? null : booking.getZanzibarFlight(),
                 booking == null ? null : booking.getTourOperator(),
                 booking == null ? null : booking.getBookingReference(),
                 booking == null ? null : booking.getZanzibarHotel(),
                 booking == null ? null : booking.getNotes(),
                 booking == null ? 0 : booking.getId(),
-                booking == null ? null : booking.getBookingNumber()
+                booking == null ? null : booking.getBookingNumber(),
+                window == null ? null : window.earliestIso(),
+                window == null ? null : window.latestIso()
         );
     }
 
@@ -232,25 +243,32 @@ public class BagQueryService {
             }
             case RECEIVED_ZNZ -> {
                 if (znz) {
+                    actions.add("transitHotel");
                     actions.add("store");
                 }
             }
             case STORED -> {
                 if (znz) {
+                    actions.add("transitHotel");
                     actions.add("ready");
                 }
             }
             case READY -> {
                 if (znz) {
+                    actions.add("transitHotel");
                     actions.add("release");
                 }
             }
-            case COLLECTED, CANCELLED -> {
+            case IN_TRANSIT_HOTEL -> {
+                if (znz) {
+                    actions.add("deliverHotel");
+                }
+            }
+            case DELIVERED_HOTEL, COLLECTED, CANCELLED -> {
             }
         }
         if (staff.principal().role() != Role.READONLY
-                && bag.getStatus() != BagStatus.COLLECTED
-                && bag.getStatus() != BagStatus.CANCELLED) {
+                && !bag.getStatus().isTerminal()) {
             actions.add("exception");
         }
         if (staff.principal().role() == Role.ADMIN) {

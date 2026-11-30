@@ -12,4 +12,6 @@ public interface ManifestBagRepository extends JpaRepository<ManifestBag, Long> 
     List<ManifestBag> findByManifestId(Long manifestId);
 
     void deleteByBagId(Long bagId);
+
+    void deleteByManifestId(Long manifestId);
 }

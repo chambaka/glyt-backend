@@ -72,10 +72,15 @@ app:
   seed:
     enabled: true
   payments:
+    # Pilot: sandbox complete URLs. Production cards: CRDB Lipa Hapa online gateway.
     sandbox: true
     webhook-secret: golyt-webhook-dev-secret
     mobile-money-checkout-base: http://localhost:8080/api/v1/payments/sandbox
     card-checkout-base: http://localhost:8080/api/v1/payments/sandbox
+    card-processor: CRDB_LIPA_HAPA
+    crdb-merchant-id: ${CRDB_MERCHANT_ID:}
+    crdb-access-key: ${CRDB_ACCESS_KEY:}
+    crdb-profile-id: ${CRDB_PROFILE_ID:}
 
 management:
   endpoints:

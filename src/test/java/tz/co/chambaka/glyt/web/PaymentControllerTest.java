@@ -46,6 +46,13 @@ class PaymentControllerTest {
     }
 
     @Test
+    void staffInitiateDelegates() {
+        PaymentInitiateRequest request = mock(PaymentInitiateRequest.class);
+        when(payments.staffInitiate(request)).thenReturn(view);
+        assertThat(controller.staffInitiate(request)).isSameAs(view);
+    }
+
+    @Test
     void initiatePropagatesErrors() {
         PaymentInitiateRequest request = mock(PaymentInitiateRequest.class);
         when(payments.initiate(request)).thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "bad"));

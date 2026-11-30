@@ -200,7 +200,7 @@ class CustomerPortalServiceTest {
     // ---- createBooking ----
 
     private CustomerBookingRequest bookingRequest(Long quotationId) {
-        return new CustomerBookingRequest(quotationId, " KQ 1 ", "2026-03-01", "2026-03-02", " PW 1 ", null, " ", " Hotel ", " note ");
+        return new CustomerBookingRequest(quotationId, " KQ 1 ", "2026-03-01", "2026-03-02", "2026-03-04", " PW 1 ", null, " ", " Hotel ", " note ");
     }
 
     @Test
@@ -252,12 +252,14 @@ class CustomerPortalServiceTest {
     @Test
     void createBookingValidatesTravelFields() {
         when(quotations.findById(4L)).thenReturn(Optional.of(quotation(account, null)));
-        api(() -> service.createBooking(new CustomerBookingRequest(4L, null, "2026-03-01", "2026-03-02", null, null, null, null, null)),
+        api(() -> service.createBooking(new CustomerBookingRequest(4L, null, "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
                 HttpStatus.BAD_REQUEST, "International arrival flight");
-        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "x", "2026-03-02", null, null, null, null, null)),
+        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "x", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
                 HttpStatus.BAD_REQUEST, "KIA arrival date");
-        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "2026-03-01", "x", null, null, null, null, null)),
+        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "2026-03-01", "x", "2026-03-04", null, null, null, "Hotel", null)),
                 HttpStatus.BAD_REQUEST, "Zanzibar travel date");
+        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, null, null)),
+                HttpStatus.BAD_REQUEST, "Zanzibar hotel");
     }
 
     // ---- myBookings / cancel ----

@@ -58,6 +58,7 @@ class ManifestServiceTest {
     @Mock CodeGenerator codes;
     @Mock ExceptionService exceptionService;
     @Mock AirlineService airlineService;
+    @Mock ShipmentService shipmentService;
 
     private ManifestService service;
     private UserAccount actor;
@@ -65,7 +66,7 @@ class ManifestServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ManifestService(manifests, links, bags, exceptions, staff, journal, codes, exceptionService, airlineService);
+        service = new ManifestService(manifests, links, bags, exceptions, staff, journal, codes, exceptionService, airlineService, shipmentService);
         actor = TestFixtures.staff(Role.KIA_OFFICER, "KIA");
         when(staff.account()).thenReturn(actor);
         when(codes.next("manifest", "MF-JRO-ZNZ-", 5)).thenReturn("MF-JRO-ZNZ-00001");
@@ -229,6 +230,23 @@ class ManifestServiceTest {
     }
 
     @Test
+    void addBagsRejectsOutsideTravelWindow() {
+        sealed(1L);
+        manifest.setManifestDate("2026-01-09"); // D itself — not allowed (need D+1)
+        api(() -> service.addBags(1L, List.of(1L)), HttpStatus.BAD_REQUEST, "bags may travel only");
+        verify(links, never()).save(any());
+    }
+
+    @Test
+    void addBagsAllowsDayAfterTravel() {
+        Bag bag = sealed(1L);
+        manifest.setManifestDate("2026-01-10"); // D+1 for travel 2026-01-09
+        service.addBags(1L, List.of(1L));
+        verify(links).save(any(ManifestBag.class));
+        assertThat(bag.getManifest()).isSameAs(manifest);
+    }
+
+    @Test
     void addBagsRejectsBagProblems() {
         when(bags.findById(404L)).thenReturn(Optional.empty());
         api(() -> service.addBags(1L, List.of(404L)), HttpStatus.NOT_FOUND, "Bag was not found");
@@ -285,6 +303,36 @@ class ManifestServiceTest {
         assertThat(draft.getStatus()).isEqualTo(ManifestStatus.DRAFT);
         assertThat(unlinked.getManifestLink()).isNull();
         verify(links, never()).deleteByBagId(any());
+    }
+
+    // ---- delete ----
+
+    @Test
+    void deleteUnlinksBagsAndRemovesDraftManifest() {
+        Bag bag = sealed(1);
+        ManifestBag onBoard = link(bag, manifest);
+        when(links.findByManifestId(1L)).thenReturn(List.of(onBoard));
+
+        service.delete(1L);
+
+        assertThat(bag.getManifestLink()).isNull();
+        verify(links).deleteByManifestId(1L);
+        verify(manifests).delete(manifest);
+        verify(journal).audit(null, actor, "KIA", "manifest deleted MF-JRO-ZNZ-00001", "MF-JRO-ZNZ-00001", null);
+    }
+
+    @Test
+    void deleteAllowsHandedOverForAdmin() {
+        Manifest handed = manifest(ManifestStatus.HANDED_OVER);
+        service.delete(1L);
+        verify(manifests).delete(handed);
+    }
+
+    @Test
+    void deleteRequiresAdmin() {
+        doThrow(new ApiException(HttpStatus.FORBIDDEN, "admin only")).when(staff).require(Role.ADMIN);
+        api(() -> service.delete(1L), HttpStatus.FORBIDDEN, "admin only");
+        verify(manifests, never()).delete(any());
     }
 
     // ---- finalise ----

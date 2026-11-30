@@ -1,26 +1,55 @@
 package tz.co.chambaka.glyt.web;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
+import tz.co.chambaka.glyt.service.KnownFlightService;
+import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.PublicTrackService;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PublicTrack;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.TimelineStep;
+
+import java.util.List;
+import java.util.Locale;
 
 @RestController
 public class PublicController {
 
     private final PublicTrackService tracking;
+    private final KnownFlightService flights;
+    private final KnownHotelService hotels;
 
-    public PublicController(PublicTrackService tracking) {
+    public PublicController(PublicTrackService tracking, KnownFlightService flights, KnownHotelService hotels) {
         this.tracking = tracking;
+        this.flights = flights;
+        this.hotels = hotels;
     }
 
     @GetMapping("/api/v1/public/track/{code}/{token}")
     public PublicTrack track(@PathVariable String code, @PathVariable String token) {
         return tracking.track(code, token);
+    }
+
+    @GetMapping("/api/v1/public/flights")
+    public List<KnownFlightView> flights(@RequestParam String corridor) {
+        FlightCorridor value;
+        try {
+            value = FlightCorridor.valueOf(corridor.trim().toUpperCase(Locale.ROOT));
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Corridor must be INTERNATIONAL_ARRIVAL or ZNZ.");
+        }
+        return flights.listPublic(value);
+    }
+
+    @GetMapping("/api/v1/public/hotels")
+    public List<KnownHotelView> hotels() {
+        return hotels.listPublic();
     }
 
     @GetMapping(value = "/track/{code}/{token}", produces = MediaType.TEXT_HTML_VALUE)

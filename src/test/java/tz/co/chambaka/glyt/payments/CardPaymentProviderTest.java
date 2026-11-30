@@ -35,7 +35,8 @@ class CardPaymentProviderTest {
                         + "/complete?ref=" + result.externalRef() + "&paymentId=55");
         assertThat(result.providerPayloadJson())
                 .contains("\"channel\":\"HOSTED_CHECKOUT\"")
-                .contains("\"provider\":\"SANDBOX_CARD\"")
+                .contains("\"provider\":\"CRDB_LIPA_HAPA\"")
+                .contains("\"sandbox\":true")
                 .contains("\"ref\":\"" + result.externalRef() + "\"");
     }
 
@@ -48,7 +49,7 @@ class CardPaymentProviderTest {
     void initiateUsesCardCheckoutBaseNotMobileBase() {
         AppProperties custom = new AppProperties(
                 properties.jwt(), properties.cors(), properties.storage(), properties.ops(), properties.seed(), properties.mail(),
-                new AppProperties.Payments(true, "s", "http://mm.example", "http://card.example"));
+                new AppProperties.Payments(true, "s", "http://mm.example", "http://card.example", "CRDB_LIPA_HAPA", "", "", ""));
 
         InitiateResult result = new CardPaymentProvider(custom).initiate(tx(9));
 
@@ -61,7 +62,8 @@ class CardPaymentProviderTest {
 
         assertThat(result.externalRef()).matches("CDR-[0-9A-F]{12}");
         assertThat(result.providerPayloadJson())
-                .isEqualTo("{\"refundRef\":\"" + result.externalRef() + "\",\"amountMinor\":12500}");
+                .isEqualTo("{\"refundRef\":\"" + result.externalRef()
+                        + "\",\"amountMinor\":12500,\"provider\":\"CRDB_LIPA_HAPA\"}");
     }
 
     @Test

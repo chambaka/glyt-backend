@@ -25,4 +25,6 @@ public interface BaggageExceptionRepository extends JpaRepository<BaggageExcepti
     long countByAssignedToId(Long userId);
 
     long countByResolvedById(Long userId);
+
+    void deleteByBagId(Long bagId);
 }

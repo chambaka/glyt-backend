@@ -39,6 +39,11 @@ public class PaymentController {
         return payments.initiate(request);
     }
 
+    @PostMapping("/staff-initiate")
+    public PaymentView staffInitiate(@RequestBody PaymentInitiateRequest request) {
+        return payments.staffInitiate(request);
+    }
+
     @GetMapping("/mine")
     public List<PaymentView> mine() {
         return payments.mine();

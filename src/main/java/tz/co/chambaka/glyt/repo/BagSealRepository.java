@@ -9,4 +9,6 @@ public interface BagSealRepository extends JpaRepository<BagSeal, Long> {
     List<BagSeal> findByBagIdAndCurrentSealTrue(Long bagId);
 
     long countByAppliedById(Long userId);
+
+    void deleteByBagId(Long bagId);
 }

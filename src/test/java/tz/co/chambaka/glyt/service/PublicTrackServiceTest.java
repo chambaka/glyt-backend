@@ -7,8 +7,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import tz.co.chambaka.glyt.domain.Bag;
+import tz.co.chambaka.glyt.domain.Shipment;
 import tz.co.chambaka.glyt.domain.TrackingToken;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
+import tz.co.chambaka.glyt.domain.enums.ShipmentStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.support.ServiceTestData;
 import tz.co.chambaka.glyt.support.TestFixtures;
@@ -53,36 +55,52 @@ class PublicTrackServiceTest {
     }
 
     @Test
-    void trackReturnsTimelineAndPickupDetails() {
-        bag(BagStatus.RECEIVED_ZNZ, "tok", null);
+    void trackReturnsFiveBriefEvents() {
+        Bag bag = bag(BagStatus.RECEIVED_ZNZ, "tok", null);
+        Shipment shipment = new Shipment();
+        shipment.setStatus(ShipmentStatus.PAYMENT_COMPLETED);
+        bag.setShipment(shipment);
 
         PublicTrack track = service.track("GL-1", "tok");
 
         assertThat(track.bagCode()).isEqualTo("GL-1");
         assertThat(track.status()).isEqualTo(BagStatus.RECEIVED_ZNZ.customerLabel());
-        // 08:30 UTC is 11:30 in Dar es Salaam (UTC+3)
         assertThat(track.lastUpdated()).isEqualTo("05 Jan 2026, 11:30");
-        assertThat(track.timeline()).hasSize(7);
+        assertThat(track.timeline()).extracting(TimelineStep::label).containsExactly(
+                "Collected at Kilimanjaro",
+                "Payment completed",
+                "Departed to Zanzibar",
+                "Arrived in Zanzibar",
+                "Delivered to hotel"
+        );
         assertThat(done(track)).isEqualTo(4);
-        assertThat(track.timeline().get(3).label()).isEqualTo("Received in Zanzibar");
-        assertThat(track.timeline().get(3).done()).isTrue();
+        assertThat(track.timeline().get(1).done()).isTrue();
         assertThat(track.timeline().get(4).done()).isFalse();
         assertThat(track.pickup().name()).isEqualTo("Test desk");
-        assertThat(track.pickup().place()).isEqualTo("Test place");
-        assertThat(track.pickup().hours()).isEqualTo("06:00–22:00");
-        assertThat(track.pickup().phone()).isEqualTo("+255 777 000 111");
-        assertThat(track.pickup().whatsapp()).isEqualTo("255777000111");
     }
 
     @Test
-    void timelineProgressesWithStatus() {
-        BagStatus[] order = {BagStatus.BOOKED, BagStatus.RECEIVED_KIA, BagStatus.SEALED, BagStatus.HANDED_AIRLINE,
-                BagStatus.RECEIVED_ZNZ, BagStatus.STORED, BagStatus.READY, BagStatus.COLLECTED};
-        // Each later status completes exactly one more of the seven steps (BOOKED completes none).
-        for (int i = 0; i < order.length; i++) {
-            bag(order[i], "tok", null);
-            assertThat(done(service.track("GL-1", "tok"))).isEqualTo(i);
-        }
+    void paymentStepRequiresShipmentGate() {
+        bag(BagStatus.HANDED_AIRLINE, "tok", null);
+        PublicTrack unpaid = service.track("GL-1", "tok");
+        assertThat(unpaid.timeline().get(1).done()).isFalse();
+        // Collected + Departed (payment still open)
+        assertThat(done(unpaid)).isEqualTo(2);
+
+        Bag bag = bag(BagStatus.HANDED_AIRLINE, "tok", null);
+        Shipment shipment = new Shipment();
+        shipment.setStatus(ShipmentStatus.DISPATCHED);
+        bag.setShipment(shipment);
+        assertThat(service.track("GL-1", "tok").timeline().get(1).done()).isTrue();
+    }
+
+    @Test
+    void deliveredHotelCompletesTimeline() {
+        Bag bag = bag(BagStatus.DELIVERED_HOTEL, "tok", null);
+        Shipment shipment = new Shipment();
+        shipment.setStatus(ShipmentStatus.DISPATCHED);
+        bag.setShipment(shipment);
+        assertThat(done(service.track("GL-1", "tok"))).isEqualTo(5);
     }
 
     @Test

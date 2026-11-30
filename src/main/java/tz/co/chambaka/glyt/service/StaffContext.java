@@ -54,6 +54,11 @@ public class StaffContext {
         return role == Role.ADMIN || role == Role.ZNZ_OFFICER;
     }
 
+    public boolean finance() {
+        Role role = principal().role();
+        return role == Role.ADMIN || role == Role.FINANCE_OFFICER;
+    }
+
     public void requireWriter() {
         requireStaff();
         if (principal().role() == Role.READONLY) {

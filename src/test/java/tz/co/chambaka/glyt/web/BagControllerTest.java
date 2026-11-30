@@ -139,9 +139,27 @@ class BagControllerTest {
     }
 
     @Test
+    void transitHotelDelegates() {
+        when(bags.transitHotel(1L)).thenReturn(detail);
+        assertThat(controller.transitHotel(1L)).isSameAs(detail);
+    }
+
+    @Test
+    void deliverHotelDelegates() {
+        when(bags.deliverHotel(1L)).thenReturn(detail);
+        assertThat(controller.deliverHotel(1L)).isSameAs(detail);
+    }
+
+    @Test
     void cancelDelegates() {
         when(bags.cancel(1L)).thenReturn(detail);
         assertThat(controller.cancel(1L)).isSameAs(detail);
+    }
+
+    @Test
+    void deleteDelegates() {
+        assertThat(controller.delete(1L).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        org.mockito.Mockito.verify(bags).delete(1L);
     }
 
     @Test

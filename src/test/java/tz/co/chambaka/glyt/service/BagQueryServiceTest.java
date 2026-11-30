@@ -197,7 +197,7 @@ class BagQueryServiceTest {
         assertThat(detail.shareMessage()).contains("GL-1").endsWith("http://localhost:8080/track/GL-1/tok");
         assertThat(detail.status()).isEqualTo("STORED");
         assertThat(detail.statusLabel()).isEqualTo("Stored in Zanzibar");
-        assertThat(detail.customerStatusLabel()).isEqualTo("Secured in Zanzibar");
+        assertThat(detail.customerStatusLabel()).isEqualTo("In Zanzibar");
         assertThat(detail.condition()).isEqualTo("MINOR");
         assertThat(detail.storageCode()).isEqualTo("A1");
         assertThat(detail.sealNumber()).isEqualTo("SEAL-1");
@@ -276,6 +276,8 @@ class BagQueryServiceTest {
         bag.setStorageLocation(slot);
         Manifest manifest = new Manifest();
         manifest.setNumber("MF-1");
+        manifest.setAirline("Precision Air");
+        manifest.setFlightNumber("PW 720");
         ManifestBag link = new ManifestBag();
         link.setManifest(manifest);
         bag.setManifestLink(link);
@@ -284,7 +286,9 @@ class BagQueryServiceTest {
 
         assertThat(summary.storageCode()).isEqualTo("A1");
         assertThat(summary.manifestNumber()).isEqualTo("MF-1");
-        assertThat(summary.zanzibarTravelDate()).isEqualTo("2026-01-11");
+        assertThat(summary.airline()).isEqualTo("Precision Air");
+        assertThat(summary.flightNumber()).isEqualTo("PW 720");
+        assertThat(summary.zanzibarTravelDate()).isEqualTo("2026-01-09");
         assertThat(summary.statusLabel()).isEqualTo("Ready for collection");
         assertThat(summary.phone()).isEqualTo("+255712000111");
     }
@@ -296,6 +300,8 @@ class BagQueryServiceTest {
         BagSummary summary = service.summary(bag);
         assertThat(summary.storageCode()).isNull();
         assertThat(summary.manifestNumber()).isNull();
+        assertThat(summary.airline()).isNull();
+        assertThat(summary.flightNumber()).isNull();
         assertThat(summary.zanzibarTravelDate()).isNull();
     }
 
@@ -333,17 +339,20 @@ class BagQueryServiceTest {
     void actionsForZnzStagesDependOnRole() {
         assertThat(actions(BagStatus.HANDED_AIRLINE, Role.ZNZ_OFFICER)).containsExactly("receiveZnz", "exception", "share");
         assertThat(actions(BagStatus.HANDED_AIRLINE, Role.KIA_OFFICER)).containsExactly("exception", "share");
-        assertThat(actions(BagStatus.RECEIVED_ZNZ, Role.ZNZ_OFFICER)).containsExactly("store", "exception", "share");
+        assertThat(actions(BagStatus.RECEIVED_ZNZ, Role.ZNZ_OFFICER)).containsExactly("transitHotel", "store", "exception", "share");
         assertThat(actions(BagStatus.RECEIVED_ZNZ, Role.KIA_OFFICER)).containsExactly("exception", "share");
-        assertThat(actions(BagStatus.STORED, Role.ZNZ_OFFICER)).containsExactly("ready", "exception", "share");
+        assertThat(actions(BagStatus.STORED, Role.ZNZ_OFFICER)).containsExactly("transitHotel", "ready", "exception", "share");
         assertThat(actions(BagStatus.STORED, Role.KIA_OFFICER)).containsExactly("exception", "share");
-        assertThat(actions(BagStatus.READY, Role.ZNZ_OFFICER)).containsExactly("release", "exception", "share");
+        assertThat(actions(BagStatus.READY, Role.ZNZ_OFFICER)).containsExactly("transitHotel", "release", "exception", "share");
         assertThat(actions(BagStatus.READY, Role.KIA_OFFICER)).containsExactly("exception", "share");
+        assertThat(actions(BagStatus.IN_TRANSIT_HOTEL, Role.ZNZ_OFFICER)).containsExactly("deliverHotel", "exception", "share");
+        assertThat(actions(BagStatus.DELIVERED_HOTEL, Role.ZNZ_OFFICER)).containsExactly("share");
     }
 
     @Test
     void terminalStatusesOnlyOfferShareAndAdminCorrection() {
         assertThat(actions(BagStatus.COLLECTED, Role.ZNZ_OFFICER)).containsExactly("share");
+        assertThat(actions(BagStatus.DELIVERED_HOTEL, Role.ADMIN)).containsExactly("correct", "share");
         assertThat(actions(BagStatus.CANCELLED, Role.KIA_OFFICER)).containsExactly("share");
         assertThat(actions(BagStatus.COLLECTED, Role.ADMIN)).containsExactly("correct", "share");
     }
@@ -351,7 +360,7 @@ class BagQueryServiceTest {
     @Test
     void adminGetsEveryApplicableActionAndReadonlyCannotRaiseExceptions() {
         assertThat(actions(BagStatus.BOOKED, Role.ADMIN)).containsExactly("receive", "cancel", "exception", "correct", "share");
-        assertThat(actions(BagStatus.READY, Role.ADMIN)).containsExactly("release", "exception", "correct", "share");
+        assertThat(actions(BagStatus.READY, Role.ADMIN)).containsExactly("transitHotel", "release", "exception", "correct", "share");
         assertThat(actions(BagStatus.READY, Role.READONLY)).containsExactly("share");
         assertThat(actions(BagStatus.BOOKED, Role.READONLY)).containsExactly("share");
     }

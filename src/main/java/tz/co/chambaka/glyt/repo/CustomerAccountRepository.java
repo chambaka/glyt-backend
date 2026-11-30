@@ -11,4 +11,6 @@ public interface CustomerAccountRepository extends JpaRepository<CustomerAccount
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByCustomerId(Long customerId);
+
+    Optional<CustomerAccount> findByCustomerId(Long customerId);
 }

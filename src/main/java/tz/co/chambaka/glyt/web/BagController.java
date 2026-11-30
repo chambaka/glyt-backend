@@ -2,6 +2,7 @@ package tz.co.chambaka.glyt.web;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,8 +62,10 @@ public class BagController {
         return queries.detail(id);
     }
 
-    @GetMapping(value = "/{id}/qr", produces = MediaType.IMAGE_PNG_VALUE)
+    @GetMapping("/{id}/qr")
     public ResponseEntity<byte[]> qr(@PathVariable Long id) {
+        // Content-Type is set on the response. Do not use produces=IMAGE_PNG: clients that
+        // send Accept: application/json (ops app default) would get 406 Not Acceptable.
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(qr.png(id));
     }
 
@@ -101,9 +104,25 @@ public class BagController {
         return bags.release(id, request);
     }
 
+    @PostMapping("/{id}/transit-hotel")
+    public BagDetail transitHotel(@PathVariable Long id) {
+        return bags.transitHotel(id);
+    }
+
+    @PostMapping("/{id}/deliver-hotel")
+    public BagDetail deliverHotel(@PathVariable Long id) {
+        return bags.deliverHotel(id);
+    }
+
     @PostMapping("/{id}/cancel")
     public BagDetail cancel(@PathVariable Long id) {
         return bags.cancel(id);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        bags.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/correct")

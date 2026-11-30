@@ -40,6 +40,7 @@ public class ManifestService {
     private final CodeGenerator codes;
     private final ExceptionService exceptionService;
     private final AirlineService airlineService;
+    private final ShipmentService shipmentService;
 
     public ManifestService(
             ManifestRepository manifests,
@@ -50,7 +51,8 @@ public class ManifestService {
             Journal journal,
             CodeGenerator codes,
             ExceptionService exceptionService,
-            AirlineService airlineService
+            AirlineService airlineService,
+            ShipmentService shipmentService
     ) {
         this.manifests = manifests;
         this.links = links;
@@ -61,6 +63,7 @@ public class ManifestService {
         this.codes = codes;
         this.exceptionService = exceptionService;
         this.airlineService = airlineService;
+        this.shipmentService = shipmentService;
     }
 
     @Transactional
@@ -112,6 +115,7 @@ public class ManifestService {
             if (bag.getManifest() != null) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, bag.getCode() + " is already on a manifest.");
             }
+            BagTravelWindow.assertManifestAllows(bag.getBooking(), bag.getCode(), manifest.getManifestDate());
             tz.co.chambaka.glyt.domain.ManifestBag link = new tz.co.chambaka.glyt.domain.ManifestBag();
             link.setManifest(manifest);
             link.setBag(bag);
@@ -143,6 +147,23 @@ public class ManifestService {
     }
 
     @Transactional
+    public void delete(Long id) {
+        staff.require(Role.ADMIN);
+        UserAccount actor = staff.account();
+        Manifest manifest = load(id);
+        List<Bag> included = onManifest(id);
+        for (Bag bag : included) {
+            bag.setManifestLink(null);
+            bag.setUpdatedAt(Instant.now());
+            journal.audit(bag, actor, "KIA", "removed from deleted manifest " + manifest.getNumber(), manifest.getNumber(), null);
+        }
+        links.deleteByManifestId(id);
+        String number = manifest.getNumber();
+        manifests.delete(manifest);
+        journal.audit(null, actor, "KIA", "manifest deleted " + number, number, null);
+    }
+
+    @Transactional
     public ManifestView finalise(Long id) {
         staff.require(Role.ADMIN, Role.KIA_OFFICER);
         UserAccount actor = staff.account();
@@ -153,6 +174,7 @@ public class ManifestService {
         if (onManifest(id).isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Add at least one bag before finalising.");
         }
+        assertBagsFitManifest(manifest, onManifest(id));
         manifest.setStatus(ManifestStatus.FINALISED);
         journal.audit(null, actor, "KIA", "manifest finalised " + manifest.getNumber(), ManifestStatus.DRAFT.name(), ManifestStatus.FINALISED.name());
         return toView(manifest);
@@ -170,6 +192,8 @@ public class ManifestService {
         if (included.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "This manifest has no bags.");
         }
+        assertBagsFitManifest(manifest, included);
+        shipmentService.assertBagsPaidForDispatch(included);
         for (Bag bag : included) {
             if (bag.getStatus() != BagStatus.SEALED || bag.getSealNumber() == null || bag.getSealNumber().isBlank()) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, bag.getCode() + " cannot be handed to the airline without a seal.");
@@ -181,6 +205,7 @@ public class ManifestService {
             journal.custody(bag, actor, CustodyEventType.AIRLINE_HANDOVER, "AIRLINE", manifest.getNumber(), bag.getSealNumber(), previous, BagStatus.HANDED_AIRLINE);
             journal.audit(bag, actor, "KIA", "handed to airline on " + manifest.getNumber(), previous.name(), BagStatus.HANDED_AIRLINE.name());
         }
+        shipmentService.markDispatchedForBags(included, actor);
         manifest.setStatus(ManifestStatus.HANDED_OVER);
         manifest.setHandoverAt(Instant.now());
         return toView(manifest);
@@ -201,6 +226,12 @@ public class ManifestService {
             }
         }
         return toView(manifest);
+    }
+
+    private void assertBagsFitManifest(Manifest manifest, List<Bag> bagsOnManifest) {
+        for (Bag bag : bagsOnManifest) {
+            BagTravelWindow.assertManifestAllows(bag.getBooking(), bag.getCode(), manifest.getManifestDate());
+        }
     }
 
     private Manifest load(Long id) {
@@ -238,6 +269,8 @@ public class ManifestService {
     }
 
     private ManifestBag bagRow(Bag bag) {
+        var booking = bag.getBooking();
+        var window = BagTravelWindow.tryForBooking(booking);
         return new ManifestBag(
                 bag.getId(),
                 bag.getCode(),
@@ -245,7 +278,11 @@ public class ManifestService {
                 bag.getWeightKg(),
                 bag.getSealNumber(),
                 bag.getStatus().name(),
-                bag.getStatus().staffLabel()
+                bag.getStatus().staffLabel(),
+                booking == null ? null : booking.getZanzibarTravelDate(),
+                booking == null ? null : booking.getZanzibarDepartureDate(),
+                window == null ? null : window.earliestIso(),
+                window == null ? null : window.latestIso()
         );
     }
 }

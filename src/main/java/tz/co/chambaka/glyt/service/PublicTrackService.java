@@ -5,7 +5,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Bag;
+import tz.co.chambaka.glyt.domain.Shipment;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
+import tz.co.chambaka.glyt.domain.enums.ShipmentStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PickupView;
@@ -36,14 +38,16 @@ public class PublicTrackService {
                 .filter(found -> token != null && token.equals(found.trackingValue()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "This tracking link is not valid."));
         int rank = bag.getStatus().rank();
+        boolean paymentDone = paymentCompleted(bag.getShipment());
+        boolean delivered = bag.getStatus() == BagStatus.DELIVERED_HOTEL
+                || bag.getStatus() == BagStatus.COLLECTED
+                || rank >= BagStatus.DELIVERED_HOTEL.rank();
         List<TimelineStep> timeline = List.of(
-                step("Received at Kilimanjaro", rank >= BagStatus.RECEIVED_KIA.rank()),
-                step("Security sealed", rank >= BagStatus.SEALED.rank()),
-                step("Handed to airline", rank >= BagStatus.HANDED_AIRLINE.rank()),
-                step("Received in Zanzibar", rank >= BagStatus.RECEIVED_ZNZ.rank()),
-                step("Secured in Zanzibar", rank >= BagStatus.STORED.rank()),
-                step("Ready for collection", rank >= BagStatus.READY.rank()),
-                step("Collected", rank >= BagStatus.COLLECTED.rank())
+                step("Collected at Kilimanjaro", rank >= BagStatus.RECEIVED_KIA.rank()),
+                step("Payment completed", paymentDone),
+                step("Departed to Zanzibar", rank >= BagStatus.HANDED_AIRLINE.rank()),
+                step("Arrived in Zanzibar", rank >= BagStatus.RECEIVED_ZNZ.rank()),
+                step("Delivered to hotel", delivered)
         );
         var ops = properties.ops();
         return new PublicTrack(
@@ -53,6 +57,14 @@ public class PublicTrackService {
                 timeline,
                 new PickupView(ops.pickupName(), ops.pickupPlace(), ops.pickupHours(), ops.pickupPhone(), ops.pickupWhatsapp())
         );
+    }
+
+    private static boolean paymentCompleted(Shipment shipment) {
+        if (shipment == null) {
+            return false;
+        }
+        return shipment.getStatus() == ShipmentStatus.PAYMENT_COMPLETED
+                || shipment.getStatus() == ShipmentStatus.DISPATCHED;
     }
 
     private TimelineStep step(String label, boolean done) {

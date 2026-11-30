@@ -39,7 +39,11 @@ public final class TestFixtures {
                         true,
                         "test-webhook-secret",
                         "http://localhost:8080/api/v1/payments/sandbox",
-                        "http://localhost:8080/api/v1/payments/sandbox"
+                        "http://localhost:8080/api/v1/payments/sandbox",
+                        "CRDB_LIPA_HAPA",
+                        "",
+                        "",
+                        ""
                 )
         );
     }

@@ -6,12 +6,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.service.CustomerBookingService;
+import tz.co.chambaka.glyt.service.CustomerPortalService;
 import tz.co.chambaka.glyt.service.StaffContext;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingInput;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerInput;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerRecord;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.QuoteRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.QuotationView;
 
 import java.util.List;
 
@@ -29,6 +33,8 @@ class CustomerControllerTest {
     @Mock
     CustomerBookingService service;
     @Mock
+    CustomerPortalService portal;
+    @Mock
     StaffContext staff;
     @Mock
     CustomerRecord record;
@@ -36,6 +42,15 @@ class CustomerControllerTest {
     BookingView booking;
     @InjectMocks
     CustomerController controller;
+
+    @Test
+    void staffQuoteRequiresRoleAndDelegates() {
+        QuoteRequest request = mock(QuoteRequest.class);
+        QuotationView quote = mock(QuotationView.class);
+        when(portal.createQuote(request, false)).thenReturn(quote);
+        assertThat(controller.staffQuote(request)).isSameAs(quote);
+        verify(staff).require(Role.ADMIN, Role.KIA_OFFICER);
+    }
 
     @Test
     void searchDelegates() {
@@ -91,5 +106,24 @@ class CustomerControllerTest {
         doThrow(new ApiException(HttpStatus.FORBIDDEN, "no")).when(staff).requireStaff();
         assertThatThrownBy(() -> controller.booking(7L)).isInstanceOf(ApiException.class);
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void updateDelegates() {
+        CustomerInput input = mock(CustomerInput.class);
+        when(service.updateCustomer(3L, input)).thenReturn(record);
+        assertThat(controller.update(3L, input)).isSameAs(record);
+    }
+
+    @Test
+    void deleteCustomerDelegates() {
+        assertThat(controller.deleteCustomer(3L).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        verify(service).deleteCustomer(3L);
+    }
+
+    @Test
+    void deleteBookingDelegates() {
+        assertThat(controller.deleteBooking(7L).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        verify(service).deleteBooking(7L);
     }
 }

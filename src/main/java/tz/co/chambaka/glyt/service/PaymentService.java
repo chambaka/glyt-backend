@@ -14,6 +14,7 @@ import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.payments.PaymentProvider;
 import tz.co.chambaka.glyt.payments.PaymentProviderRegistry;
 import tz.co.chambaka.glyt.repo.BookingRepository;
+import tz.co.chambaka.glyt.repo.CustomerAccountRepository;
 import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.PaymentWebhookEventRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
@@ -37,6 +38,7 @@ public class PaymentService {
     private final PaymentWebhookEventRepository webhookEvents;
     private final BookingRepository bookings;
     private final QuotationRepository quotations;
+    private final CustomerAccountRepository customerAccounts;
     private final CustomerAuthService customerAuth;
     private final PaymentProviderRegistry providers;
     private final CodeGenerator codes;
@@ -50,6 +52,7 @@ public class PaymentService {
             PaymentWebhookEventRepository webhookEvents,
             BookingRepository bookings,
             QuotationRepository quotations,
+            CustomerAccountRepository customerAccounts,
             CustomerAuthService customerAuth,
             PaymentProviderRegistry providers,
             CodeGenerator codes,
@@ -62,6 +65,7 @@ public class PaymentService {
         this.webhookEvents = webhookEvents;
         this.bookings = bookings;
         this.quotations = quotations;
+        this.customerAccounts = customerAccounts;
         this.customerAuth = customerAuth;
         this.providers = providers;
         this.codes = codes;
@@ -74,6 +78,19 @@ public class PaymentService {
     @Transactional
     public PaymentView initiate(PaymentInitiateRequest request) {
         CustomerAccount account = customerAuth.requireAccount();
+        return startPayment(request, account, true);
+    }
+
+    /**
+     * KIA desk / walk-up: officer starts PSP without a customer website login.
+     */
+    @Transactional
+    public PaymentView staffInitiate(PaymentInitiateRequest request) {
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
+        return startPayment(request, null, false);
+    }
+
+    private PaymentView startPayment(PaymentInitiateRequest request, CustomerAccount account, boolean requireCustomerMatch) {
         if (request.quotationId() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "quotationId is required to price the payment.");
         }
@@ -92,8 +109,11 @@ public class PaymentService {
 
         Booking booking = bookings.findById(request.bookingId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Booking was not found."));
-        if (account.getCustomer() == null || !booking.getCustomer().getId().equals(account.getCustomer().getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "You cannot pay for that booking.");
+        if (requireCustomerMatch) {
+            if (account == null || account.getCustomer() == null
+                    || !booking.getCustomer().getId().equals(account.getCustomer().getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "You cannot pay for that booking.");
+            }
         }
         if (!"PENDING_PAYMENT".equals(booking.getStatus())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Only bookings awaiting payment can be charged.");
@@ -104,25 +124,29 @@ public class PaymentService {
 
         Quotation quotation = quotations.findById(request.quotationId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Quotation was not found."));
-        if (quotation.getCustomerAccount() != null && !quotation.getCustomerAccount().getId().equals(account.getId())) {
+        if (requireCustomerMatch && quotation.getCustomerAccount() != null
+                && (account == null || !quotation.getCustomerAccount().getId().equals(account.getId()))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Quotation belongs to another account.");
         }
         if (quotation.getExpiresAt() != null && quotation.getExpiresAt().isBefore(Instant.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Quotation has expired.");
         }
-        long amountMinor = quotation.getAmountMinor();
-        String currency = quotation.getCurrency();
+
+        CustomerAccount linked = account;
+        if (linked == null && booking.getCustomer() != null && booking.getCustomer().getId() != null) {
+            linked = customerAccounts.findByCustomerId(booking.getCustomer().getId()).orElse(null);
+        }
 
         PaymentProvider provider = providers.require(request.provider());
         PaymentTransaction tx = new PaymentTransaction();
         tx.setBooking(booking);
         tx.setQuotation(quotation);
-        tx.setCustomerAccount(account);
+        tx.setCustomerAccount(linked);
         tx.setProvider(provider.code());
         tx.setIdempotencyKey(idempotency);
         tx.setStatus("PENDING");
-        tx.setCurrency(currency);
-        tx.setAmountMinor(amountMinor);
+        tx.setCurrency(quotation.getCurrency());
+        tx.setAmountMinor(quotation.getAmountMinor());
         payments.save(tx);
 
         PaymentProvider.InitiateResult started = provider.initiate(tx);
@@ -281,8 +305,13 @@ public class PaymentService {
         if (tx.getBooking() != null && "PENDING_PAYMENT".equals(tx.getBooking().getStatus())) {
             tx.getBooking().setStatus("OPEN");
         }
-        if (tx.getCustomerAccount() != null) {
-            notifications.enqueue("EMAIL", tx.getCustomerAccount().getEmail(), "PAYMENT_RECEIPT",
+        String receiptEmail = tx.getCustomerAccount() != null
+                ? tx.getCustomerAccount().getEmail()
+                : (tx.getBooking() != null && tx.getBooking().getCustomer() != null
+                ? tx.getBooking().getCustomer().getEmail()
+                : null);
+        if (receiptEmail != null && !receiptEmail.isBlank()) {
+            notifications.enqueue("EMAIL", receiptEmail, "PAYMENT_RECEIPT",
                     "{\"paymentId\":" + tx.getId() + ",\"receiptNumber\":\"" + tx.getReceiptNumber() + "\"}");
         }
     }

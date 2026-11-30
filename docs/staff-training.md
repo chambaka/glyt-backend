@@ -46,7 +46,7 @@ Overdue rows highlight on Workload and Exceptions. Resolve with clear notes; do 
 
 ## Payments reminder
 
-Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN`. Do not intake bags for unpaid bookings. Refunds are ADMIN-only and are audited.
+Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN` — for website travellers and for KIA desk walk-ups. Most travellers pay by **card** via **CRDB Bank online payments** (Lipa Hapa); mobile money remains available. Desk officers create a catalog quote, then collect Card (prefer) / Mobile money via staff PSP initiate; bags stay blocked until `OPEN`. Do not intake bags for unpaid bookings. Refunds are ADMIN-only and are audited.
 
 ## Password & access hygiene
 

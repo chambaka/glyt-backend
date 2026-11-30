@@ -64,6 +64,12 @@ public class ManifestController {
         return manifests.removeBag(id, bagId);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        manifests.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/finalise")
     public ManifestView finalise(@PathVariable Long id) {
         return manifests.finalise(id);

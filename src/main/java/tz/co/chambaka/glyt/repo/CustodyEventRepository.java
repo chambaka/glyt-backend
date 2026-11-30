@@ -14,4 +14,6 @@ public interface CustodyEventRepository extends JpaRepository<CustodyEvent, Long
             CustodyEventType eventType, Instant start, Instant end);
 
     long countByUserId(Long userId);
+
+    void deleteByBagId(Long bagId);
 }

@@ -22,6 +22,9 @@ Customers only open the tracking page. They do not install an app.
 | `APP_STORAGE_REGION` | `auto` | `auto` for R2 |
 | TLS certificate | self-signed `deploy/certs` | a certificate for the public hostname |
 | Pickup desk fields | placeholder Zanzibar desk | the real desk name, place, hours, phone, and WhatsApp number |
+| `APP_PAYMENTS_SANDBOX` | `true` | `false` when CRDB live checkout is wired |
+| `CRDB_MERCHANT_ID` / `CRDB_ACCESS_KEY` / `CRDB_PROFILE_ID` | empty | values from the CRDB Lipa Hapa merchant pack |
+| `APP_PAYMENTS_CARD_PROCESSOR` | `CRDB_LIPA_HAPA` | keep unless CRDB assigns a different processor label |
 
 Demo accounts are created only when the users table is empty and seeding is enabled. Password for all four is `Golyt#2026`. After the first start, sign in as `lead@golyt.co.tz`, change every password, then set `APP_SEED_ENABLED=false` and restart. Seeding does not run again once any user exists.
 
@@ -109,6 +112,12 @@ export APP_OPS_PICKUP_PLACE='Abeid Amani Karume International Airport, arrivals 
 export APP_OPS_PICKUP_HOURS='06:00–22:00 daily'
 export APP_OPS_PICKUP_PHONE='+255 ...'
 export APP_OPS_PICKUP_WHATSAPP='255...'
+# Card primary channel — CRDB Lipa Hapa (leave empty + sandbox=true until merchant pack arrives)
+export APP_PAYMENTS_SANDBOX=true
+export APP_PAYMENTS_CARD_PROCESSOR=CRDB_LIPA_HAPA
+export CRDB_MERCHANT_ID=''
+export CRDB_ACCESS_KEY=''
+export CRDB_PROFILE_ID=''
 java -jar target/golyt-0.1.0-SNAPSHOT.jar
 ```
 

@@ -6,7 +6,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
+import tz.co.chambaka.glyt.service.KnownFlightService;
+import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.PublicTrackService;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PickupView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PublicTrack;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.TimelineStep;
@@ -22,6 +27,10 @@ class PublicControllerTest {
 
     @Mock
     PublicTrackService tracking;
+    @Mock
+    KnownFlightService flights;
+    @Mock
+    KnownHotelService hotels;
     @InjectMocks
     PublicController controller;
 
@@ -77,5 +86,27 @@ class PublicControllerTest {
     void pageRendersMissingForInvalidLink() {
         when(tracking.track("GL-1", "bad")).thenThrow(new ApiException(HttpStatus.NOT_FOUND, "invalid"));
         assertThat(controller.page("GL-1", "bad")).contains("Link not valid");
+    }
+
+    @Test
+    void flightsListsByCorridor() {
+        List<KnownFlightView> rows = List.of(new KnownFlightView(1, "KQ 480", "INTERNATIONAL_ARRIVAL", "NBO→JRO", "KQ", "KQ 480 — NBO→JRO", true, 10));
+        when(flights.listPublic(FlightCorridor.INTERNATIONAL_ARRIVAL)).thenReturn(rows);
+        assertThat(controller.flights("international_arrival")).isSameAs(rows);
+    }
+
+    @Test
+    void flightsRejectsBadCorridor() {
+        assertThatThrownBy(() -> controller.flights("MOON"))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.status()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void hotelsListsPublicCatalog() {
+        List<KnownHotelView> rows = List.of(
+                new KnownHotelView(1, "Park Hyatt Zanzibar", "Stone Town", "Park Hyatt Zanzibar — Stone Town", true, 10)
+        );
+        when(hotels.listPublic()).thenReturn(rows);
+        assertThat(controller.hotels()).isSameAs(rows);
     }
 }

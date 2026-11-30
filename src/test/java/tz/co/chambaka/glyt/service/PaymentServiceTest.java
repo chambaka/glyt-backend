@@ -22,6 +22,7 @@ import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.payments.PaymentProvider;
 import tz.co.chambaka.glyt.payments.PaymentProviderRegistry;
 import tz.co.chambaka.glyt.repo.BookingRepository;
+import tz.co.chambaka.glyt.repo.CustomerAccountRepository;
 import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.PaymentWebhookEventRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
@@ -57,6 +58,7 @@ class PaymentServiceTest {
     @Mock PaymentWebhookEventRepository webhookEvents;
     @Mock BookingRepository bookings;
     @Mock QuotationRepository quotations;
+    @Mock CustomerAccountRepository customerAccounts;
     @Mock CustomerAuthService customerAuth;
     @Mock PaymentProviderRegistry providers;
     @Mock CodeGenerator codes;
@@ -73,8 +75,9 @@ class PaymentServiceTest {
     @BeforeEach
     void setUp() {
         properties = TestFixtures.appProperties();
-        service = new PaymentService(payments, webhookEvents, bookings, quotations, customerAuth, providers, codes,
-                notifications, staff, properties, new ObjectMapper());
+        service = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts, customerAuth,
+                providers, codes, notifications, staff, properties, new ObjectMapper());
+        when(customerAccounts.findByCustomerId(anyLong())).thenReturn(Optional.empty());
 
         Customer customer = ServiceTestData.customer(1L);
         account = new CustomerAccount();
@@ -132,6 +135,37 @@ class PaymentServiceTest {
 
     private PaymentInitiateRequest initiateRequest(String key) {
         return new PaymentInitiateRequest("MOBILE_MONEY", 3L, 4L, null, "TZS", key);
+    }
+
+    // ---- staff initiate (desk) ----
+
+    @Test
+    void staffInitiateCreatesPaymentWithoutCustomerAccount() {
+        quotation.setCustomerAccount(null);
+        PaymentView view = service.staffInitiate(initiateRequest(null));
+
+        ArgumentCaptor<PaymentTransaction> saved = ArgumentCaptor.forClass(PaymentTransaction.class);
+        verify(payments, org.mockito.Mockito.times(2)).save(saved.capture());
+        assertThat(saved.getValue().getCustomerAccount()).isNull();
+        assertThat(view.bookingId()).isEqualTo(3L);
+        verify(staff).require(Role.ADMIN, Role.KIA_OFFICER);
+        verify(customerAuth, never()).requireAccount();
+    }
+
+    @Test
+    void staffInitiateAttachesExistingCustomerAccount() {
+        quotation.setCustomerAccount(null);
+        when(customerAccounts.findByCustomerId(1L)).thenReturn(Optional.of(account));
+
+        PaymentView view = service.staffInitiate(initiateRequest(null));
+
+        assertThat(view.customerEmail()).isEqualTo("jane@example.com");
+    }
+
+    @Test
+    void staffInitiateRequiresPendingBooking() {
+        booking.setStatus("OPEN");
+        api(() -> service.staffInitiate(initiateRequest(null)), HttpStatus.BAD_REQUEST, "awaiting payment");
     }
 
     // ---- initiate ----
@@ -350,7 +384,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    void webhookSuccessKeepsExistingReceiptAndSkipsOptionalSideEffects() {
+    void webhookSuccessKeepsExistingReceiptAndEmailsBookingCustomerWhenNoAccount() {
         PaymentTransaction tx = tx("PENDING");
         tx.setReceiptNumber("RC-OLD");
         tx.setCustomerAccount(null);
@@ -361,7 +395,7 @@ class PaymentServiceTest {
 
         assertThat(tx.getReceiptNumber()).isEqualTo("RC-OLD");
         verify(codes, never()).next(anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt());
-        verify(notifications, never()).enqueue(any(), any(), any(), any());
+        verify(notifications).enqueue(eq("EMAIL"), eq(booking.getCustomer().getEmail()), eq("PAYMENT_RECEIPT"), anyString());
     }
 
     @Test
@@ -406,15 +440,15 @@ class PaymentServiceTest {
 
     @Test
     void webhookSkipsSecretCheckWhenNotConfigured() {
-        AppProperties open = ServiceTestData.withPayments(new AppProperties.Payments(true, " ", "a", "b"));
-        PaymentService noSecret = new PaymentService(payments, webhookEvents, bookings, quotations, customerAuth, providers,
-                codes, notifications, staff, open, new ObjectMapper());
+        AppProperties open = ServiceTestData.withPayments(new AppProperties.Payments(true, " ", "a", "b", "CRDB_LIPA_HAPA", "", "", ""));
+        PaymentService noSecret = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
+                customerAuth, providers, codes, notifications, staff, open, new ObjectMapper());
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("PENDING")));
         assertThat(noSecret.handleWebhook("MOBILE_MONEY", hook("PAID"), null).status()).isEqualTo("SUCCEEDED");
 
-        AppProperties nullSecret = ServiceTestData.withPayments(new AppProperties.Payments(true, null, "a", "b"));
-        PaymentService nullSecretService = new PaymentService(payments, webhookEvents, bookings, quotations, customerAuth,
-                providers, codes, notifications, staff, nullSecret, new ObjectMapper());
+        AppProperties nullSecret = ServiceTestData.withPayments(new AppProperties.Payments(true, null, "a", "b", "CRDB_LIPA_HAPA", "", "", ""));
+        PaymentService nullSecretService = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
+                customerAuth, providers, codes, notifications, staff, nullSecret, new ObjectMapper());
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("PENDING")));
         assertThat(nullSecretService.handleWebhook("MOBILE_MONEY", hook("PAID"), "anything").status()).isEqualTo("SUCCEEDED");
     }
@@ -463,8 +497,8 @@ class PaymentServiceTest {
     void webhookToleratesPayloadSerialisationFailure() throws Exception {
         ObjectMapper broken = org.mockito.Mockito.mock(ObjectMapper.class);
         when(broken.writeValueAsString(any())).thenThrow(new IllegalStateException("boom"));
-        PaymentService brokenJson = new PaymentService(payments, webhookEvents, bookings, quotations, customerAuth, providers,
-                codes, notifications, staff, properties, broken);
+        PaymentService brokenJson = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
+                customerAuth, providers, codes, notifications, staff, properties, broken);
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("PENDING")));
 
         brokenJson.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret");
@@ -498,9 +532,9 @@ class PaymentServiceTest {
 
     @Test
     void sandboxCompleteRejectsWhenDisabledMissingOrMismatched() {
-        AppProperties disabled = ServiceTestData.withPayments(new AppProperties.Payments(false, "s", "a", "b"));
-        PaymentService prod = new PaymentService(payments, webhookEvents, bookings, quotations, customerAuth, providers,
-                codes, notifications, staff, disabled, new ObjectMapper());
+        AppProperties disabled = ServiceTestData.withPayments(new AppProperties.Payments(false, "s", "a", "b", "CRDB_LIPA_HAPA", "", "", ""));
+        PaymentService prod = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
+                customerAuth, providers, codes, notifications, staff, disabled, new ObjectMapper());
         api(() -> prod.sandboxComplete(11L, null), HttpStatus.FORBIDDEN, "disabled");
 
         when(payments.findById(404L)).thenReturn(Optional.empty());

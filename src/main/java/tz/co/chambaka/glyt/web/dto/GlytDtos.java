@@ -52,9 +52,11 @@ public final class GlytDtos {
 
     public record BookingInput(
             Long customerId,
+            Long quotationId,
             String internationalArrivalFlight,
             String kiaArrivalDate,
             String zanzibarTravelDate,
+            String zanzibarDepartureDate,
             String zanzibarFlight,
             String tourOperator,
             String bookingReference,
@@ -116,13 +118,16 @@ public final class GlytDtos {
             String internationalArrivalFlight,
             String kiaArrivalDate,
             String zanzibarTravelDate,
+            String zanzibarDepartureDate,
             String zanzibarFlight,
             String tourOperator,
             String bookingReference,
             String zanzibarHotel,
             String notes,
             long bookingId,
-            String bookingNumber
+            String bookingNumber,
+            String bagTravelEarliest,
+            String bagTravelLatest
     ) {}
 
     public record CustomerRecord(long id, String customerNumber, String fullName, String phone, String email, String nationality, String passportNumber) {}
@@ -133,14 +138,18 @@ public final class GlytDtos {
             long customerId,
             String customerName,
             String status,
+            Long quotationId,
             String internationalArrivalFlight,
             String kiaArrivalDate,
             String zanzibarTravelDate,
+            String zanzibarDepartureDate,
             String zanzibarFlight,
             String tourOperator,
             String bookingReference,
             String zanzibarHotel,
-            String notes
+            String notes,
+            String bagTravelEarliest,
+            String bagTravelLatest
     ) {}
 
     public record PhotoView(long id, String stage, String capturedAt, String capturedBy) {}
@@ -204,7 +213,12 @@ public final class GlytDtos {
             double weightKg,
             String updatedAt,
             String manifestNumber,
-            String zanzibarTravelDate
+            String airline,
+            String flightNumber,
+            String zanzibarTravelDate,
+            String zanzibarDepartureDate,
+            String bagTravelEarliest,
+            String bagTravelLatest
     ) {}
 
     public record BagDetail(
@@ -237,7 +251,19 @@ public final class GlytDtos {
             String updatedAt
     ) {}
 
-    public record ManifestBag(long id, String code, String customerName, double weightKg, String sealNumber, String status, String statusLabel) {}
+    public record ManifestBag(
+            long id,
+            String code,
+            String customerName,
+            double weightKg,
+            String sealNumber,
+            String status,
+            String statusLabel,
+            String zanzibarTravelDate,
+            String zanzibarDepartureDate,
+            String bagTravelEarliest,
+            String bagTravelLatest
+    ) {}
 
     public record ManifestView(
             long id,
@@ -327,6 +353,7 @@ public final class GlytDtos {
             String internationalArrivalFlight,
             String kiaArrivalDate,
             String zanzibarTravelDate,
+            String zanzibarDepartureDate,
             String zanzibarFlight,
             String tourOperator,
             String bookingReference,
@@ -468,5 +495,96 @@ public final class GlytDtos {
             String country,
             Boolean active,
             Integer sortOrder
+    ) {}
+
+    public record KnownFlightView(
+            long id,
+            String code,
+            String corridor,
+            String routeNote,
+            String airlineCode,
+            String label,
+            boolean active,
+            int sortOrder
+    ) {}
+
+    public record KnownFlightWrite(
+            String code,
+            String corridor,
+            String routeNote,
+            String airlineCode,
+            Boolean active,
+            Integer sortOrder
+    ) {}
+
+    /** Create-or-return a flight for booking dropdowns. */
+    public record KnownFlightEnsure(
+            String corridor,
+            String code,
+            String routeNote
+    ) {}
+
+    public record KnownHotelView(
+            long id,
+            String name,
+            String area,
+            String label,
+            boolean active,
+            int sortOrder
+    ) {}
+
+    public record KnownHotelWrite(
+            String name,
+            String area,
+            Boolean active,
+            Integer sortOrder
+    ) {}
+
+    /** Create-or-return a hotel for booking dropdowns. */
+    public record KnownHotelEnsure(
+            String name,
+            String area
+    ) {}
+
+    public record CreateShipmentRequest(List<Long> bagIds, String notes) {}
+
+    public record ShipmentBagBrief(
+            long id,
+            String code,
+            String customerName,
+            String status,
+            double weightKg,
+            String sealNumber
+    ) {}
+
+    public record ShipmentDocumentView(
+            long id,
+            String documentType,
+            String originalFilename,
+            String contentType,
+            String uploadedBy,
+            String uploadedAt
+    ) {}
+
+    public record ShipmentView(
+            long id,
+            String code,
+            String status,
+            Long bookingId,
+            String bookingNumber,
+            int bagCount,
+            double totalWeightKg,
+            String notes,
+            String createdBy,
+            String submittedAt,
+            String paymentCompletedAt,
+            String paymentCompletedBy,
+            String dispatchedAt,
+            String createdAt,
+            String updatedAt,
+            List<ShipmentBagBrief> bags,
+            List<ShipmentDocumentView> documents,
+            List<String> missingDocumentTypes,
+            boolean paymentGateOpen
     ) {}
 }

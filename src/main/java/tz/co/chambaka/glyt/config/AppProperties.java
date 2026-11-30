@@ -45,10 +45,19 @@ public record AppProperties(Jwt jwt, Cors cors, Storage storage, Ops ops, Seed s
 
     public record Mail(boolean exposeResetToken) {}
 
+    /**
+     * Traveller service-fee PSP. Cards are the primary channel via CRDB Lipa Hapa
+     * (online payment gateway). {@code CARD} maps to that gateway when not in sandbox.
+     */
     public record Payments(
             boolean sandbox,
             String webhookSecret,
             String mobileMoneyCheckoutBase,
-            String cardCheckoutBase
+            String cardCheckoutBase,
+            /** Processor label for card checkout, e.g. {@code CRDB_LIPA_HAPA}. */
+            String cardProcessor,
+            String crdbMerchantId,
+            String crdbAccessKey,
+            String crdbProfileId
     ) {}
 }

@@ -32,6 +32,8 @@ public interface BagRepository extends JpaRepository<Bag, Long> {
 
     List<Bag> findByBookingId(Long bookingId);
 
+    List<Bag> findByShipmentId(Long shipmentId);
+
     @Query("""
             select b from Bag b
             where b.status = :status

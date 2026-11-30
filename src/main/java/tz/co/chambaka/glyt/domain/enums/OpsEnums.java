@@ -43,7 +43,16 @@ public final class OpsEnums {
 
     public enum BagCondition { GOOD, MINOR, DAMAGED }
 
-    public enum PhotoStage { KIA_FULL, KIA_TAG, KIA_SEAL, ZNZ_CONDITION, ZNZ_SEAL, EXCEPTION, RELEASE }
+    public enum PhotoStage {
+        KIA_FULL,
+        KIA_TAG,
+        KIA_SEAL,
+        ZNZ_CONDITION,
+        ZNZ_SEAL,
+        EXCEPTION,
+        RELEASE,
+        HOTEL_DELIVERY
+    }
 
     public enum ManifestStatus { DRAFT, FINALISED, HANDED_OVER }
 
@@ -55,6 +64,8 @@ public final class OpsEnums {
         STORAGE,
         READY_FOR_COLLECTION,
         CUSTOMER_RELEASE,
+        HOTEL_TRANSIT,
+        HOTEL_DELIVERY,
         STATUS_CORRECTION,
         CANCELLED
     }

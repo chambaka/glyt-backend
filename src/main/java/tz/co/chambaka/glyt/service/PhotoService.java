@@ -77,7 +77,8 @@ public class PhotoService {
             return;
         }
         boolean kiaStage = stage == PhotoStage.KIA_FULL || stage == PhotoStage.KIA_TAG || stage == PhotoStage.KIA_SEAL;
-        boolean znzStage = stage == PhotoStage.ZNZ_CONDITION || stage == PhotoStage.ZNZ_SEAL || stage == PhotoStage.RELEASE;
+        boolean znzStage = stage == PhotoStage.ZNZ_CONDITION || stage == PhotoStage.ZNZ_SEAL
+                || stage == PhotoStage.RELEASE || stage == PhotoStage.HOTEL_DELIVERY;
         if (kiaStage && role != Role.KIA_OFFICER) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You do not have permission for this action.");
         }

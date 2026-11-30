@@ -23,7 +23,9 @@ class BagStatusTest {
             "RECEIVED_ZNZ,4",
             "STORED,5",
             "READY,6",
-            "COLLECTED,7",
+            "IN_TRANSIT_HOTEL,7",
+            "DELIVERED_HOTEL,8",
+            "COLLECTED,9",
             "CANCELLED,-1"
     })
     void rankMatchesLifecycleOrder(BagStatus status, int rank) {
@@ -34,7 +36,7 @@ class BagStatusTest {
     void ranksStrictlyIncreaseAlongHappyPath() {
         List<BagStatus> path = List.of(
                 BagStatus.BOOKED, BagStatus.RECEIVED_KIA, BagStatus.SEALED, BagStatus.HANDED_AIRLINE,
-                BagStatus.RECEIVED_ZNZ, BagStatus.STORED, BagStatus.READY, BagStatus.COLLECTED);
+                BagStatus.RECEIVED_ZNZ, BagStatus.IN_TRANSIT_HOTEL, BagStatus.DELIVERED_HOTEL);
         for (int i = 1; i < path.size(); i++) {
             assertThat(path.get(i).rank()).isGreaterThan(path.get(i - 1).rank());
         }
@@ -64,6 +66,8 @@ class BagStatusTest {
             "RECEIVED_ZNZ,Received in Zanzibar",
             "STORED,Stored in Zanzibar",
             "READY,Ready for collection",
+            "IN_TRANSIT_HOTEL,En route to hotel",
+            "DELIVERED_HOTEL,Delivered to hotel",
             "COLLECTED,Collected",
             "CANCELLED,Cancelled"
     })
@@ -74,12 +78,14 @@ class BagStatusTest {
     @ParameterizedTest
     @CsvSource({
             "BOOKED,Booking confirmed",
-            "RECEIVED_KIA,Bag received at Kilimanjaro",
-            "SEALED,Secured for transfer",
-            "HANDED_AIRLINE,On the way to Zanzibar",
+            "RECEIVED_KIA,Collected at Kilimanjaro",
+            "SEALED,Collected at Kilimanjaro",
+            "HANDED_AIRLINE,Departed to Zanzibar",
             "RECEIVED_ZNZ,Arrived in Zanzibar",
-            "STORED,Secured in Zanzibar",
-            "READY,Ready for collection",
+            "STORED,In Zanzibar",
+            "READY,In Zanzibar",
+            "IN_TRANSIT_HOTEL,On the way to your hotel",
+            "DELIVERED_HOTEL,Delivered to hotel",
             "COLLECTED,Collected",
             "CANCELLED,Booking cancelled"
     })
@@ -96,7 +102,15 @@ class BagStatusTest {
     }
 
     @Test
-    void hasNineStatuses() {
-        assertThat(new HashSet<>(Arrays.asList(BagStatus.values()))).hasSize(9);
+    void hasElevenStatuses() {
+        assertThat(new HashSet<>(Arrays.asList(BagStatus.values()))).hasSize(11);
+    }
+
+    @Test
+    void terminalFlags() {
+        assertThat(BagStatus.DELIVERED_HOTEL.isTerminal()).isTrue();
+        assertThat(BagStatus.COLLECTED.isTerminal()).isTrue();
+        assertThat(BagStatus.CANCELLED.isTerminal()).isTrue();
+        assertThat(BagStatus.IN_TRANSIT_HOTEL.isTerminal()).isFalse();
     }
 }

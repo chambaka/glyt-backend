@@ -20,6 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -82,6 +83,12 @@ class ManifestControllerTest {
     void removeBagDelegates() {
         when(manifests.removeBag(1L, 2L)).thenReturn(view);
         assertThat(controller.remove(1L, 2L)).isSameAs(view);
+    }
+
+    @Test
+    void deleteDelegates() {
+        assertThat(controller.delete(1L).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        verify(manifests).delete(1L);
     }
 
     @Test

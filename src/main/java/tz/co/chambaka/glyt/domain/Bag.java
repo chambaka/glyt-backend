@@ -45,6 +45,10 @@ public class Bag {
     @JoinColumn(name = "booking_id")
     private Booking booking;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shipment_id")
+    private Shipment shipment;
+
     @OneToOne(mappedBy = "bag", fetch = FetchType.LAZY)
     private TrackingToken tracking;
 

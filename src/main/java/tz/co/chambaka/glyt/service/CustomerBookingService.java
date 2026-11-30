@@ -4,17 +4,24 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tz.co.chambaka.glyt.domain.Bag;
 import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
+import tz.co.chambaka.glyt.domain.Quotation;
 import tz.co.chambaka.glyt.domain.enums.Role;
+import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BookingRepository;
+import tz.co.chambaka.glyt.repo.CustomerAccountRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
+import tz.co.chambaka.glyt.repo.QuotationRepository;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingInput;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerInput;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerRecord;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -22,12 +29,29 @@ public class CustomerBookingService {
 
     private final CustomerRepository customers;
     private final BookingRepository bookings;
+    private final BagRepository bags;
+    private final CustomerAccountRepository accounts;
+    private final QuotationRepository quotations;
+    private final BagService bagService;
     private final CodeGenerator codes;
     private final StaffContext staff;
 
-    public CustomerBookingService(CustomerRepository customers, BookingRepository bookings, CodeGenerator codes, StaffContext staff) {
+    public CustomerBookingService(
+            CustomerRepository customers,
+            BookingRepository bookings,
+            BagRepository bags,
+            CustomerAccountRepository accounts,
+            QuotationRepository quotations,
+            BagService bagService,
+            CodeGenerator codes,
+            StaffContext staff
+    ) {
         this.customers = customers;
         this.bookings = bookings;
+        this.bags = bags;
+        this.accounts = accounts;
+        this.quotations = quotations;
+        this.bagService = bagService;
         this.codes = codes;
         this.staff = staff;
     }
@@ -65,9 +89,50 @@ public class CustomerBookingService {
         staff.requireStaff();
         String term = q == null ? "" : q.trim().toLowerCase();
         if (term.isEmpty()) {
-            return customers.findAll().stream().limit(20).map(this::toCustomer).toList();
+            return customers.findAll().stream().limit(100).map(this::toCustomer).toList();
         }
-        return customers.search("%" + term + "%", PageRequest.of(0, 30)).stream().map(this::toCustomer).toList();
+        return customers.search("%" + term + "%", PageRequest.of(0, 50)).stream().map(this::toCustomer).toList();
+    }
+
+    @Transactional
+    public CustomerRecord updateCustomer(Long id, CustomerInput input) {
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
+        Customer customer = customers.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Customer was not found."));
+        String nationality = Texts.required(input.nationality(), "Nationality").trim().toUpperCase();
+        String passport = Texts.required(input.passportNumber(), "Passport number").trim().toUpperCase();
+        customers.findByPassportNumberIgnoreCaseAndNationalityIgnoreCase(passport, nationality).ifPresent(other -> {
+            if (!other.getId().equals(id)) {
+                throw new ApiException(HttpStatus.CONFLICT, "Another customer already uses that passport and nationality.");
+            }
+        });
+        customer.setFullName(Texts.required(input.fullName(), "Full name"));
+        customer.setPhone(Texts.required(input.phone(), "Mobile number"));
+        customer.setEmail(Texts.required(input.email(), "Email"));
+        customer.setNationality(nationality);
+        customer.setPassportNumber(passport);
+        customers.save(customer);
+        return toCustomer(customer);
+    }
+
+    @Transactional
+    public void deleteCustomer(Long id) {
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
+        Customer customer = customers.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Customer was not found."));
+        if (accounts.existsByCustomerId(id)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "This customer has a website account and cannot be deleted.");
+        }
+        List<Booking> related = new ArrayList<>(bookings.findByCustomerIdOrderByCreatedAtDesc(id));
+        if (!related.isEmpty()) {
+            if (staff.principal().role() != Role.ADMIN) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Delete this customer's bookings before deleting the customer.");
+            }
+            for (Booking booking : related) {
+                deleteBooking(booking.getId());
+            }
+        }
+        customers.delete(customer);
     }
 
     @Transactional
@@ -76,19 +141,27 @@ public class CustomerBookingService {
         if (input.customerId() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Customer is required.");
         }
+        if (input.quotationId() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A quotation is required before creating a paid booking.");
+        }
         Customer customer = customers.findById(input.customerId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Customer was not found."));
+        Quotation quotation = quotations.findById(input.quotationId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Quotation was not found."));
+        if (quotation.getExpiresAt() != null && quotation.getExpiresAt().isBefore(Instant.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Quotation has expired.");
+        }
         Booking booking = new Booking();
         booking.setBookingNumber(codes.next("booking", "BK-", 6));
         booking.setCustomer(customer);
-        booking.setStatus("OPEN");
+        booking.setQuotation(quotation);
+        booking.setStatus("PENDING_PAYMENT");
         booking.setInternationalArrivalFlight(Texts.required(input.internationalArrivalFlight(), "International arrival flight"));
-        booking.setKiaArrivalDate(Texts.date(input.kiaArrivalDate(), "KIA arrival date"));
-        booking.setZanzibarTravelDate(Texts.date(input.zanzibarTravelDate(), "Zanzibar travel date"));
+        BagTravelWindow.applyStayDates(booking, input.kiaArrivalDate(), input.zanzibarTravelDate(), input.zanzibarDepartureDate());
         booking.setZanzibarFlight(Texts.optional(input.zanzibarFlight()));
         booking.setTourOperator(Texts.optional(input.tourOperator()));
         booking.setBookingReference(Texts.optional(input.bookingReference()));
-        booking.setZanzibarHotel(Texts.optional(input.zanzibarHotel()));
+        booking.setZanzibarHotel(Texts.required(input.zanzibarHotel(), "Zanzibar hotel"));
         booking.setNotes(Texts.optional(input.notes()));
         bookings.save(booking);
         return toBooking(booking);
@@ -105,25 +178,45 @@ public class CustomerBookingService {
         return rows.stream().map(this::toBooking).toList();
     }
 
+    @Transactional
+    public void deleteBooking(Long id) {
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
+        Booking booking = bookings.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Booking was not found."));
+        List<Bag> related = new ArrayList<>(bags.findByBookingId(id));
+        for (Bag bag : related) {
+            bagService.assertDeletable(bag);
+        }
+        for (Bag bag : related) {
+            bagService.delete(bag.getId());
+        }
+        bookings.delete(booking);
+    }
+
     private CustomerRecord toCustomer(Customer customer) {
         return new CustomerRecord(customer.getId(), customer.getCustomerNumber(), customer.getFullName(), customer.getPhone(), customer.getEmail(), customer.getNationality(), customer.getPassportNumber());
     }
 
     private BookingView toBooking(Booking booking) {
+        var window = BagTravelWindow.tryForBooking(booking);
         return new BookingView(
                 booking.getId(),
                 booking.getBookingNumber(),
                 booking.getCustomer().getId(),
                 booking.getCustomer().getFullName(),
                 booking.getStatus(),
+                booking.getQuotation() == null ? null : booking.getQuotation().getId(),
                 booking.getInternationalArrivalFlight(),
                 booking.getKiaArrivalDate(),
                 booking.getZanzibarTravelDate(),
+                booking.getZanzibarDepartureDate(),
                 booking.getZanzibarFlight(),
                 booking.getTourOperator(),
                 booking.getBookingReference(),
                 booking.getZanzibarHotel(),
-                booking.getNotes()
+                booking.getNotes(),
+                window == null ? null : window.earliestIso(),
+                window == null ? null : window.latestIso()
         );
     }
 }

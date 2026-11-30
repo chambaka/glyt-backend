@@ -19,4 +19,6 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     long countByUserId(Long userId);
 
     void deleteByUserId(Long userId);
+
+    void deleteByBagId(Long bagId);
 }

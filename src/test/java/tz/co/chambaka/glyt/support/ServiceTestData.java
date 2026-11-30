@@ -75,8 +75,9 @@ public final class ServiceTestData {
         booking.setCustomer(customer);
         booking.setStatus("OPEN");
         booking.setInternationalArrivalFlight("KQ 100");
-        booking.setKiaArrivalDate("2026-01-10");
-        booking.setZanzibarTravelDate("2026-01-11");
+        booking.setKiaArrivalDate("2026-01-08");
+        booking.setZanzibarTravelDate("2026-01-09");
+        booking.setZanzibarDepartureDate("2026-01-15");
         booking.setZanzibarFlight("PW 200");
         booking.setTourOperator("Safari Co");
         booking.setBookingReference("REF1");

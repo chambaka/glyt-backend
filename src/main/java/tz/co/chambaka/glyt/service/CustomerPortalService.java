@@ -147,9 +147,11 @@ public class CustomerPortalService {
         }
         BookingInput input = new BookingInput(
                 customer.getId(),
+                request.quotationId(),
                 request.internationalArrivalFlight(),
                 request.kiaArrivalDate(),
                 request.zanzibarTravelDate(),
+                request.zanzibarDepartureDate(),
                 request.zanzibarFlight(),
                 request.tourOperator(),
                 request.bookingReference(),
@@ -159,14 +161,14 @@ public class CustomerPortalService {
         Booking booking = new Booking();
         booking.setBookingNumber(codes.next("booking", "BK-", 6));
         booking.setCustomer(customer);
+        booking.setQuotation(quotation);
         booking.setStatus("PENDING_PAYMENT");
         booking.setInternationalArrivalFlight(Texts.required(input.internationalArrivalFlight(), "International arrival flight"));
-        booking.setKiaArrivalDate(Texts.date(input.kiaArrivalDate(), "KIA arrival date"));
-        booking.setZanzibarTravelDate(Texts.date(input.zanzibarTravelDate(), "Zanzibar travel date"));
+        BagTravelWindow.applyStayDates(booking, input.kiaArrivalDate(), input.zanzibarTravelDate(), input.zanzibarDepartureDate());
         booking.setZanzibarFlight(Texts.optional(input.zanzibarFlight()));
         booking.setTourOperator(Texts.optional(input.tourOperator()));
         booking.setBookingReference(Texts.optional(input.bookingReference()));
-        booking.setZanzibarHotel(Texts.optional(input.zanzibarHotel()));
+        booking.setZanzibarHotel(Texts.required(input.zanzibarHotel(), "Zanzibar hotel"));
         booking.setNotes(Texts.optional(input.notes()));
         bookings.save(booking);
         notifications.enqueue("EMAIL", account.getEmail(), "BOOKING_CREATED",
