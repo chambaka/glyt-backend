@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Dual-Entry Corridor Guide</title>
+  <style>
+    :root {
+      --navy: #002050;
+      --navy-soft: #0a3366;
+      --cyan: #00a8e8;
+      --cyan-deep: #0090c8;
+      --cyan-soft: #e6f7fd;
+      --mist: #f5fafc;
+      --text: #243a52;
+      --muted: #5a7188;
+      --line: rgba(0, 32, 80, 0.12);
+      --ok: #1f7a4d;
+      --warn: #b86a12;
+      --err: #b42318;
+      --radius: 14px;
+      --font: "Manrope", "Segoe UI", sans-serif;
+    }
+
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 10.5pt;
+      line-height: 1.5;
+      background: #fff;
+    }
+
+    h1, h2, h3 {
+      color: var(--navy);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.4em;
+    }
+
+    h1 { font-size: 28pt; line-height: 1.1; }
+    h2 { font-size: 18pt; }
+    h3 { font-size: 12.5pt; margin-top: 0.8em; }
+
+    p { margin: 0 0 0.8em; }
+    ul, ol { margin: 0 0 1em; padding-left: 1.2em; }
+    li { margin-bottom: 0.35em; }
+    strong { color: var(--navy); }
+    code {
+      background: var(--cyan-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
+    .muted { color: var(--muted); }
+    .kicker {
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .cover {
+      height: 255mm;
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      border-radius: 18px;
+      background:
+        radial-gradient(900px 420px at 0% 0%, rgba(0, 168, 232, 0.28), transparent 55%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 55%, #001536 100%);
+      color: #fff;
+    }
+    .cover .logo-plate {
+      display: inline-flex;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      width: fit-content;
+    }
+    .cover .logo-plate img { height: 48px; display: block; }
+    .cover .route {
+      margin-top: 18px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(230, 247, 253, 0.72);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .cover h1 {
+      color: #fff;
+      font-size: 34pt;
+      margin-top: 28px;
+      max-width: 14ch;
+    }
+    .cover .lede {
+      max-width: 36rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5pt;
+    }
+    .cover-parts {
+      list-style: none;
+      padding: 0;
+      margin: 22px 0 0;
+      max-width: 34rem;
+    }
+    .cover-parts li {
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+    .cover-parts b { color: var(--cyan); margin-right: 8px; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 18px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.92rem;
+    }
+
+    .toc, .page, .part-divider {
+      page-break-after: always;
+      padding-top: 4px;
+    }
+    .page:last-child { page-break-after: auto; }
+
+    .part-divider {
+      height: 250mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 8mm;
+      border-radius: 18px;
+      background:
+        radial-gradient(700px 360px at 100% 0%, rgba(0, 168, 232, 0.22), transparent 60%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #fff;
+    }
+    .part-divider .letter {
+      font-size: 80pt;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+    }
+    .part-divider h2 { color: #fff; font-size: 26pt; margin-top: 10px; }
+    .part-divider p { color: rgba(255, 255, 255, 0.82); max-width: 32rem; font-size: 12pt; }
+
+    .info-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, var(--mist));
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+    }
+    .info-card h3 { margin-top: 0; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--cyan-soft);
+      color: var(--navy);
+      border: 1px solid rgba(0, 168, 232, 0.28);
+    }
+    .pill.alt {
+      background: rgba(0, 32, 80, 0.06);
+      border-color: var(--line);
+    }
+    .pill.warn {
+      background: rgba(184, 106, 18, 0.12);
+      border-color: rgba(184, 106, 18, 0.35);
+      color: #7a4508;
+    }
+    .pill.ok {
+      background: rgba(31, 122, 77, 0.12);
+      border-color: rgba(31, 122, 77, 0.3);
+      color: var(--ok);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .callout {
+      border-left: 4px solid var(--cyan);
+      background: var(--cyan-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: rgba(184, 106, 18, 0.08); }
+    .callout.ok { border-left-color: var(--ok); background: rgba(31, 122, 77, 0.08); }
+    .callout.err { border-left-color: var(--err); background: rgba(180, 35, 24, 0.07); }
+
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 0.9em;
+      break-inside: avoid;
+    }
+    table.grid th, table.grid td {
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.grid th { background: var(--navy); color: #fff; font-weight: 700; }
+    table.grid tr:nth-child(even) td { background: var(--mist); }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: stretch;
+      margin: 12px 0 16px;
+    }
+    .flow .step {
+      flex: 1 1 18%;
+      min-width: 28mm;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--cyan);
+      border-radius: 10px;
+      background: var(--mist);
+      padding: 8px 9px;
+      font-size: 0.84rem;
+      break-inside: avoid;
+    }
+    .flow .step.web { border-top-color: #2f6fed; }
+    .flow .step.kia { border-top-color: #c45c26; }
+    .flow .step.shared { border-top-color: var(--ok); }
+    .flow .step .n {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan-deep);
+      margin-bottom: 3px;
+    }
+    .flow .step.web .n { color: #2f6fed; }
+    .flow .step.kia .n { color: #c45c26; }
+    .flow .step.shared .n { color: var(--ok); }
+    .flow .step b { display: block; color: var(--navy); margin-bottom: 2px; }
+
+    .merge-box {
+      border: 2px dashed rgba(31, 122, 77, 0.45);
+      background: rgba(31, 122, 77, 0.06);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 10px 0 14px;
+      break-inside: avoid;
+    }
+    .merge-box h3 { margin-top: 0; color: var(--ok); }
+
+    .timeline {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 16px;
+      border-left: 3px solid var(--cyan);
+    }
+    .timeline li {
+      position: relative;
+      padding: 0 0 14px 18px;
+      margin: 0;
+    }
+    .timeline li::before {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: 4px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--cyan);
+    }
+    .timeline li:last-child { padding-bottom: 0; }
+    .timeline .label { font-weight: 700; color: var(--navy); }
+    .timeline .hint { color: var(--muted); font-size: 0.9em; }
+
+    .checklist li { list-style: none; position: relative; padding-left: 1.4em; }
+    .checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 0;
+      color: var(--cyan-deep);
+      font-weight: 700;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- COVER -->
+  <section class="cover">
+    <div>
+      <div class="logo-plate">
+        <img src="logo.png" alt="GoLyt" />
+      </div>
+      <div class="route">KIA → Finance → Zanzibar hotel</div>
+      <h1>Dual-entry corridor operations guide</h1>
+      <p class="lede">
+        Full bag journey for both ingestion points: travellers who book and pay on the public website,
+        and passengers who arrive at the KIA hub with luggage ready for desk booking.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Big picture — two entries, one corridor</li>
+        <li><b>02</b> Entry A — Website quote, pay, then KIA intake</li>
+        <li><b>03</b> Entry B — KIA hub walk-up booking</li>
+        <li><b>04</b> Shared ops — seal, Finance, flight, hotel delivery</li>
+        <li><b>05</b> Public track, roles, and hard gates</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div>
+        <div>Audience</div>
+        <div>KIA officers · Finance · ZNZ officers · Ops leads</div>
+      </div>
+      <div>
+        <div>Model</div>
+        <div>Option A — traveller service fee + Finance cargo payment</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOC -->
+  <section class="toc">
+    <div class="kicker">Contents</div>
+    <h2>How to use this guide</h2>
+    <p>
+      Read Part 1 first so both teams share the same mental model. Use Parts 2–3 for the ingestion
+      path that matches the passenger in front of you. Parts 4–5 are the same for every bag once
+      the booking is <code>OPEN</code>.
+    </p>
+
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Entry A — Website</h3>
+        <p class="muted">Passenger booked ahead online.</p>
+        <ol>
+          <li>Quote + travel details (hotel required)</li>
+          <li>Booking <code>PENDING_PAYMENT</code></li>
+          <li>Traveller pays GoLyt (card via CRDB preferred)</li>
+          <li>Booking becomes <code>OPEN</code></li>
+          <li>Arrive KIA → bag intake</li>
+        </ol>
+      </div>
+      <div class="info-card">
+        <h3>Entry B — KIA hub</h3>
+        <p class="muted">Passenger lands / walks up with bags.</p>
+        <ol>
+          <li>Create or find customer</li>
+          <li>Catalog quote + hotel on desk booking</li>
+          <li>Booking starts <code>PENDING_PAYMENT</code></li>
+          <li>Collect Card (CRDB, prefer) / Mobile money at desk</li>
+          <li>Booking becomes <code>OPEN</code> → bag intake</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="callout ok">
+      <strong>Merge point.</strong> From bag registration onward both paths use the same custody chain:
+      receive → seal → Finance shipment → Payment Completed → airline dispatch → ZNZ receive →
+      hotel transit → hotel delivery. Public tracking shows the same five events.
+    </div>
+
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Surface</th>
+          <th>Who uses it</th>
+          <th>Role in this flow</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Public website</td>
+          <td>Traveller</td>
+          <td>Quote, book, pay service fee, track, account</td>
+        </tr>
+        <tr>
+          <td>Officer phone app</td>
+          <td>KIA / ZNZ officers</td>
+          <td>Desk booking (KIA), intake, seal, shipment, ZNZ/hotel actions</td>
+        </tr>
+        <tr>
+          <td>Ops console</td>
+          <td>Admin, Finance, leads</td>
+          <td>Shipments, docs, Payment Completed, monitoring, users</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="footer-note">Companion to the Platform User Guide. This document focuses only on the dual-entry corridor.</p>
+  </section>
+
+  <!-- PART 1 -->
+  <section class="part-divider">
+    <div class="letter">01</div>
+    <h2>Big picture</h2>
+    <p>Two ways a booking becomes eligible for bags. One shared path from KIA custody to hotel delivery.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 1 · Overview</div>
+    <h2>Two payments, one bag corridor</h2>
+    <p>
+      GoLyt separates the <strong>traveller service fee</strong> from the <strong>cargo / airline payment</strong>
+      that Finance completes before bags leave KIA. Website travellers and KIA walk-ups both pay the service fee through the PSP
+      (website checkout or officer-initiated Card via CRDB / Mobile money at the desk). Bookings stay
+      <code>PENDING_PAYMENT</code> until that fee succeeds. Every bag still waits for Finance
+      <strong>Payment Completed</strong> before airline handover.
+    </p>
+
+    <h3>End-to-end map</h3>
+    <div class="flow">
+      <div class="step web">
+        <span class="n">A1</span>
+        <b>Website</b>
+        Quote → book → PSP pay
+      </div>
+      <div class="step kia">
+        <span class="n">B1</span>
+        <b>KIA desk</b>
+        Quote → PSP → OPEN
+      </div>
+      <div class="step shared">
+        <span class="n">C</span>
+        <b>OPEN booking</b>
+        Eligible for bag registration
+      </div>
+      <div class="step shared">
+        <span class="n">D</span>
+        <b>KIA custody</b>
+        Receive, photos, seal
+      </div>
+      <div class="step shared">
+        <span class="n">E</span>
+        <b>Finance</b>
+        Shipment docs → paid
+      </div>
+      <div class="step shared">
+        <span class="n">F</span>
+        <b>Flight</b>
+        Manifest / dispatch
+      </div>
+      <div class="step shared">
+        <span class="n">G</span>
+        <b>ZNZ</b>
+        Receive → hotel
+      </div>
+      <div class="step shared">
+        <span class="n">H</span>
+        <b>Hotel</b>
+        Delivered end-state
+      </div>
+    </div>
+
+    <div class="merge-box">
+      <h3>Hard rule — bags need an OPEN booking</h3>
+      <p style="margin:0">
+        The system rejects bag registration unless the booking status is <code>OPEN</code>.
+        Website and desk bookings both stay <code>PENDING_PAYMENT</code> until PSP success.
+      </p>
+    </div>
+
+    <h3>What differs vs what does not</h3>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Topic</th>
+          <th>Website (A)</th>
+          <th>KIA hub (B)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Who creates the booking</td>
+          <td>Signed-in customer on website</td>
+          <td>KIA officer or Admin (app / console)</td>
+        </tr>
+        <tr>
+          <td>Initial status</td>
+          <td><code>PENDING_PAYMENT</code></td>
+          <td><code>PENDING_PAYMENT</code></td>
+        </tr>
+        <tr>
+          <td>Traveller service fee</td>
+          <td>Customer PSP on website (Card / CRDB preferred)</td>
+          <td>Staff-initiated PSP at desk (Card / CRDB preferred; Mobile money)</td>
+        </tr>
+        <tr>
+          <td>Quotation</td>
+          <td>Required</td>
+          <td>Required (staff catalog quote)</td>
+        </tr>
+        <tr>
+          <td>Zanzibar hotel</td>
+          <td>Required at book time</td>
+          <td>Required at book time</td>
+        </tr>
+        <tr>
+          <td>Finance cargo payment</td>
+          <td colspan="2">Same — 4 documents + Payment Completed before dispatch</td>
+        </tr>
+        <tr>
+          <td>Public 5-event track</td>
+          <td colspan="2">Same timeline for every bag</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- PART 2 -->
+  <section class="part-divider">
+    <div class="letter">02</div>
+    <h2>Entry A — Website</h2>
+    <p>Traveller books ahead, pays the GoLyt service fee online, then presents at KIA with an OPEN booking.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 2 · Website ingestion</div>
+    <h2>Quote → pay → arrive at KIA</h2>
+    <div class="pill-row">
+      <span class="pill">Traveller</span>
+      <span class="pill">Public website</span>
+      <span class="pill warn">PENDING_PAYMENT</span>
+      <span class="pill ok">OPEN after PSP</span>
+    </div>
+
+    <h3>Traveller steps</h3>
+    <ol>
+      <li><strong>Account</strong> — register / sign in on the public website.</li>
+      <li><strong>Quote</strong> — choose the KIA→ZNZ transfer service and bag count. Quote expires in 48 hours.</li>
+      <li><strong>Travel details</strong> — international arrival flight, KIA arrival date, Zanzibar travel / departure dates, Zanzibar flight if known.</li>
+      <li><strong>Hotel (required)</strong> — select or enter the Zanzibar hotel. Website booking cannot proceed without it.</li>
+      <li><strong>Create booking</strong> — status <code>PENDING_PAYMENT</code>. Bags cannot be registered yet.</li>
+      <li><strong>Pay</strong> — initiate payment (card via CRDB preferred, or mobile money). On success the booking flips to <code>OPEN</code>.</li>
+      <li><strong>Done screen</strong> — website shows next steps: bring bags to KIA, keep the tracking link, expect hotel delivery.</li>
+      <li><strong>Account</strong> — OPEN bookings show corridor guidance and Track; unpaid ones keep a Pay action.</li>
+    </ol>
+
+    <div class="callout">
+      <strong>What the traveller paid.</strong> The website PSP is the GoLyt service fee for the booking.
+      It is not the airline / cargo payment. Finance still completes cargo payment later for every shipment.
+    </div>
+
+    <h3>KIA officer when a website booking arrives</h3>
+    <ol>
+      <li>Find the booking by booking number, passenger name, or passport.</li>
+      <li>Confirm status is <code>OPEN</code>. If still <code>PENDING_PAYMENT</code>, do not intake — ask the traveller to finish Pay on the website / Account page.</li>
+      <li>Confirm Zanzibar hotel is present (website already required it).</li>
+      <li>Continue with shared bag intake (Part 4).</li>
+    </ol>
+
+    <div class="flow">
+      <div class="step web"><span class="n">1</span><b>Quote</b>Service + bags</div>
+      <div class="step web"><span class="n">2</span><b>Book</b>Hotel + flights</div>
+      <div class="step web"><span class="n">3</span><b>Pay PSP</b>Service fee</div>
+      <div class="step shared"><span class="n">4</span><b>OPEN</b>Ready for KIA</div>
+      <div class="step shared"><span class="n">5</span><b>Intake</b>Part 4 →</div>
+    </div>
+
+    <div class="callout warn">
+      <strong>Do not skip payment.</strong> Officers must not create a second desk booking for a passenger who already has a
+      <code>PENDING_PAYMENT</code> website booking. Complete PSP pay (or cancel the unpaid booking) first.
+    </div>
+  </section>
+
+  <!-- PART 3 -->
+  <section class="part-divider">
+    <div class="letter">03</div>
+    <h2>Entry B — KIA hub</h2>
+    <p>Passenger lands or walks up with luggage. Officer creates a priced booking, collects PSP at the desk, then intakes bags.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 3 · KIA walk-up ingestion</div>
+    <h2>Desk booking for passengers at KIA</h2>
+    <div class="pill-row">
+      <span class="pill">KIA officer</span>
+      <span class="pill alt">Officer app</span>
+      <span class="pill warn">PENDING_PAYMENT</span>
+      <span class="pill ok">OPEN after desk PSP</span>
+    </div>
+
+    <h3>When to use this path</h3>
+    <ul>
+      <li>Passenger did not book online and presents bags at the KIA hub.</li>
+      <li>Tour desk / agent brings passengers who need same-day intake.</li>
+      <li>Website account is unavailable but identity and travel details are on hand.</li>
+    </ul>
+
+    <h3>Officer steps</h3>
+    <ol>
+      <li><strong>Identify the passenger</strong> — passport number + nationality. Search existing customers before creating a new one.</li>
+      <li><strong>Create / update customer</strong> — full name, phone, email, passport, nationality.</li>
+      <li><strong>Price the trip</strong> — pick transfer service and bag count (staff quotation from catalog).</li>
+      <li><strong>Create booking</strong> — flights, stay dates, <strong>Zanzibar hotel required</strong>. Status starts <code>PENDING_PAYMENT</code>.</li>
+      <li><strong>Collect service fee</strong> — Card (CRDB Lipa Hapa) preferred, or Mobile money, via staff PSP initiate. No cash / mark-paid path.</li>
+      <li><strong>Confirm OPEN</strong> — after PSP success, bags can be registered.</li>
+      <li>Continue with shared bag intake (Part 4).</li>
+    </ol>
+
+    <div class="flow">
+      <div class="step kia"><span class="n">1</span><b>Customer</b>Find or create</div>
+      <div class="step kia"><span class="n">2</span><b>Quote</b>Service + bags</div>
+      <div class="step kia"><span class="n">3</span><b>Book</b>Hotel + flights</div>
+      <div class="step kia"><span class="n">4</span><b>Desk PSP</b>MM / Card</div>
+      <div class="step shared"><span class="n">5</span><b>OPEN</b>Ready</div>
+      <div class="step shared"><span class="n">6</span><b>Intake</b>Part 4 →</div>
+    </div>
+
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Tools</h3>
+        <ul>
+          <li>Officer app: New booking → Collect payment</li>
+          <li>API: <code>/staff/quotations</code>, <code>/payments/staff-initiate</code></li>
+          <li>Roles: <code>KIA_OFFICER</code> or <code>ADMIN</code></li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Watch-outs</h3>
+        <ul>
+          <li>Do not intake while PENDING_PAYMENT</li>
+          <li>Hotel required at create time</li>
+          <li>Finance cargo gate still applies before flight</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <strong>FINANCE_OFFICER cannot create walk-up bookings or staff-initiate payments.</strong> Finance works only on shipments and cargo documents.
+      Desk booking, desk PSP, and bag intake stay with KIA / Admin.
+    </div>
+  </section>
+
+  <!-- PART 4 -->
+  <section class="part-divider">
+    <div class="letter">04</div>
+    <h2>Shared corridor</h2>
+    <p>From the first bag on an OPEN booking through Finance payment, flight, Zanzibar receive, and hotel delivery.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 4 · Shared operations</div>
+    <h2>KIA custody — receive and seal</h2>
+    <p class="muted">Same for website-paid and desk-created OPEN bookings.</p>
+
+    <ol>
+      <li><strong>Register bag</strong> on the OPEN booking (QR / bag code created). Location starts at KIA.</li>
+      <li><strong>Photos</strong> — capture full bag (<code>KIA_FULL</code>) and tag (<code>KIA_TAG</code>).</li>
+      <li><strong>Receive</strong> — mark received at KIA (<code>RECEIVED_KIA</code>).</li>
+      <li><strong>Seal</strong> — apply security seal, photo (<code>KIA_SEAL</code>), record seal number (<code>SEALED</code>).</li>
+      <li><strong>Exceptions</strong> — raise damage / mismatch / other issues immediately; do not hide them in notes.</li>
+    </ol>
+
+    <div class="callout">
+      <strong>Tracking link.</strong> Each bag gets a public tracking URL. Share it with the traveller (SMS / email / print)
+      after registration so they can follow the five-event timeline.
+    </div>
+
+    <h3>Finance shipment (cargo gate)</h3>
+    <ol>
+      <li><strong>KIA</strong> creates a shipment with one or more received / sealed bags → status <code>DRAFT</code>.</li>
+      <li><strong>Submit</strong> to Finance → <code>SUBMITTED</code>.</li>
+      <li><strong>Finance</strong> uploads all four required documents:
+        <code>LPO</code>, <code>AWB</code>, <code>INVOICE</code>, <code>PAYMENT_PROOF</code>.</li>
+      <li><strong>Mark Payment Completed</strong> → <code>PAYMENT_COMPLETED</code>. Gate opens for airline dispatch.</li>
+      <li>If bag count / weight changes after submit, Finance is notified; keep documents aligned with totals.</li>
+    </ol>
+
+    <div class="callout err">
+      <strong>No Payment Completed → no departure.</strong> Manifest / airline handover is blocked until every bag on the
+      load sits on a shipment that is <code>PAYMENT_COMPLETED</code> (or already <code>DISPATCHED</code>).
+    </div>
+
+    <h3>Dispatch → Zanzibar → hotel</h3>
+    <ol>
+      <li><strong>KIA</strong> builds / closes the airline manifest for paid bags. Shipment moves to <code>DISPATCHED</code>.</li>
+      <li><strong>ZNZ</strong> receives bags from the airline (<code>RECEIVED_ZNZ</code>).</li>
+      <li><strong>Hotel transit</strong> — mark en route to the booking hotel (<code>IN_TRANSIT_HOTEL</code>). Hotel must be set on the booking.</li>
+      <li><strong>Hotel delivery</strong> — confirm delivery (<code>DELIVERED_HOTEL</code>). Traveller is notified. This is the corridor end-state.</li>
+    </ol>
+
+    <div class="flow">
+      <div class="step shared"><span class="n">1</span><b>Register</b>Bag on OPEN</div>
+      <div class="step shared"><span class="n">2</span><b>Receive</b>Photos + KIA</div>
+      <div class="step shared"><span class="n">3</span><b>Seal</b>Security seal</div>
+      <div class="step shared"><span class="n">4</span><b>Shipment</b>Submit to Finance</div>
+      <div class="step shared"><span class="n">5</span><b>Paid</b>4 docs done</div>
+      <div class="step shared"><span class="n">6</span><b>Dispatch</b>Airline</div>
+      <div class="step shared"><span class="n">7</span><b>ZNZ</b>Receive</div>
+      <div class="step shared"><span class="n">8</span><b>Hotel</b>Deliver</div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 4 · continued</div>
+    <h2>Shipment statuses cheat sheet</h2>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Who</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>DRAFT</code></td>
+          <td>KIA</td>
+          <td>Bags attached; not yet with Finance</td>
+        </tr>
+        <tr>
+          <td><code>SUBMITTED</code></td>
+          <td>KIA → Finance</td>
+          <td>Awaiting documents and cargo payment confirmation</td>
+        </tr>
+        <tr>
+          <td><code>PAYMENT_COMPLETED</code></td>
+          <td>Finance</td>
+          <td>All 4 docs present; dispatch allowed</td>
+        </tr>
+        <tr>
+          <td><code>DISPATCHED</code></td>
+          <td>KIA (on manifest)</td>
+          <td>Bags handed to airline; shipment closed out</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Bag status path (happy path)</h3>
+    <p>
+      <code>BOOKED</code> → <code>RECEIVED_KIA</code> → <code>SEALED</code> →
+      <code>HANDED_AIRLINE</code> → <code>RECEIVED_ZNZ</code> →
+      <code>IN_TRANSIT_HOTEL</code> → <code>DELIVERED_HOTEL</code>
+    </p>
+    <p class="muted">
+      Desk collection (<code>COLLECTED</code>) remains available for non-hotel handoff cases; the primary corridor end-state is hotel delivery.
+    </p>
+
+    <div class="info-card">
+      <h3>Daily rhythm reminder</h3>
+      <ul>
+        <li><strong>KIA open</strong> — clear OPEN website arrivals and walk-ups; seal before cut-off.</li>
+        <li><strong>Finance mid-shift</strong> — clear SUBMITTED shipments so bags are not stuck before flight.</li>
+        <li><strong>ZNZ</strong> — receive, then move promptly to hotel transit / delivery.</li>
+        <li><strong>Workload</strong> — watch unpaid website bookings, open exceptions, and overdue SLA.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PART 5 -->
+  <section class="part-divider">
+    <div class="letter">05</div>
+    <h2>Track, roles, gates</h2>
+    <p>What customers see, who may act, and the checklist that keeps both entry points safe.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 5 · Public track &amp; controls</div>
+    <h2>Five-event public timeline</h2>
+    <p>
+      Tracking links show a simplified customer timeline. It is the same for website and desk bookings.
+      Steps light up from custody / shipment state — not from website payment.
+    </p>
+
+    <ul class="timeline">
+      <li>
+        <div class="label">1 · Collected at Kilimanjaro</div>
+        <div class="hint">Bag received at KIA (<code>RECEIVED_KIA</code> or later)</div>
+      </li>
+      <li>
+        <div class="label">2 · Payment completed</div>
+        <div class="hint">Shipment is <code>PAYMENT_COMPLETED</code> or <code>DISPATCHED</code> (Finance cargo gate)</div>
+      </li>
+      <li>
+        <div class="label">3 · Departed to Zanzibar</div>
+        <div class="hint">Bag handed to airline (<code>HANDED_AIRLINE</code> or later)</div>
+      </li>
+      <li>
+        <div class="label">4 · Arrived in Zanzibar</div>
+        <div class="hint">Bag received in Zanzibar (<code>RECEIVED_ZNZ</code> or later)</div>
+      </li>
+      <li>
+        <div class="label">5 · Delivered to hotel</div>
+        <div class="hint">Hotel delivery complete (<code>DELIVERED_HOTEL</code>)</div>
+      </li>
+    </ul>
+
+    <div class="callout">
+      <strong>Explain to travellers:</strong> “Payment completed” on the track page means GoLyt cargo payment is done
+      and the bag may fly — not a replay of the website service-fee charge.
+    </div>
+
+    <h3>Roles</h3>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Entry A</th>
+          <th>Entry B</th>
+          <th>Shared corridor</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Traveller</td>
+          <td>Quote, book, PSP pay, track</td>
+          <td>Present ID / bags at desk</td>
+          <td>Track only</td>
+        </tr>
+        <tr>
+          <td>KIA_OFFICER</td>
+          <td>Verify OPEN, intake</td>
+          <td>Quote, book, desk PSP, intake</td>
+          <td>Seal, shipment draft/submit, dispatch</td>
+        </tr>
+        <tr>
+          <td>FINANCE_OFFICER</td>
+          <td colspan="2">—</td>
+          <td>Upload 4 docs, Payment Completed</td>
+        </tr>
+        <tr>
+          <td>ZNZ_OFFICER</td>
+          <td colspan="2">—</td>
+          <td>Receive, hotel transit, deliver</td>
+        </tr>
+        <tr>
+          <td>ADMIN</td>
+          <td colspan="3">All of the above + users, catalog, refunds, overrides</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 5 · continued</div>
+    <h2>Hard gates checklist</h2>
+    <p>Print this page for the KIA desk and Finance station.</p>
+
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Before bag intake</h3>
+        <ul class="checklist">
+          <li>Booking exists</li>
+          <li>Status is OPEN (not PENDING_PAYMENT)</li>
+          <li>Passenger ID matches booking</li>
+          <li>Hotel captured (mandatory for website; strongly for desk)</li>
+          <li>No duplicate unpaid website booking</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Before airline departure</h3>
+        <ul class="checklist">
+          <li>Bags sealed with photos</li>
+          <li>Shipment submitted</li>
+          <li>LPO uploaded</li>
+          <li>AWB uploaded</li>
+          <li>INVOICE uploaded</li>
+          <li>PAYMENT_PROOF uploaded</li>
+          <li>Finance marked Payment Completed</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Before hotel transit</h3>
+        <ul class="checklist">
+          <li>Bag received in Zanzibar</li>
+          <li>Booking has Zanzibar hotel</li>
+          <li>Seal / exception state reviewed</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Before closing the day</h3>
+        <ul class="checklist">
+          <li>SUBMITTED shipments not left unpaid</li>
+          <li>OPEN exceptions assigned</li>
+          <li>PENDING_PAYMENT website bookings chased or cancelled</li>
+          <li>Hotel deliveries confirmed or escalated</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Quick decision tree</h3>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Situation</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Passenger has website booking, unpaid</td>
+          <td>Finish PSP pay → OPEN → intake. Do not create a second booking.</td>
+        </tr>
+        <tr>
+          <td>Passenger has website booking, paid</td>
+          <td>Intake on that OPEN booking.</td>
+        </tr>
+        <tr>
+          <td>No booking, bags at KIA</td>
+          <td>Entry B: quote → desk booking → staff PSP → OPEN → intake.</td>
+        </tr>
+        <tr>
+          <td>Bags sealed but Finance unpaid</td>
+          <td>Hold for flight. Complete docs + Payment Completed.</td>
+        </tr>
+        <tr>
+          <td>In ZNZ, hotel blank</td>
+          <td>Update booking hotel, then transit / deliver.</td>
+        </tr>
+        <tr>
+          <td>Damage / seal break</td>
+          <td>Raise exception; continue custody only with clear notes.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="footer-note">
+      GoLyt Dual-Entry Corridor Guide · Option A model · KIA → Finance → Zanzibar hotel ·
+      Regenerate from <code>docs/corridor-guide/golyt-dual-entry-corridor-guide.html</code>
+    </p>
+  </section>
+
+</body>
+</html>

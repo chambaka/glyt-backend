@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt KIA Officer App Guide</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Officer phone app · KIA_OFFICER</div>
+      <h1>KIA desk officer guide</h1>
+      <p class="lede">
+        Day-to-day use of the GoLyt officer app at Kilimanjaro: website arrivals and walk-ups,
+        desk PSP, intake, seal, Finance shipment, and airline dispatch.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Sign-in and home</li>
+        <li><b>02</b> Bookings — website vs walk-up</li>
+        <li><b>03</b> Intake, photos, seal</li>
+        <li><b>04</b> Shipments and manifests</li>
+        <li><b>05</b> Checklist and blockers</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>App</div><div>glyt-app · Flutter officer app</div></div>
+      <div><div>Seed login (UAT)</div><div>kia@golyt.co.tz</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Role boundary</div>
+    <h2>What KIA owns</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>You do</h3>
+        <ul>
+          <li>Find / create customers</li>
+          <li>Desk bookings + staff PSP</li>
+          <li>Bag intake, photos, seals</li>
+          <li>Create / submit Finance shipments</li>
+          <li>Manifests and airline handover (after Payment Completed)</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>You do not</h3>
+        <ul>
+          <li>Upload LPO / AWB / invoice / proof</li>
+          <li>Mark Payment Completed (Finance)</li>
+          <li>ZNZ receive or hotel delivery</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout err">
+      <strong>Hard rules.</strong> Bags only on <code>OPEN</code> bookings. Airline handover only when the shipment is
+      <code>PAYMENT_COMPLETED</code>.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 1 · App</div>
+    <h2>Sign in and daily start</h2>
+    <div class="pill-row">
+      <span class="pill">KIA_OFFICER</span>
+      <span class="pill warn">PENDING_PAYMENT</span>
+      <span class="pill ok">OPEN → bags</span>
+    </div>
+    <ol>
+      <li>Open the officer app → sign in with your KIA account.</li>
+      <li>Home / menu: Bookings, Bags, Scan, Shipments, Manifests, Exceptions.</li>
+      <li>Clear unpaid desk bookings before peak flights; watch OPEN website arrivals.</li>
+    </ol>
+    <div class="shot"><img src="../user-guide/screenshots/app/app-01-login.png" alt="Login" /></div>
+    <p class="caption">Figure 1 · Login</p>
+    <div class="shot"><img src="../user-guide/screenshots/app/app-02-home.png" alt="Home" /></div>
+    <p class="caption">Figure 2 · Home</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 2 · Bookings</div>
+    <h2>Website arrival vs walk-up</h2>
+    <table class="grid">
+      <thead><tr><th>Situation</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Website booking, paid (OPEN)</td>
+          <td>Find booking → Add bag / intake</td>
+        </tr>
+        <tr>
+          <td>Website booking, unpaid</td>
+          <td>Ask traveller to finish Pay on website. Do not create a second booking.</td>
+        </tr>
+        <tr>
+          <td>No booking (walk-up)</td>
+          <td>Customers → New booking: service + bags → quote → hotel required → Create unpaid → Collect Card (CRDB, prefer) / Mobile money → wait for OPEN → intake</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="flow">
+      <div class="step"><span class="n">1</span><b>Customer</b>Find / create</div>
+      <div class="step"><span class="n">2</span><b>Quote</b>Service + count</div>
+      <div class="step"><span class="n">3</span><b>Book</b>Hotel + flights</div>
+      <div class="step"><span class="n">4</span><b>PSP</b>Staff initiate</div>
+      <div class="step"><span class="n">5</span><b>OPEN</b>Add bags</div>
+    </div>
+    <div class="callout warn">
+      Desk PSP uses the <strong>same providers</strong> as the website. Prefer <code>CARD</code> (CRDB Lipa Hapa online payments); <code>MOBILE_MONEY</code> remains available. Both use staff-initiate.
+      No cash / mark-paid button.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 3 · Custody</div>
+    <h2>Intake, photos, seal</h2>
+    <ol>
+      <li><strong>Add bag</strong> on an OPEN booking (or Scan).</li>
+      <li>Capture <code>KIA_FULL</code> and <code>KIA_TAG</code> photos.</li>
+      <li><strong>Receive</strong> at KIA (weight, condition, prohibited check).</li>
+      <li>Capture <code>KIA_SEAL</code>, apply seal number → <strong>Seal</strong>.</li>
+      <li>Share tracking URL with the passenger.</li>
+      <li>Raise exceptions immediately for damage / mismatch.</li>
+    </ol>
+    <div class="two-col">
+      <div>
+        <div class="shot"><img src="../user-guide/screenshots/app/app-05-intake.png" alt="Intake" /></div>
+        <p class="caption">Figure 3 · Intake</p>
+      </div>
+      <div>
+        <div class="shot"><img src="../user-guide/screenshots/app/app-07-seal.png" alt="Seal" /></div>
+        <p class="caption">Figure 4 · Seal</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 4 · Flight gate</div>
+    <h2>Shipments then manifests</h2>
+    <ol>
+      <li><strong>Shipments</strong> — create DRAFT with sealed bags → Submit to Finance.</li>
+      <li>Wait for Finance: four docs + Payment Completed.</li>
+      <li><strong>Manifests</strong> — add bags, finalise, handover. Blocked until payment gate is open.</li>
+      <li>Shipment becomes DISPATCHED when bags are handed to the airline.</li>
+    </ol>
+    <div class="shot"><img src="../user-guide/screenshots/app/app-08-manifests.png" alt="Manifests" /></div>
+    <p class="caption">Figure 5 · Manifests</p>
+    <div class="callout">
+      If handover fails, check shipment status. Do not invent a second shipment to bypass Finance.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 5</div>
+    <h2>Shift checklist</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Before intake</h3>
+        <ul class="checklist">
+          <li>Booking OPEN (not PENDING_PAYMENT)</li>
+          <li>ID matches passenger</li>
+          <li>Hotel on booking</li>
+          <li>No duplicate unpaid website booking</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Before last flight</h3>
+        <ul class="checklist">
+          <li>Bags sealed</li>
+          <li>Shipment SUBMITTED / paid</li>
+          <li>Manifest handed over</li>
+          <li>Open exceptions assigned</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note">GoLyt KIA Officer App Guide · glyt-app · docs/desk-guides/</p>
+  </section>
+
+</body>
+</html>

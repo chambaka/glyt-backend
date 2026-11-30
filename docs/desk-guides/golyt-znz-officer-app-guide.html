@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt ZNZ Officer App Guide</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Officer phone app · ZNZ_OFFICER</div>
+      <h1>Zanzibar desk officer guide</h1>
+      <p class="lede">
+        Day-to-day use of the GoLyt officer app in Zanzibar: receive from the airline,
+        check seals, move bags to hotel transit, and confirm hotel delivery.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Sign-in and menu</li>
+        <li><b>02</b> Receive from airline</li>
+        <li><b>03</b> Hotel transit and delivery</li>
+        <li><b>04</b> Exceptions and checklist</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>App</div><div>glyt-app · Flutter officer app</div></div>
+      <div><div>Seed login (UAT)</div><div>znz@golyt.co.tz</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Role boundary</div>
+    <h2>What ZNZ owns</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>You do</h3>
+        <ul>
+          <li>Receive bags from the airline</li>
+          <li>Verify seal / condition photos</li>
+          <li>Raise seal mismatch / damage exceptions</li>
+          <li>Mark en route to hotel</li>
+          <li>Confirm hotel delivery</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>You do not</h3>
+        <ul>
+          <li>Create bookings or collect desk PSP</li>
+          <li>Seal bags at KIA</li>
+          <li>Finance Payment Completed</li>
+          <li>Airline handover at Kilimanjaro</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>End-state.</strong> Primary corridor finish is <code>DELIVERED_HOTEL</code>.
+      Hotel must be set on the booking before transit / delivery.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 1 · App</div>
+    <h2>Sign in and ZNZ menu</h2>
+    <div class="pill-row">
+      <span class="pill">ZNZ_OFFICER</span>
+      <span class="pill">Receive</span>
+      <span class="pill">Hotel delivery</span>
+    </div>
+    <ol>
+      <li>Sign in with your Zanzibar officer account.</li>
+      <li>Use Bags, Scan, Hotel delivery, Exceptions (and storage if assigned).</li>
+      <li>Match work to inbound manifests / expected flights for the day.</li>
+    </ol>
+    <div class="two-col">
+      <div>
+        <div class="shot"><img src="../user-guide/screenshots/app/app-01-login.png" alt="Login" /></div>
+        <p class="caption">Figure 1 · Login</p>
+      </div>
+      <div>
+        <div class="shot"><img src="../user-guide/screenshots/app/app-10-menu-znz.png" alt="ZNZ menu" /></div>
+        <p class="caption">Figure 2 · ZNZ menu</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 2 · Receive</div>
+    <h2>From airline to ZNZ custody</h2>
+    <ol>
+      <li>Open the bag (scan QR or search code).</li>
+      <li>Capture <code>ZNZ_CONDITION</code> and <code>ZNZ_SEAL</code> photos.</li>
+      <li><strong>Receive in Zanzibar</strong> — enter observed seal, intact / damaged flags, condition.</li>
+      <li>If seal does not match or bag is damaged, raise / confirm the exception with clear notes.</li>
+      <li>Status becomes <code>RECEIVED_ZNZ</code>.</li>
+    </ol>
+    <div class="shot"><img src="../user-guide/screenshots/app/app-06-bag.png" alt="Bag detail" /></div>
+    <p class="caption">Figure 3 · Bag detail</p>
+    <div class="callout warn">
+      Never skip the seal check to “save time.” Mismatch must be recorded before hotel transit.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 3 · Hotel</div>
+    <h2>Transit and delivery</h2>
+    <div class="flow">
+      <div class="step"><span class="n">1</span><b>Received ZNZ</b>Seal checked</div>
+      <div class="step"><span class="n">2</span><b>Transit hotel</b>En route</div>
+      <div class="step"><span class="n">3</span><b>Photo</b>HOTEL_DELIVERY</div>
+      <div class="step"><span class="n">4</span><b>Deliver</b>DELIVERED_HOTEL</div>
+    </div>
+    <ol>
+      <li>Confirm booking hotel name on the bag / booking screen.</li>
+      <li>If hotel is blank, stop — ask KIA / Admin to update the booking before transit.</li>
+      <li><strong>Transit to hotel</strong> → <code>IN_TRANSIT_HOTEL</code>.</li>
+      <li>Capture hotel delivery photo when appropriate.</li>
+      <li><strong>Deliver to hotel</strong> → <code>DELIVERED_HOTEL</code>. Traveller is notified; public track lights the last step.</li>
+    </ol>
+    <div class="info-card">
+      <h3>Hotel delivery list</h3>
+      <p class="muted" style="margin:0">
+        Use <strong>Hotel delivery</strong> in the menu to see bags in ZNZ custody or already in transit —
+        work the queue by hotel / flight as needed.
+      </p>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 4</div>
+    <h2>Exceptions and shift close</h2>
+    <div class="shot"><img src="../user-guide/screenshots/app/app-11-exceptions.png" alt="Exceptions" /></div>
+    <p class="caption">Figure 4 · Exceptions</p>
+    <table class="grid">
+      <thead><tr><th>Issue</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td>Seal mismatch / broken</td><td>Record on receive; open exception; do not hide in notes</td></tr>
+        <tr><td>Hotel missing</td><td>Escalate to KIA / Admin to update booking</td></tr>
+        <tr><td>Customer waiting</td><td>Prioritise HIGH / CRITICAL on Workload if used; clear notes</td></tr>
+        <tr><td>Wrong bag / misroute</td><td>Exception + stop hotel delivery until resolved</td></tr>
+      </tbody>
+    </table>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Per bag</h3>
+        <ul class="checklist">
+          <li>Photos taken</li>
+          <li>Receive ZNZ done</li>
+          <li>Hotel confirmed</li>
+          <li>Transit + deliver completed</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>End of shift</h3>
+        <ul class="checklist">
+          <li>No IN_TRANSIT_HOTEL left unexplained</li>
+          <li>Open exceptions assigned</li>
+          <li>Hotel deliveries confirmed or escalated</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note">GoLyt ZNZ Officer App Guide · glyt-app · docs/desk-guides/</p>
+  </section>
+
+</body>
+</html>
