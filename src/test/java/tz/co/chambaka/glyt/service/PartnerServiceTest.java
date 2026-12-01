@@ -32,9 +32,15 @@ import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAssignRateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAuthResponse;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerBookingRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCreateRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.QuotationView;
 import tz.co.chambaka.glyt.service.PartnerService.PartnerBookingRequestAdapter;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -131,6 +137,105 @@ class PartnerServiceTest {
         assertThat(ex.getMessage()).contains(message);
     }
 
+    private PartnerBookingRequestAdapter bookingRequest(Boolean terms, Boolean personalEffects) {
+        return new PartnerBookingRequestAdapter(
+                "Traveller One",
+                "+255711000111",
+                "traveller@example.com",
+                "TZ",
+                "P1234567",
+                2L,
+                2,
+                null,
+                "KQ 100",
+                "2026-06-01",
+                "2026-06-02",
+                "2026-06-10",
+                "PW 200",
+                null,
+                null,
+                "Hotel Z",
+                null,
+                2,
+                20.0,
+                "TZ",
+                terms,
+                personalEffects
+        );
+    }
+
+    @Test
+    void listAndGetRequireAdmin() {
+        when(partners.findAll()).thenReturn(List.of(partner));
+        List<PartnerView> rows = service.list();
+        assertThat(rows).hasSize(1);
+        assertThat(service.get(9L).email()).isEqualTo("partner@golyt.co.tz");
+        verify(staff, org.mockito.Mockito.atLeastOnce()).require(Role.ADMIN);
+
+        when(partners.findById(99L)).thenReturn(Optional.empty());
+        api(() -> service.get(99L), HttpStatus.NOT_FOUND, "Partner was not found");
+    }
+
+    @Test
+    void createPartnerWithCustomReferralRateAndStatus() {
+        when(partners.existsByEmailIgnoreCase("new@example.co.tz")).thenReturn(false);
+        when(partners.existsByReferralCodeIgnoreCase("CUSTOM-REF")).thenReturn(false);
+
+        PartnerView view = service.create(new PartnerCreateRequest(
+                "New Partner", "KE", "Desk", "new@example.co.tz", "+255711000222",
+                "Reg", "Secure#Pass99!!", "custom-ref", 5000L, "usd", "PENDING"));
+
+        assertThat(view.status()).isEqualTo("PENDING");
+        assertThat(view.referralCode()).isEqualTo("CUSTOM-REF");
+        assertThat(view.wholesaleRateMinor()).isEqualTo(5000L);
+        assertThat(view.currency()).isEqualTo("USD");
+        assertThat(view.active()).isTrue();
+    }
+
+    @Test
+    void createPartnerGeneratesReferralAndRejectsConflicts() {
+        when(partners.existsByEmailIgnoreCase("dup@golyt.co.tz")).thenReturn(true);
+        api(() -> service.create(new PartnerCreateRequest(
+                "Dup", "TZ", "Desk", "dup@golyt.co.tz", "+255711000222",
+                null, "Secure#Pass99!!", null, null, null, null)), HttpStatus.CONFLICT, "already registered");
+
+        when(partners.existsByEmailIgnoreCase("ok@example.co.tz")).thenReturn(false);
+        when(partners.existsByReferralCodeIgnoreCase("TAKEN")).thenReturn(true);
+        api(() -> service.create(new PartnerCreateRequest(
+                "Ok Co", "TZ", "Desk", "ok@example.co.tz", "+255711000223",
+                null, "Secure#Pass99!!", "taken", null, null, null)), HttpStatus.CONFLICT, "referral code");
+
+        when(partners.existsByReferralCodeIgnoreCase(anyString())).thenReturn(false);
+        api(() -> service.create(new PartnerCreateRequest(
+                "Bad rate", "TZ", "Desk", "ok@example.co.tz", "+255711000223",
+                null, "Secure#Pass99!!", null, 0L, null, null)), HttpStatus.BAD_REQUEST, "Wholesale rate must be positive");
+
+        api(() -> service.create(new PartnerCreateRequest(
+                "Bad status", "TZ", "Desk", "ok@example.co.tz", "+255711000223",
+                null, "Secure#Pass99!!", null, null, null, "NOPE")), HttpStatus.BAD_REQUEST, "Unknown partner status");
+
+        PartnerView disabled = service.create(new PartnerCreateRequest(
+                "Disabled Co", "TZ", "Desk", "ok@example.co.tz", "+255711000223",
+                null, "Secure#Pass99!!", null, null, null, "DISABLED"));
+        assertThat(disabled.status()).isEqualTo("DISABLED");
+        assertThat(disabled.active()).isFalse();
+        assertThat(disabled.referralCode()).startsWith("P-");
+    }
+
+    @Test
+    void registerCreatesPendingPartner() {
+        when(partners.existsByEmailIgnoreCase("self@example.co.tz")).thenReturn(false);
+        when(partners.existsByReferralCodeIgnoreCase(anyString())).thenReturn(false);
+
+        PartnerView view = service.register(new PartnerRegisterRequest(
+                "Self Serve", "TZ", "Desk", "self@example.co.tz", "+255711000333", "details", "Secure#Pass99!!"));
+
+        assertThat(view.status()).isEqualTo("PENDING");
+        assertThat(view.active()).isTrue();
+        assertThat(view.referralCode()).startsWith("P-");
+        verify(staff, never()).require(any());
+    }
+
     @Test
     void approveRequiresWholesaleRateThenMarksApproved() {
         Partner pending = approvedPartner(9L);
@@ -159,37 +264,46 @@ class PartnerServiceTest {
     }
 
     @Test
+    void loginRejectsUnknownDisabledAndBadPassword() {
+        when(partners.findByEmailIgnoreCase("missing@golyt.co.tz")).thenReturn(Optional.empty());
+        api(() -> auth.login("missing@golyt.co.tz", GOOD_PASSWORD), HttpStatus.UNAUTHORIZED, "not correct");
+
+        partner.setActive(false);
+        api(() -> auth.login("partner@golyt.co.tz", GOOD_PASSWORD), HttpStatus.FORBIDDEN, "disabled");
+
+        partner.setActive(true);
+        partner.setStatus(PartnerStatus.DISABLED);
+        api(() -> auth.login("partner@golyt.co.tz", GOOD_PASSWORD), HttpStatus.FORBIDDEN, "disabled");
+
+        partner.setStatus(PartnerStatus.APPROVED);
+        when(passwords.matches("bad", "ENCODED")).thenReturn(false);
+        api(() -> auth.login("partner@golyt.co.tz", "bad"), HttpStatus.UNAUTHORIZED, "not correct");
+    }
+
+    @Test
+    void meAndRequirePartnerValidatePrincipal() {
+        ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
+        assertThat(auth.me().email()).isEqualTo("partner@golyt.co.tz");
+
+        ServiceTestData.authenticate(new AuthUser(1L, "staff@golyt.co.tz", "Staff", Role.ADMIN, "KIA", 0, false));
+        api(auth::me, HttpStatus.FORBIDDEN, "Partner sign-in is required");
+
+        ServiceTestData.authenticate(new AuthUser(99L, "gone@golyt.co.tz", "Gone", Role.PARTNER, null, 0, false));
+        when(partners.findById(99L)).thenReturn(Optional.empty());
+        api(auth::me, HttpStatus.UNAUTHORIZED, "Sign in to continue");
+
+        ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
+        partner.setStatus(PartnerStatus.PENDING);
+        api(auth::me, HttpStatus.FORBIDDEN, "not active");
+    }
+
+    @Test
     void createBookingUsesWholesaleRateAndIsolatesPartnerBookings() {
         ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
         BookingView expected = org.mockito.Mockito.mock(BookingView.class);
         when(bookingViews.getBooking(50L)).thenReturn(expected);
 
-        PartnerBookingRequestAdapter request = new PartnerBookingRequestAdapter(
-                "Traveller One",
-                "+255711000111",
-                "traveller@example.com",
-                "TZ",
-                "P1234567",
-                2L,
-                2,
-                null,
-                "KQ 100",
-                "2026-06-01",
-                "2026-06-02",
-                "2026-06-10",
-                "PW 200",
-                null,
-                null,
-                "Hotel Z",
-                null,
-                2,
-                20.0,
-                "TZ",
-                true,
-                true
-        );
-
-        BookingView created = service.createBooking(request);
+        BookingView created = service.createBooking(bookingRequest(true, true));
         assertThat(created).isSameAs(expected);
 
         ArgumentCaptor<Quotation> quote = ArgumentCaptor.forClass(Quotation.class);
@@ -219,10 +333,88 @@ class PartnerServiceTest {
     }
 
     @Test
+    void createBookingValidatesTermsRateAndQuotation() {
+        ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
+
+        partner.setWholesaleRateMinor(null);
+        api(() -> service.createBooking(bookingRequest(true, true)), HttpStatus.BAD_REQUEST, "Wholesale rate is not assigned");
+        partner.setWholesaleRateMinor(7000L);
+
+        api(() -> service.createBooking(bookingRequest(false, true)), HttpStatus.BAD_REQUEST, "accept the terms");
+        api(() -> service.createBooking(bookingRequest(true, false)), HttpStatus.BAD_REQUEST, "personal effects");
+
+        Quotation expired = new Quotation();
+        expired.setId(40L);
+        expired.setService(catalogItem);
+        expired.setCurrency("USD");
+        expired.setAmountMinor(7000L);
+        expired.setBagCount(1);
+        expired.setExpiresAt(Instant.now().minus(1, ChronoUnit.HOURS));
+        when(quotations.findById(40L)).thenReturn(Optional.of(expired));
+        PartnerBookingRequestAdapter withQuote = new PartnerBookingRequestAdapter(
+                "Traveller One", "+255711000111", "traveller@example.com", "TZ", "P1234567",
+                2L, 1, 40L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
+                "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true);
+        api(() -> service.createBooking(withQuote), HttpStatus.BAD_REQUEST, "Quotation has expired");
+
+        when(quotations.findById(41L)).thenReturn(Optional.empty());
+        PartnerBookingRequestAdapter missingQuote = new PartnerBookingRequestAdapter(
+                "Traveller One", "+255711000111", "traveller@example.com", "TZ", "P1234567",
+                2L, 1, 41L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
+                "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true);
+        api(() -> service.createBooking(missingQuote), HttpStatus.NOT_FOUND, "Quotation was not found");
+    }
+
+    @Test
+    void createBookingReusesExistingCustomerAndDefaultBagCount() {
+        ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
+        Customer existing = ServiceTestData.customer(60L);
+        existing.setCountryOfResidence(null);
+        when(customers.findByPassportNumberIgnoreCaseAndNationalityIgnoreCase("P1234567", "TZ"))
+                .thenReturn(Optional.of(existing));
+        BookingView expected = org.mockito.Mockito.mock(BookingView.class);
+        when(bookingViews.getBooking(50L)).thenReturn(expected);
+
+        PartnerBookingRequestAdapter request = new PartnerBookingRequestAdapter(
+                "Traveller One", "+255711000111", "traveller@example.com", "tz", "p1234567",
+                null, null, null, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
+                null, "Tour Co", "REF-1", "Hotel Z", "note", null, null, "KE", true, true);
+
+        assertThat(service.createBooking(request)).isSameAs(expected);
+        assertThat(existing.getCountryOfResidence()).isEqualTo("KE");
+        ArgumentCaptor<Quotation> quote = ArgumentCaptor.forClass(Quotation.class);
+        verify(quotations).save(quote.capture());
+        assertThat(quote.getValue().getBagCount()).isEqualTo(1);
+    }
+
+    @Test
+    void createWholesaleQuoteValidatesAndMapsView() {
+        ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
+        QuotationView view = service.createWholesaleQuote(partner, 2L, 3);
+        assertThat(view.totalAmountMinor()).isEqualTo(21_000L);
+        assertThat(view.serviceCode()).isEqualTo("RETAIL");
+
+        partner.setWholesaleRateMinor(0L);
+        api(() -> service.createWholesaleQuote(partner, 2L, 1), HttpStatus.BAD_REQUEST, "Wholesale rate is not assigned");
+        partner.setWholesaleRateMinor(7000L);
+        api(() -> service.createWholesaleQuote(partner, 2L, 0), HttpStatus.BAD_REQUEST, "bagCount must be at least 1");
+
+        when(services.findById(99L)).thenReturn(Optional.empty());
+        api(() -> service.createWholesaleQuote(partner, 99L, 1), HttpStatus.NOT_FOUND, "Service was not found");
+
+        when(services.findAll()).thenReturn(List.of());
+        api(() -> service.createWholesaleQuote(partner, null, 1),
+                HttpStatus.BAD_REQUEST, "No active service catalog item");
+    }
+
+    @Test
     void assignRateAndDisable() {
         PartnerView rate = service.assignRate(9L, new PartnerAssignRateRequest(6500L, "usd"));
         assertThat(rate.wholesaleRateMinor()).isEqualTo(6500L);
         assertThat(rate.currency()).isEqualTo("USD");
+
+        api(() -> service.assignRate(9L, new PartnerAssignRateRequest(0L, "USD")),
+                HttpStatus.BAD_REQUEST, "positive amount");
 
         PartnerView disabled = service.disable(9L);
         assertThat(disabled.status()).isEqualTo("DISABLED");
@@ -239,5 +431,32 @@ class PartnerServiceTest {
         assertThat(service.resolveReferralCodeIfKnown("GOLYT-REF")).isNull();
         when(partners.findByReferralCodeIgnoreCase(anyString())).thenReturn(Optional.empty());
         assertThat(service.resolveReferralCodeIfKnown("UNKNOWN")).isNull();
+        assertThat(service.resolveReferralCodeIfKnown("  ")).isNull();
+        assertThat(service.resolveReferralCodeIfKnown(null)).isNull();
+    }
+
+    @Test
+    void partnerBookingRequestAdapterFromMapsAllFields() {
+        PartnerBookingRequest dto = new PartnerBookingRequest(
+                "Name", "+2557", "a@b.c", "TZ", "P1", 2L, 3, 40L,
+                "KQ 1", "2026-01-01", "2026-01-02", "2026-01-10", "PW 1",
+                "Tour", "REF", "Hotel", "notes", 4, 12.5, "KE", true, false);
+        PartnerBookingRequestAdapter adapter = PartnerBookingRequestAdapter.from(dto);
+        assertThat(adapter.travellerFullName()).isEqualTo("Name");
+        assertThat(adapter.serviceId()).isEqualTo(2L);
+        assertThat(adapter.quotationId()).isEqualTo(40L);
+        assertThat(adapter.estimatedBagCount()).isEqualTo(4);
+        assertThat(adapter.estimatedWeightKgPerBag()).isEqualTo(12.5);
+        assertThat(adapter.termsAccepted()).isTrue();
+        assertThat(adapter.personalEffectsDeclared()).isFalse();
+        assertThat(adapter.zanzibarHotel()).isEqualTo("Hotel");
+        assertThat(adapter.countryOfResidence()).isEqualTo("KE");
+    }
+
+    @Test
+    void wholesaleQuoteDefaultsCurrencyWhenBlank() {
+        partner.setCurrency("  ");
+        QuotationView view = service.createWholesaleQuote(partner, 2L, 1);
+        assertThat(view.currency()).isEqualTo("USD");
     }
 }
