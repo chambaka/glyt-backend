@@ -33,3 +33,5 @@ google-chrome --headless --no-sandbox --disable-gpu --no-pdf-header-footer \
 ls -lh GoLyt-Dual-Entry-Corridor-Guide.pdf
 pdfinfo GoLyt-Dual-Entry-Corridor-Guide.pdf   # optional
 ```
+
+For channel-by-channel customer onboarding through ZNZ hotel POD, see `docs/onboarding-guide/`.

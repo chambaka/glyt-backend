@@ -46,6 +46,8 @@ file GoLyt-Platform-User-Guide.pdf
 pdfinfo GoLyt-Platform-User-Guide.pdf   # optional, needs poppler-utils
 ```
 
+For the dedicated **all-channel onboarding → ZNZ hotel POD** execution guide, see `docs/onboarding-guide/`.
+
 ## Editing tips
 
 - Edit `golyt-platform-user-guide.html` directly; each chapter is a `<section class="page">`

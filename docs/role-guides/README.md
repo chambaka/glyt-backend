@@ -15,7 +15,7 @@ Visual style matches `docs/user-guide/golyt-platform-user-guide.html`. Screensho
 
 Assets in this folder: `logo.png`, `screenshots` (symlink).
 
-Companion guides elsewhere (optional): `docs/customer-guide/`, `docs/desk-guides/`, `docs/finance-guide/`, full platform book in `docs/user-guide/`.
+Companion guides elsewhere (optional): `docs/onboarding-guide/` (all-channel journey → hotel POD), `docs/customer-guide/`, `docs/desk-guides/`, `docs/finance-guide/`, `docs/corridor-guide/`, full platform book in `docs/user-guide/`.
 
 ## Regenerate PDFs (Chrome headless)
 

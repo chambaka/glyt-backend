@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Customer Onboarding Journey</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">All channels · KIA intake · ZNZ · Hotel POD</div>
+      <h1>Customer onboarding journey</h1>
+      <p class="lede">
+        Exact step-by-step execution from first contact through every booking channel,
+        Kilimanjaro handover, Finance cargo gate, Zanzibar receive, and hotel proof of delivery.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Channel map and hard gates</li>
+        <li><b>02</b> Website (individual) + referral</li>
+        <li><b>03</b> KIA walk-in desk</li>
+        <li><b>04</b> Partner portal (wholesale)</li>
+        <li><b>05</b> Shared KIA corridor</li>
+        <li><b>06</b> ZNZ last leg and hotel POD</li>
+        <li><b>07</b> Customer track + master checklists</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>Audience</div><div>Ops leads · KIA · ZNZ · Partners · CX</div></div>
+      <div><div>End-state</div><div><code style="background:rgba(255,255,255,0.15);color:#fff">DELIVERED_HOTEL</code></div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">How to use this guide</div>
+    <h2>One passenger, three doors, one corridor</h2>
+    <p>
+      Every traveller enters through <strong>one</strong> onboarding channel. After the booking is
+      <code>OPEN</code>, custody is identical: KIA intake → seal → Finance Payment Completed →
+      dispatch → ZNZ receive → hotel transit → hotel POD.
+    </p>
+
+    <div class="three-col">
+      <div class="info-card">
+        <h3>Channel A — Website</h3>
+        <p class="muted">Traveller self-serves.</p>
+        <ul>
+          <li>Channel <code>INDIVIDUAL</code></li>
+          <li>Retail USD 89 / bag</li>
+          <li>Optional referral code</li>
+          <li>Traveller pays PSP</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Channel B — Walk-in</h3>
+        <p class="muted">Same-day at KIA desk.</p>
+        <ul>
+          <li>Channel <code>WALK_IN</code></li>
+          <li>Retail catalog quote</li>
+          <li>Officer creates booking</li>
+          <li>Desk Card / MM pay</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Channel C — Partner</h3>
+        <p class="muted">Approved agency books.</p>
+        <ul>
+          <li>Channel <code>PARTNER</code></li>
+          <li>Wholesale (demo USD 70)</li>
+          <li>Portal <code>#/partner</code></li>
+          <li>Partner pays PSP</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="flow">
+      <div class="step web"><span class="n">A / B / C</span><b>Onboard</b>Book + pay</div>
+      <div class="step shared"><span class="n">Merge</span><b>OPEN</b>Bags allowed</div>
+      <div class="step shared"><span class="n">KIA</span><b>Intake</b>Photos + seal</div>
+      <div class="step shared"><span class="n">Finance</span><b>Cargo</b>Payment Completed</div>
+      <div class="step shared"><span class="n">Air</span><b>Dispatch</b>Manifest</div>
+      <div class="step shared"><span class="n">ZNZ</span><b>Receive</b>Seal check</div>
+      <div class="step shared"><span class="n">Hotel</span><b>POD</b>Delivered</div>
+    </div>
+
+    <div class="merge-box">
+      <h3>Hard gates (never skip)</h3>
+      <ul style="margin:0">
+        <li>No bag registration until booking is <code>OPEN</code> (service fee paid).</li>
+        <li>Zanzibar <strong>hotel required</strong> on every booking before create.</li>
+        <li>No airline departure until shipment is <code>PAYMENT_COMPLETED</code>.</li>
+        <li>No <code>DELIVERED_HOTEL</code> without complete hotel POD fields.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PART 01 -->
+  <section class="part-divider">
+    <div class="letter">01</div>
+    <h2>Channel map</h2>
+    <p>Who creates the booking, who pays, what officers must verify at the desk.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 1 · Decision table</div>
+    <h2>Pick the right door</h2>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>Situation</th>
+          <th>Use</th>
+          <th>Who pays service fee</th>
+          <th>Desk must not…</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Traveller booked online before arrival</td>
+          <td>Channel A — look up existing booking</td>
+          <td>Traveller (already paid → OPEN)</td>
+          <td>Create a second booking or re-charge</td>
+        </tr>
+        <tr>
+          <td>No booking; bags at KIA now</td>
+          <td>Channel B — walk-in desk booking</td>
+          <td>Traveller at desk (Card / MM)</td>
+          <td>Intake before PSP success</td>
+        </tr>
+        <tr>
+          <td>Agency / tour partner already booked</td>
+          <td>Channel C — partner booking</td>
+          <td>Partner (wholesale)</td>
+          <td>Collect another fee from traveller</td>
+        </tr>
+        <tr>
+          <td>Public Book with referral URL <code>?ref=CODE</code></td>
+          <td>Still Channel A retail (attribution only)</td>
+          <td>Traveller</td>
+          <td>Treat it as a wholesale / partner-paid booking</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>What every channel captures before OPEN</h3>
+    <ol>
+      <li>Customer identity (name, passport/nationality, phone, email).</li>
+      <li>Trip: international arrival into KIA, stay / ZNZ flight if known.</li>
+      <li>Bag count + catalog / contract quote.</li>
+      <li><strong>Zanzibar hotel</strong> name (delivery destination).</li>
+      <li>Terms / personal-effects declaration as prompted.</li>
+      <li>Successful PSP payment → status <code>OPEN</code>.</li>
+    </ol>
+    <div class="callout warn">
+      If status is still <code>PENDING_PAYMENT</code>, stop. Finish Pay on the correct channel.
+      Do not invent a cash mark-paid shortcut.
+    </div>
+  </section>
+
+  <!-- PART 02 -->
+  <section class="part-divider">
+    <div class="letter">02</div>
+    <h2>Website onboarding</h2>
+    <p>Channel INDIVIDUAL — traveller quote, book, pay, then present at KIA.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 2 · Channel A</div>
+    <h2>Website — step-by-step execution</h2>
+    <div class="pill-row">
+      <span class="pill web">INDIVIDUAL</span>
+      <span class="pill">Retail USD 89</span>
+      <span class="pill warn">PENDING_PAYMENT</span>
+      <span class="pill ok">OPEN after PSP</span>
+    </div>
+
+    <div class="exec-step">
+      <span class="who">Traveller · Website</span>
+      <h3>A1. Account</h3>
+      <ol>
+        <li>Open the public GoLyt website.</li>
+        <li>Register or sign in (Account).</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">Traveller · Book</span>
+      <h3>A2. Quote and trip</h3>
+      <ol>
+        <li>Start <strong>Book</strong> — choose KIA→Zanzibar hotel transfer and bag count.</li>
+        <li>Review quote (expires in 48 hours). Seeded retail: <strong>USD 89.00 per bag</strong>.</li>
+        <li>Enter international arrival flight, KIA arrival date, Zanzibar travel dates / flight if known.</li>
+        <li>Select or type the <strong>Zanzibar hotel</strong> — required; booking cannot proceed without it.</li>
+        <li>Optional: referral code from a partner (<code>?ref=</code>) — still retail pricing; attributes acquisition only.</li>
+        <li>Accept terms / personal-effects declaration → create booking → <code>PENDING_PAYMENT</code>.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">Traveller · Pay</span>
+      <h3>A3. Pay GoLyt service fee</h3>
+      <ol>
+        <li>Prefer <strong>Card</strong> (CRDB Lipa Hapa / hosted checkout).</li>
+        <li>Fallback: <strong>mobile money</strong> if Card is unavailable.</li>
+        <li>On success → booking <code>OPEN</code>. Save booking number and Track guidance from the done screen / Account.</li>
+        <li>If payment fails, retry on the <em>same</em> booking — do not create a duplicate trip.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA officer · Arrival day</span>
+      <h3>A4. Desk lookup (no re-book)</h3>
+      <ol>
+        <li>Search by booking number, name, phone, or passport.</li>
+        <li>Confirm <code>OPEN</code> and hotel present.</li>
+        <li>If still <code>PENDING_PAYMENT</code>: traveller finishes Pay on website/Account — do not intake.</li>
+        <li>Proceed to shared KIA intake (Part 5).</li>
+      </ol>
+    </div>
+
+    <div class="callout err">
+      Do not create a walk-in booking for a passenger who already has a website
+      <code>PENDING_PAYMENT</code> or <code>OPEN</code> booking for the same trip.
+    </div>
+  </section>
+
+  <!-- PART 03 -->
+  <section class="part-divider">
+    <div class="letter">03</div>
+    <h2>KIA walk-in</h2>
+    <p>Channel WALK_IN — officer creates, prices, collects PSP, then intakes bags.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 3 · Channel B</div>
+    <h2>Walk-in desk — step-by-step execution</h2>
+    <div class="pill-row">
+      <span class="pill desk">WALK_IN</span>
+      <span class="pill alt">Officer app</span>
+      <span class="pill">KIA_OFFICER / ADMIN</span>
+    </div>
+
+    <div class="exec-step">
+      <span class="who">Passenger brings</span>
+      <h3>B0. What to have at the desk</h3>
+      <ol>
+        <li>Passport / ID (name must match the booking).</li>
+        <li>Phone (for mobile money) and/or card for CRDB checkout.</li>
+        <li>Hotel name in Zanzibar and international arrival details.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA officer · App</span>
+      <h3>B1. Identify customer</h3>
+      <ol>
+        <li>Search by passport + nationality before creating a duplicate customer.</li>
+        <li>Create or update: full name, phone, email, passport, nationality.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA officer · New booking</span>
+      <h3>B2. Quote and create</h3>
+      <ol>
+        <li>Customers → New booking (or equivalent desk flow).</li>
+        <li>Catalog quote: transfer service + bag count.</li>
+        <li>Enter flights / stay dates and <strong>Zanzibar hotel</strong>.</li>
+        <li>Channel defaults to <code>WALK_IN</code>.</li>
+        <li>Create unpaid booking → <code>PENDING_PAYMENT</code>.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA officer · Collect payment</span>
+      <h3>B3. Desk PSP</h3>
+      <ol>
+        <li>Initiate <strong>Card</strong> (preferred) or <strong>mobile money</strong> via staff collect / staff-initiate.</li>
+        <li>Wait for confirmed success — booking flips to <code>OPEN</code>.</li>
+        <li>Only then start bag registration.</li>
+      </ol>
+    </div>
+
+    <div class="callout">
+      Desk fee = GoLyt <em>service fee</em> (same PSP family as the website). Airline cargo costs are
+      Finance’s job later — not collected from the passenger at intake.
+    </div>
+    <div class="callout warn">
+      <code>FINANCE_OFFICER</code> cannot create walk-ups or staff-initiate payments.
+      Desk booking stays with KIA / Admin.
+    </div>
+  </section>
+
+  <!-- PART 04 -->
+  <section class="part-divider">
+    <div class="letter">04</div>
+    <h2>Partner onboarding</h2>
+    <p>Channel PARTNER — approved agency books at wholesale; traveller must not be charged again.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 4 · Channel C</div>
+    <h2>Partner portal — step-by-step execution</h2>
+    <div class="pill-row">
+      <span class="pill partner">PARTNER</span>
+      <span class="pill">Wholesale demo USD 70</span>
+      <span class="pill alt">#/partner</span>
+    </div>
+
+    <div class="exec-step">
+      <span class="who">Admin · Ops console</span>
+      <h3>C0. Partner ready (once)</h3>
+      <ol>
+        <li>Partner self-registers at <code>#/partner</code> → status <code>PENDING</code>, <em>or</em> Admin creates under Ops → Partners.</li>
+        <li>Admin sets <strong>APPROVED</strong>, contracted rate/currency, optional referral code, active flag.</li>
+        <li>Partner signs in with email/password (demo: <code>partner@golyt.co.tz</code>).</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">Partner · Portal</span>
+      <h3>C1. Book for the traveller</h3>
+      <ol>
+        <li>Sign in at <code>#/partner</code>.</li>
+        <li>Create booking: traveller trip details, bag count, <strong>Zanzibar hotel</strong>.</li>
+        <li>Confirm wholesale quote (not retail USD 89).</li>
+        <li>Channel forced to <code>PARTNER</code> → create → <code>PENDING_PAYMENT</code>.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">Partner · Pay</span>
+      <h3>C2. Partner pays service fee</h3>
+      <ol>
+        <li>Pay with Card (preferred) or mobile money on the partner booking.</li>
+        <li>On success → <code>OPEN</code>.</li>
+        <li>Share booking reference + Track instructions with the traveller.</li>
+        <li>Tell them: bring ID and bags to KIA — <strong>do not pay again</strong>.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA officer · Arrival</span>
+      <h3>C3. Desk behaviour</h3>
+      <ol>
+        <li>Find the partner booking; confirm <code>OPEN</code> and channel <code>PARTNER</code>.</li>
+        <li>Proceed to intake — no second PSP collection.</li>
+        <li>If still unpaid: partner must finish Pay; do not charge the traveller retail as a workaround without Ops lead approval and a clean booking state.</li>
+      </ol>
+    </div>
+
+    <table class="grid">
+      <thead>
+        <tr><th>Path</th><th>Rate</th><th>Channel</th><th>Who pays</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Logged-in partner portal book</td>
+          <td>Wholesale</td>
+          <td><code>PARTNER</code></td>
+          <td>Partner</td>
+        </tr>
+        <tr>
+          <td>Public Book + referral code</td>
+          <td>Retail</td>
+          <td><code>INDIVIDUAL</code> + referral attribution</td>
+          <td>Traveller</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- PART 05 -->
+  <section class="part-divider">
+    <div class="letter">05</div>
+    <h2>Shared KIA corridor</h2>
+    <p>From OPEN booking through seal, Finance cargo gate, and airline dispatch.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 5 · KIA execution</div>
+    <h2>Intake → seal → Finance → departure</h2>
+    <p class="muted">Identical for website, walk-in, and partner OPEN bookings.</p>
+
+    <div class="exec-step">
+      <span class="who">KIA officer · Per bag</span>
+      <h3>K1. Register and receive</h3>
+      <ol>
+        <li>Confirm booking <code>OPEN</code> and hotel filled.</li>
+        <li>Register bag on the booking (QR / bag code). Location starts at KIA.</li>
+        <li>Capture photos: full bag (<code>KIA_FULL</code>) and tag (<code>KIA_TAG</code>).</li>
+        <li>Mark received → <code>RECEIVED_KIA</code>.</li>
+        <li>Share public Track link with the traveller (SMS / email / show on screen).</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA officer · Seal</span>
+      <h3>K2. Security seal</h3>
+      <ol>
+        <li>Apply security seal; photograph (<code>KIA_SEAL</code>).</li>
+        <li>Record seal number → status <code>SEALED</code>.</li>
+        <li>Raise exceptions immediately for damage / mismatch — do not hide in free-text notes.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA · Shipment</span>
+      <h3>K3. Create and submit shipment</h3>
+      <ol>
+        <li>Attach one or more sealed bags to a shipment → <code>DRAFT</code>.</li>
+        <li>Submit to Finance → <code>SUBMITTED</code>.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">Finance officer · Ops console</span>
+      <h3>K4. Cargo Payment Completed (internal)</h3>
+      <ol>
+        <li>Upload all four documents: <code>LPO</code>, <code>AWB</code>, <code>INVOICE</code>, <code>PAYMENT_PROOF</code>.</li>
+        <li>Mark <strong>Payment Completed</strong> → shipment <code>PAYMENT_COMPLETED</code>.</li>
+        <li>This is <em>not</em> a public track event and is not the traveller’s PSP payment.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">KIA officer · Manifest</span>
+      <h3>K5. Dispatch (≠ handover confusion)</h3>
+      <ol>
+        <li>Build / close airline manifest only for bags on <code>PAYMENT_COMPLETED</code> shipments.</li>
+        <li><strong>Confirm departure</strong> when the load leaves KIA — public event “Departed for Zanzibar”.</li>
+        <li>Shipment moves to <code>DISPATCHED</code>. Do not treat confirm-departure as ZNZ receive.</li>
+      </ol>
+    </div>
+
+    <div class="callout err">
+      No Payment Completed → no departure. Manifest / airline handover stays blocked.
+    </div>
+  </section>
+
+  <!-- PART 06 -->
+  <section class="part-divider">
+    <div class="letter">06</div>
+    <h2>ZNZ last leg</h2>
+    <p>Airline receive, storage, hotel transit, and proof of delivery at the hotel.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 6 · Zanzibar execution</div>
+    <h2>Receive → store → transit → hotel POD</h2>
+    <div class="pill-row">
+      <span class="pill">ZNZ_OFFICER</span>
+      <span class="pill alt">Flutter app</span>
+      <span class="pill ok">End-state DELIVERED_HOTEL</span>
+    </div>
+
+    <div class="flow">
+      <div class="step shared"><span class="n">1</span><b>Receive</b>Seal check</div>
+      <div class="step shared"><span class="n">2</span><b>Store</b>Slot if needed</div>
+      <div class="step shared"><span class="n">3</span><b>Transit</b>En route</div>
+      <div class="step shared"><span class="n">4</span><b>POD</b>Name · date · auth · photo</div>
+      <div class="step shared"><span class="n">5</span><b>Done</b>Delivered</div>
+    </div>
+
+    <div class="exec-step">
+      <span class="who">ZNZ officer · Receiving</span>
+      <h3>Z1. Receive from airline (per bag)</h3>
+      <ol>
+        <li>Open <strong>Receiving</strong> for manifests in <code>HANDED_OVER</code> (or Scan a single bag).</li>
+        <li>Verify seal number against KIA record.</li>
+        <li>Capture <code>ZNZ_CONDITION</code> and <code>ZNZ_SEAL</code> photos as prompted.</li>
+        <li>Enter observed seal, intact/damaged flags, condition → <code>RECEIVED_ZNZ</code>.</li>
+        <li>Missing bags: leave outstanding + exception + photos. Partial receipt is normal — do not force-close the whole manifest.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">ZNZ officer · Storage</span>
+      <h3>Z2. Storage (when not delivering immediately)</h3>
+      <ol>
+        <li>Assign a free slot from Facilities → bag <code>STORED</code>.</li>
+        <li>Slot frees when the bag moves to hotel transit.</li>
+        <li>Do not leave received bags with unknown location during a busy inbound.</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">ZNZ officer · Hotel delivery</span>
+      <h3>Z3. En route to hotel</h3>
+      <ol>
+        <li>Open <strong>Hotel delivery</strong>; confirm booking hotel name on the bag/booking screen.</li>
+        <li>If hotel is blank — <strong>stop</strong>. Escalate to KIA / Admin / CX to update the booking before transit.</li>
+        <li>Mark bag <strong>en route</strong> → <code>IN_TRANSIT_HOTEL</code> (public: “In Transit to Hotel”).</li>
+      </ol>
+    </div>
+    <div class="exec-step">
+      <span class="who">ZNZ officer · At the hotel</span>
+      <h3>Z4. Hotel POD (required fields)</h3>
+      <ol>
+        <li>Identify authorised hotel staff / reception for handover.</li>
+        <li>Capture POD before marking delivered:
+          <ul>
+            <li>Hotel staff <strong>full name</strong></li>
+            <li>Handover <strong>date</strong> (<code>YYYY-MM-DD</code>)</li>
+            <li><strong>Authority verified</strong> checkbox</li>
+            <li>Photo stage <code>HOTEL_DELIVERY</code></li>
+          </ul>
+        </li>
+        <li>Only then mark <strong>Delivered at Hotel</strong> → <code>DELIVERED_HOTEL</code>.</li>
+        <li>Traveller notification / Track updates to the final public event.</li>
+      </ol>
+    </div>
+
+    <div class="callout err">
+      Failed delivery, hotel refusal, or incomplete ID/authority: <strong>do not</strong> mark delivered.
+      Leave in transit or raise an exception; retry POD with complete fields (UAT-12).
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 6 · continued</div>
+    <h2>ZNZ exceptions and legacy collection</h2>
+    <table class="grid">
+      <thead>
+        <tr><th>Issue</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Seal mismatch / broken</td><td>Record on receive; open exception; block quiet “fix” to hotel</td></tr>
+        <tr><td>Missing bag on manifest</td><td>Outstanding + exception + photos; partial receipt OK</td></tr>
+        <tr><td>Hotel missing on booking</td><td>Escalate to KIA / Admin / CX amendment — no transit</td></tr>
+        <tr><td>Hotel refusal / ID mismatch</td><td>Do not deliver; exception; retry complete POD</td></tr>
+        <tr><td>Wrong bag / misroute</td><td>Exception; stop hotel delivery until resolved</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">
+      Legacy <strong>Collection</strong> (ready + ID check → <code>COLLECTED</code>) remains only where hotel delivery is not used.
+      Primary corridor finish is hotel POD → <code>DELIVERED_HOTEL</code>.
+    </p>
+
+    <h3>What “hotel POD” means</h3>
+    <p>
+      Proof of delivery at the hotel: a named, dated, authority-checked handover with a delivery photo —
+      not a GPS ping and not a verbal “left at reception.”
+    </p>
+  </section>
+
+  <!-- PART 07 -->
+  <section class="part-divider">
+    <div class="letter">07</div>
+    <h2>Track and checklists</h2>
+    <p>What the customer sees, and master execution checklists for shift leads.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 7 · Public track</div>
+    <h2>Five events the traveller follows</h2>
+    <p>Website Track page / private link. Status labels — not live GPS.</p>
+    <ul class="timeline">
+      <li>
+        <div class="label">1. Collected at Kilimanjaro</div>
+        <div class="hint">Bag registered / received into GoLyt custody at KIA</div>
+      </li>
+      <li>
+        <div class="label">2. Departed for Zanzibar</div>
+        <div class="hint">Confirm departure on the outbound load (after Finance Payment Completed)</div>
+      </li>
+      <li>
+        <div class="label">3. Received in Zanzibar</div>
+        <div class="hint">ZNZ receive from airline with seal check</div>
+      </li>
+      <li>
+        <div class="label">4. In Transit to Hotel</div>
+        <div class="hint">Marked en route to the booking hotel</div>
+      </li>
+      <li>
+        <div class="label">5. Delivered at Hotel</div>
+        <div class="hint">POD complete → corridor end-state</div>
+      </li>
+    </ul>
+    <div class="callout">
+      Finance <strong>Payment Completed</strong> is internal only — it does not appear on the public five-event track.
+    </div>
+
+    <h3>CX / amendment note</h3>
+    <p>
+      Hotel change after dispatch: CX creates an amendment request; Ops/Admin applies the hotel update
+      before ZNZ can complete transit/POD. CX never flips payment or custody statuses.
+    </p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 7 · Checklists</div>
+    <h2>Master execution checklists</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Onboarding (any channel)</h3>
+        <ul class="checklist">
+          <li>Correct channel chosen (no duplicate booking)</li>
+          <li>Identity + contact complete</li>
+          <li>Hotel set on booking</li>
+          <li>Quote shown and accepted</li>
+          <li>PSP success → OPEN</li>
+          <li>Partner path: traveller not re-charged</li>
+          <li>Track / booking ref shared</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>KIA custody</h3>
+        <ul class="checklist">
+          <li>OPEN verified before intake</li>
+          <li>Photos KIA_FULL + KIA_TAG</li>
+          <li>Received + sealed with seal #</li>
+          <li>Exceptions raised if needed</li>
+          <li>Shipment submitted</li>
+          <li>Finance Payment Completed</li>
+          <li>Manifest / confirm departure</li>
+        </ul>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>ZNZ last leg</h3>
+        <ul class="checklist">
+          <li>Per-bag receive + seal verified</li>
+          <li>Condition / seal photos</li>
+          <li>Storage assigned if held</li>
+          <li>Hotel confirmed non-blank</li>
+          <li>IN_TRANSIT_HOTEL marked</li>
+          <li>POD name · date · auth · photo</li>
+          <li>DELIVERED_HOTEL or exception</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>End of day</h3>
+        <ul class="checklist">
+          <li>No unexplained IN_TRANSIT_HOTEL</li>
+          <li>Missing bags still outstanding with exceptions</li>
+          <li>Unpaid PENDING_PAYMENT not left as “almost intake”</li>
+          <li>Partner disputes escalated (no double charge)</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      GoLyt Customer Onboarding Journey · All channels → ZNZ hotel POD · BRD v2 ·
+      Source: docs/onboarding-guide/golyt-customer-onboarding-journey.html ·
+      Companions: corridor-guide, desk-guides, role-guides Parts B–H
+    </p>
+  </section>
+
+</body>
+</html>
