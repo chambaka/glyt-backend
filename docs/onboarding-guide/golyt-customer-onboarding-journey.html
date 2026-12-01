@@ -57,7 +57,7 @@
         <p class="muted">Same-day at KIA desk.</p>
         <ul>
           <li>Channel <code>WALK_IN</code></li>
-          <li>Retail catalog quote</li>
+          <li>Configured retail quote</li>
           <li>Officer creates booking</li>
           <li>Desk Card / MM pay</li>
         </ul>
@@ -146,7 +146,7 @@
     <ol>
       <li>Customer identity (name, passport/nationality, phone, email).</li>
       <li>Trip: international arrival into KIA, stay / ZNZ flight if known.</li>
-      <li>Bag count + catalog / contract quote.</li>
+      <li>Bag count × Configuration retail or wholesale rate.</li>
       <li><strong>Zanzibar hotel</strong> name (delivery destination).</li>
       <li>Terms / personal-effects declaration as prompted.</li>
       <li>Successful PSP payment → status <code>OPEN</code>.</li>
@@ -259,7 +259,7 @@
       <h3>B2. Quote and create</h3>
       <ol>
         <li>Customers → New booking (or equivalent desk flow).</li>
-        <li>Catalog quote: transfer service + bag count.</li>
+        <li>Bag count × Configuration retail rate (desk quote).</li>
         <li>Enter flights / stay dates and <strong>Zanzibar hotel</strong>.</li>
         <li>Channel defaults to <code>WALK_IN</code>.</li>
         <li>Create unpaid booking → <code>PENDING_PAYMENT</code>.</li>

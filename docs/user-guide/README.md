@@ -69,5 +69,5 @@ For the dedicated **all-channel onboarding → ZNZ hotel POD** execution guide, 
 
 ## Known screenshot note
 
-`customer-05-book.png` may show a quote total of `TZS NaN` if captured without a live catalog price.
+`customer-05-book.png` may show a quote total of `TZS NaN` if captured without a configured retail price.
 Recapture against a running backend when convenient; the guide text uses the seeded retail **USD 89** amount.

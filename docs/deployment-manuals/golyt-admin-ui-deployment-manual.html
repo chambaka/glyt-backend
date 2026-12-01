@@ -13,7 +13,7 @@
       <h1>Ops console deployment manual</h1>
       <p class="lede">
         Vue ops console for ADMIN, FINANCE_OFFICER, CX_OFFICER, and READONLY:
-        workload, shipments, payments/revenue, partners, CX desk, catalog, users, reports.
+        workload, shipments, payments/revenue, partners, CX desk, users, reports.
       </p>
       <ol class="cover-parts">
         <li><b>01</b> Who uses it</li>
@@ -95,7 +95,7 @@ npm run build
     <table class="grid">
       <thead><tr><th>Account (seed)</th><th>Expect</th></tr></thead>
       <tbody>
-        <tr><td><code>lead@golyt.co.tz</code> ADMIN</td><td>Users, Partners, catalog, refunds, approve amendments</td></tr>
+        <tr><td><code>lead@golyt.co.tz</code> ADMIN</td><td>Users, Partners, refunds, approve amendments</td></tr>
         <tr><td><code>finance@golyt.co.tz</code></td><td>Shipments Payment Completed; Payments → Revenue queue</td></tr>
         <tr><td><code>cx@golyt.co.tz</code></td><td>CX desk cases; cannot mark paid / custody</td></tr>
         <tr><td><code>board@golyt.co.tz</code></td><td>Read-only dashboards/reports</td></tr>

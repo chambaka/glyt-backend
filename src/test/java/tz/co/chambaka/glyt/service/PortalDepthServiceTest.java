@@ -14,8 +14,6 @@ import tz.co.chambaka.glyt.domain.Bag;
 import tz.co.chambaka.glyt.domain.BaggageException;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
 import tz.co.chambaka.glyt.domain.Location;
-import tz.co.chambaka.glyt.domain.ServiceCatalogItem;
-import tz.co.chambaka.glyt.domain.ServicePrice;
 import tz.co.chambaka.glyt.domain.StorageLocation;
 import tz.co.chambaka.glyt.domain.SupportTicket;
 import tz.co.chambaka.glyt.domain.UserAccount;
@@ -29,9 +27,6 @@ import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BaggageExceptionRepository;
 import tz.co.chambaka.glyt.repo.LocationRepository;
 import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
-import tz.co.chambaka.glyt.repo.QuotationRepository;
-import tz.co.chambaka.glyt.repo.ServiceCatalogRepository;
-import tz.co.chambaka.glyt.repo.ServicePriceRepository;
 import tz.co.chambaka.glyt.repo.StorageLocationRepository;
 import tz.co.chambaka.glyt.repo.SupportTicketRepository;
 import tz.co.chambaka.glyt.repo.UserAccountRepository;
@@ -42,8 +37,6 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.AuditView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationWrite;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceAdminView;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageAdminView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.SupportAdminView;
@@ -80,9 +73,6 @@ class PortalDepthServiceTest {
     @Mock UserAccountRepository users;
     @Mock LocationRepository locations;
     @Mock StorageLocationRepository storage;
-    @Mock ServiceCatalogRepository services;
-    @Mock ServicePriceRepository prices;
-    @Mock QuotationRepository quotations;
     @Mock AuditLogRepository audits;
     @Mock Journal journal;
 
@@ -92,13 +82,11 @@ class PortalDepthServiceTest {
     @BeforeEach
     void setUp() {
         service = new PortalDepthService(staff, exceptions, exceptionRows, tickets, payments, bags, users, locations,
-                storage, services, prices, quotations, audits, journal);
+                storage, audits, journal);
         admin = TestFixtures.staff(Role.ADMIN, "KIA");
         when(staff.account()).thenReturn(admin);
         when(locations.save(any(Location.class))).thenAnswer(ServiceTestData.assignId(1L));
         when(storage.save(any(StorageLocation.class))).thenAnswer(ServiceTestData.assignId(1L));
-        when(services.save(any(ServiceCatalogItem.class))).thenAnswer(ServiceTestData.assignId(1L));
-        when(prices.save(any(ServicePrice.class))).thenAnswer(ServiceTestData.assignId(1L));
     }
 
     private static void api(Runnable action, HttpStatus status, String message) {
@@ -373,136 +361,6 @@ class PortalDepthServiceTest {
         service.deleteStorage(1L);
         verify(storage).delete(slot);
         verify(journal).audit(isNull(), eq(admin), eq("OPS"), eq("storage deleted A1"), eq("A1"), isNull());
-    }
-
-    // ---- services catalogue ----
-
-    private ServiceCatalogItem item(long id) {
-        ServiceCatalogItem item = new ServiceCatalogItem();
-        item.setId(id);
-        item.setCode("STD");
-        item.setName("Standard");
-        item.setSortOrder(3);
-        return item;
-    }
-
-    @Test
-    void listServicesAdminIncludesPriceWhenPresent() {
-        ServiceCatalogItem priced = item(1);
-        ServiceCatalogItem unpriced = item(2);
-        ServicePrice price = new ServicePrice();
-        price.setId(77L);
-        price.setCurrency("USD");
-        price.setAmountMinor(1500);
-        price.setUnit("PER_KG");
-        when(services.findAllByOrderBySortOrderAsc()).thenReturn(List.of(priced, unpriced));
-        when(prices.findFirstByServiceIdAndActiveTrueOrderByIdAsc(1L)).thenReturn(Optional.of(price));
-        when(prices.findFirstByServiceIdAndActiveTrueOrderByIdAsc(2L)).thenReturn(Optional.empty());
-
-        List<ServiceAdminView> views = service.listServicesAdmin();
-
-        assertThat(views.get(0).amountMinor()).isEqualTo(1500L);
-        assertThat(views.get(0).currency()).isEqualTo("USD");
-        assertThat(views.get(0).priceId()).isEqualTo(77L);
-        assertThat(views.get(1).amountMinor()).isNull();
-        assertThat(views.get(1).unit()).isNull();
-    }
-
-    @Test
-    void createServiceWithPriceDefaults() {
-        ServiceAdminView view = service.createService(new ServiceWrite(" std ", " Standard ", " desc ", null, null, null, 5000L, null));
-        ArgumentCaptor<ServiceCatalogItem> savedItem = ArgumentCaptor.forClass(ServiceCatalogItem.class);
-        verify(services).save(savedItem.capture());
-        assertThat(savedItem.getValue().getCode()).isEqualTo("STD");
-        assertThat(savedItem.getValue().getSortOrder()).isEqualTo(100);
-        assertThat(savedItem.getValue().isActive()).isTrue();
-        assertThat(savedItem.getValue().getDescription()).isEqualTo("desc");
-        ArgumentCaptor<ServicePrice> savedPrice = ArgumentCaptor.forClass(ServicePrice.class);
-        verify(prices).save(savedPrice.capture());
-        assertThat(savedPrice.getValue().getCurrency()).isEqualTo("TZS");
-        assertThat(savedPrice.getValue().getUnit()).isEqualTo("PER_BAG");
-        assertThat(savedPrice.getValue().getAmountMinor()).isEqualTo(5000L);
-        assertThat(view.code()).isEqualTo("STD");
-    }
-
-    @Test
-    void createServiceWithExplicitPriceFields() {
-        service.createService(new ServiceWrite("a", "A", null, false, 7, " usd ", 100L, " per_kg "));
-        ArgumentCaptor<ServicePrice> savedPrice = ArgumentCaptor.forClass(ServicePrice.class);
-        verify(prices).save(savedPrice.capture());
-        assertThat(savedPrice.getValue().getCurrency()).isEqualTo("USD");
-        assertThat(savedPrice.getValue().getUnit()).isEqualTo("PER_KG");
-    }
-
-    @Test
-    void createServiceSkipsPriceWhenAmountMissingOrZero() {
-        service.createService(new ServiceWrite("a", "A", null, null, null, "", null, ""));
-        service.createService(new ServiceWrite("b", "B", null, null, null, "", 0L, ""));
-        verify(prices, never()).save(any());
-    }
-
-    @Test
-    void createServiceRequiresCodeAndName() {
-        api(() -> service.createService(new ServiceWrite(null, "n", null, null, null, null, null, null)), HttpStatus.BAD_REQUEST, "Code");
-        api(() -> service.createService(new ServiceWrite("c", null, null, null, null, null, null, null)), HttpStatus.BAD_REQUEST, "Name");
-    }
-
-    @Test
-    void updateServiceAppliesAllFieldsAndReplacesPrice() {
-        ServiceCatalogItem item = item(1);
-        ServicePrice old = new ServicePrice();
-        old.setActive(true);
-        when(services.findById(1L)).thenReturn(Optional.of(item));
-        when(prices.findByServiceIdAndActiveTrue(1L)).thenReturn(List.of(old));
-
-        service.updateService(1L, new ServiceWrite(null, " Premium ", " ", false, 9, "usd", 900L, "per_kg"));
-
-        assertThat(item.getName()).isEqualTo("Premium");
-        assertThat(item.getDescription()).isNull();
-        assertThat(item.isActive()).isFalse();
-        assertThat(item.getSortOrder()).isEqualTo(9);
-        assertThat(old.isActive()).isFalse();
-        ArgumentCaptor<ServicePrice> created = ArgumentCaptor.forClass(ServicePrice.class);
-        verify(prices).save(created.capture());
-        assertThat(created.getValue().getCurrency()).isEqualTo("USD");
-        assertThat(created.getValue().getUnit()).isEqualTo("PER_KG");
-    }
-
-    @Test
-    void updateServiceKeepsFieldsWhenNothingProvided() {
-        ServiceCatalogItem item = item(1);
-        when(services.findById(1L)).thenReturn(Optional.of(item));
-        service.updateService(1L, new ServiceWrite(null, " ", null, null, null, null, 0L, null));
-        assertThat(item.getName()).isEqualTo("Standard");
-        verify(prices, never()).save(any());
-        service.updateService(1L, new ServiceWrite(null, null, null, null, null, null, null, null));
-        service.updateService(1L, new ServiceWrite(null, null, "text", null, null, " ", 10L, " "));
-        assertThat(item.getDescription()).isEqualTo("text");
-        verify(prices).save(any(ServicePrice.class));
-    }
-
-    @Test
-    void updateServiceNotFound() {
-        when(services.findById(1L)).thenReturn(Optional.empty());
-        api(() -> service.updateService(1L, new ServiceWrite(null, null, null, null, null, null, null, null)),
-                HttpStatus.NOT_FOUND, "Service was not found");
-    }
-
-    @Test
-    void deleteServiceHandlesAllBranches() {
-        when(services.findById(9L)).thenReturn(Optional.empty());
-        api(() -> service.deleteService(9L), HttpStatus.NOT_FOUND, "Service was not found");
-
-        ServiceCatalogItem item = item(1);
-        when(services.findById(1L)).thenReturn(Optional.of(item));
-        when(quotations.countByServiceId(1L)).thenReturn(3L);
-        api(() -> service.deleteService(1L), HttpStatus.CONFLICT, "3 quotation");
-
-        when(quotations.countByServiceId(1L)).thenReturn(0L);
-        service.deleteService(1L);
-        verify(prices).deleteByServiceId(1L);
-        verify(services).delete(item);
-        verify(journal).audit(isNull(), eq(admin), eq("OPS"), eq("service deleted STD"), eq("STD"), isNull());
     }
 
     // ---- support ----

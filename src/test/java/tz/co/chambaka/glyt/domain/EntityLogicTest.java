@@ -139,20 +139,6 @@ class EntityLogicTest {
     }
 
     @Test
-    void servicePriceDefaults() {
-        ServicePrice price = new ServicePrice();
-
-        assertThat(price.getCurrency()).isEqualTo("TZS");
-        assertThat(price.getUnit()).isEqualTo("PER_BAG");
-        assertThat(price.isActive()).isTrue();
-    }
-
-    @Test
-    void serviceCatalogItemDefaults() {
-        assertThat(new ServiceCatalogItem().isActive()).isTrue();
-    }
-
-    @Test
     void storageLocationDefaults() {
         StorageLocation location = new StorageLocation();
 

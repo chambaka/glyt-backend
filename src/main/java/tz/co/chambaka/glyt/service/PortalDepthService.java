@@ -7,8 +7,6 @@ import tz.co.chambaka.glyt.domain.AuditLog;
 import tz.co.chambaka.glyt.domain.Bag;
 import tz.co.chambaka.glyt.domain.BaggageException;
 import tz.co.chambaka.glyt.domain.Location;
-import tz.co.chambaka.glyt.domain.ServiceCatalogItem;
-import tz.co.chambaka.glyt.domain.ServicePrice;
 import tz.co.chambaka.glyt.domain.StorageLocation;
 import tz.co.chambaka.glyt.domain.SupportTicket;
 import tz.co.chambaka.glyt.domain.UserAccount;
@@ -20,9 +18,6 @@ import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BaggageExceptionRepository;
 import tz.co.chambaka.glyt.repo.LocationRepository;
 import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
-import tz.co.chambaka.glyt.repo.QuotationRepository;
-import tz.co.chambaka.glyt.repo.ServiceCatalogRepository;
-import tz.co.chambaka.glyt.repo.ServicePriceRepository;
 import tz.co.chambaka.glyt.repo.StorageLocationRepository;
 import tz.co.chambaka.glyt.repo.SupportTicketRepository;
 import tz.co.chambaka.glyt.repo.UserAccountRepository;
@@ -30,8 +25,6 @@ import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AuditView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationWrite;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceAdminView;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StaffLoadRow;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageAdminView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageWrite;
@@ -61,9 +54,6 @@ public class PortalDepthService {
     private final UserAccountRepository users;
     private final LocationRepository locations;
     private final StorageLocationRepository storage;
-    private final ServiceCatalogRepository services;
-    private final ServicePriceRepository prices;
-    private final QuotationRepository quotations;
     private final AuditLogRepository audits;
     private final Journal journal;
 
@@ -77,9 +67,6 @@ public class PortalDepthService {
             UserAccountRepository users,
             LocationRepository locations,
             StorageLocationRepository storage,
-            ServiceCatalogRepository services,
-            ServicePriceRepository prices,
-            QuotationRepository quotations,
             AuditLogRepository audits,
             Journal journal
     ) {
@@ -92,9 +79,6 @@ public class PortalDepthService {
         this.users = users;
         this.locations = locations;
         this.storage = storage;
-        this.services = services;
-        this.prices = prices;
-        this.quotations = quotations;
         this.audits = audits;
         this.journal = journal;
     }
@@ -280,85 +264,6 @@ public class PortalDepthService {
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceAdminView> listServicesAdmin() {
-        staff.requireStaff();
-        return services.findAllByOrderBySortOrderAsc().stream().map(this::toService).toList();
-    }
-
-    @Transactional
-    public ServiceAdminView createService(ServiceWrite request) {
-        staff.require(Role.ADMIN);
-        ServiceCatalogItem item = new ServiceCatalogItem();
-        item.setCode(Texts.required(request.code(), "Code").toUpperCase(Locale.ROOT));
-        item.setName(Texts.required(request.name(), "Name"));
-        item.setDescription(Texts.optional(request.description()));
-        item.setActive(request.active() == null || request.active());
-        item.setSortOrder(request.sortOrder() == null ? 100 : request.sortOrder());
-        services.save(item);
-        if (request.amountMinor() != null && request.amountMinor() > 0) {
-            ServicePrice price = new ServicePrice();
-            price.setService(item);
-            price.setCurrency(request.currency() == null || request.currency().isBlank() ? "TZS" : request.currency().trim().toUpperCase(Locale.ROOT));
-            price.setAmountMinor(request.amountMinor());
-            price.setUnit(request.unit() == null || request.unit().isBlank() ? "PER_BAG" : request.unit().trim().toUpperCase(Locale.ROOT));
-            price.setActive(true);
-            prices.save(price);
-        }
-        journal.audit(null, staff.account(), "OPS", "service created " + item.getCode(), null, item.getName());
-        return toService(item);
-    }
-
-    @Transactional
-    public ServiceAdminView updateService(Long id, ServiceWrite request) {
-        staff.require(Role.ADMIN);
-        ServiceCatalogItem item = services.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Service was not found."));
-        if (request.name() != null && !request.name().isBlank()) {
-            item.setName(request.name().trim());
-        }
-        if (request.description() != null) {
-            item.setDescription(Texts.optional(request.description()));
-        }
-        if (request.active() != null) {
-            item.setActive(request.active());
-        }
-        if (request.sortOrder() != null) {
-            item.setSortOrder(request.sortOrder());
-        }
-        if (request.amountMinor() != null && request.amountMinor() > 0) {
-            prices.findByServiceIdAndActiveTrue(item.getId()).forEach(price -> price.setActive(false));
-            ServicePrice price = new ServicePrice();
-            price.setService(item);
-            price.setCurrency(request.currency() == null || request.currency().isBlank() ? "TZS" : request.currency().trim().toUpperCase(Locale.ROOT));
-            price.setAmountMinor(request.amountMinor());
-            price.setUnit(request.unit() == null || request.unit().isBlank() ? "PER_BAG" : request.unit().trim().toUpperCase(Locale.ROOT));
-            price.setActive(true);
-            prices.save(price);
-        }
-        journal.audit(null, staff.account(), "OPS", "service updated " + item.getCode(), null, item.getName());
-        return toService(item);
-    }
-
-    @Transactional
-    public void deleteService(Long id) {
-        staff.require(Role.ADMIN);
-        ServiceCatalogItem item = services.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Service was not found."));
-        long quoteCount = quotations.countByServiceId(item.getId());
-        if (quoteCount > 0) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "Cannot delete service " + item.getCode() + ": it has been used on " + quoteCount
-                            + " quotation(s). Deactivate it instead."
-            );
-        }
-        String code = item.getCode();
-        prices.deleteByServiceId(item.getId());
-        services.delete(item);
-        journal.audit(null, staff.account(), "OPS", "service deleted " + code, code, null);
-    }
-
-    @Transactional(readOnly = true)
     public List<SupportAdminView> listSupport(String status) {
         staff.requireStaff();
         List<SupportTicket> rows = status == null || status.isBlank()
@@ -436,22 +341,6 @@ public class PortalDepthService {
                 slot.isActive(),
                 bag != null,
                 bag == null ? null : bag.getCode()
-        );
-    }
-
-    private ServiceAdminView toService(ServiceCatalogItem item) {
-        var price = prices.findFirstByServiceIdAndActiveTrueOrderByIdAsc(item.getId()).orElse(null);
-        return new ServiceAdminView(
-                item.getId(),
-                item.getCode(),
-                item.getName(),
-                item.getDescription(),
-                item.isActive(),
-                item.getSortOrder(),
-                price == null ? null : price.getCurrency(),
-                price == null ? null : price.getAmountMinor(),
-                price == null ? null : price.getUnit(),
-                price == null ? null : price.getId()
         );
     }
 

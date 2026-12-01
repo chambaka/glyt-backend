@@ -17,6 +17,7 @@ import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.NotificationService;
 import tz.co.chambaka.glyt.service.PortalDepthService;
+import tz.co.chambaka.glyt.service.PricingSettingsService;
 import tz.co.chambaka.glyt.service.ReportService;
 import tz.co.chambaka.glyt.service.StaffContext;
 import tz.co.chambaka.glyt.service.StorageService;
@@ -37,9 +38,9 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.MessageResponse;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PricingConfigView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PricingConfigWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ResolveRequest;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceAdminView;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageAdminView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageSlot;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageWrite;
@@ -87,6 +88,8 @@ class OpsControllerTest {
     KnownFlightService flights;
     @Mock
     KnownHotelService hotels;
+    @Mock
+    PricingSettingsService pricing;
     @InjectMocks
     OpsController controller;
 
@@ -168,6 +171,23 @@ class OpsControllerTest {
         assertThat(deleted.message()).isEqualTo("Storage slot deleted.");
     }
 
+    // ---- pricing config ----
+
+    @Test
+    void getPricingDelegates() {
+        PricingConfigView view = mock(PricingConfigView.class);
+        when(pricing.getConfig()).thenReturn(view);
+        assertThat(controller.getPricing()).isSameAs(view);
+    }
+
+    @Test
+    void updatePricingDelegates() {
+        PricingConfigWrite write = mock(PricingConfigWrite.class);
+        PricingConfigView view = mock(PricingConfigView.class);
+        when(pricing.updateConfig(write)).thenReturn(view);
+        assertThat(controller.updatePricing(write)).isSameAs(view);
+    }
+
     // ---- airlines ----
 
     @Test
@@ -215,8 +235,7 @@ class OpsControllerTest {
         assertThat(deleted.message()).isEqualTo("Flight deleted.");
     }
 
-    // ---- service catalogue ----
-
+    // ---- hotels ----
 
     @Test
     void hotelConfigAndEnsureDelegate() {
@@ -235,24 +254,6 @@ class OpsControllerTest {
         assertThat(controller.ensureHotel(ensure)).isSameAs(one);
         assertThat(controller.deleteHotel(9L).message()).containsIgnoringCase("deleted");
         verify(hotels).delete(9L);
-    }
-
-    @Test
-    void catalogServicesCrud() {
-        List<ServiceAdminView> rows = List.of(mock(ServiceAdminView.class));
-        ServiceAdminView one = mock(ServiceAdminView.class);
-        ServiceWrite write = mock(ServiceWrite.class);
-        when(portal.listServicesAdmin()).thenReturn(rows);
-        when(portal.createService(write)).thenReturn(one);
-        when(portal.updateService(4L, write)).thenReturn(one);
-
-        assertThat(controller.catalogServices()).isSameAs(rows);
-        assertThat(controller.createService(write)).isSameAs(one);
-        assertThat(controller.updateService(4L, write)).isSameAs(one);
-
-        MessageResponse deleted = controller.deleteService(4L);
-        verify(portal).deleteService(4L);
-        assertThat(deleted.message()).isEqualTo("Service deleted.");
     }
 
     // ---- support inbox / audits ----

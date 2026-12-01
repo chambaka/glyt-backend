@@ -9,14 +9,12 @@ import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.Quotation;
-import tz.co.chambaka.glyt.domain.ServiceCatalogItem;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
-import tz.co.chambaka.glyt.repo.ServiceCatalogRepository;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAssignRateRequest;
@@ -43,7 +41,7 @@ public class PartnerService {
     private final BookingRepository bookings;
     private final CustomerRepository customers;
     private final QuotationRepository quotations;
-    private final ServiceCatalogRepository services;
+    private final PricingSettingsService pricing;
     private final PartnerAuthService auth;
     private final CustomerBookingService bookingViews;
     private final CodeGenerator codes;
@@ -56,7 +54,7 @@ public class PartnerService {
             BookingRepository bookings,
             CustomerRepository customers,
             QuotationRepository quotations,
-            ServiceCatalogRepository services,
+            PricingSettingsService pricing,
             PartnerAuthService auth,
             CustomerBookingService bookingViews,
             CodeGenerator codes,
@@ -68,7 +66,7 @@ public class PartnerService {
         this.bookings = bookings;
         this.customers = customers;
         this.quotations = quotations;
-        this.services = services;
+        this.pricing = pricing;
         this.auth = auth;
         this.bookingViews = bookingViews;
         this.codes = codes;
@@ -130,9 +128,6 @@ public class PartnerService {
     public PartnerView approve(Long id) {
         staff.require(Role.ADMIN);
         Partner partner = requirePartner(id);
-        if (partner.getWholesaleRateMinor() == null || partner.getWholesaleRateMinor() <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Assign a wholesale rate before approving the partner.");
-        }
         partner.setStatus(PartnerStatus.APPROVED);
         partner.setActive(true);
         partners.save(partner);
@@ -174,23 +169,22 @@ public class PartnerService {
     }
 
     @Transactional
-    public QuotationView createWholesaleQuote(Partner partner, Long serviceId, int bagCount) {
-        return toQuote(buildWholesaleQuote(partner, serviceId, bagCount));
+    public QuotationView createWholesaleQuote(Partner partner, int bagCount) {
+        return toQuote(buildWholesaleQuote(partner, bagCount));
     }
 
-    private Quotation buildWholesaleQuote(Partner partner, Long serviceId, int bagCount) {
-        if (partner.getWholesaleRateMinor() == null || partner.getWholesaleRateMinor() <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Wholesale rate is not assigned for this partner.");
-        }
+    private Quotation buildWholesaleQuote(Partner partner, int bagCount) {
         if (bagCount < 1) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "bagCount must be at least 1.");
         }
-        ServiceCatalogItem item = resolveService(serviceId);
-        long unit = partner.getWholesaleRateMinor();
+        var settings = pricing.require();
+        if (settings.getWholesaleAmountMinor() <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Wholesale pricing is not configured.");
+        }
+        long unit = settings.getWholesaleAmountMinor();
         long total = unit * bagCount;
         Quotation quotation = new Quotation();
-        quotation.setService(item);
-        quotation.setCurrency(partner.getCurrency() == null || partner.getCurrency().isBlank() ? "USD" : partner.getCurrency());
+        quotation.setCurrency(settings.getCurrency());
         quotation.setAmountMinor(total);
         quotation.setBagCount(bagCount);
         quotation.setExpiresAt(Instant.now().plus(48, ChronoUnit.HOURS));
@@ -204,9 +198,10 @@ public class PartnerService {
             payload.put("currency", quotation.getCurrency());
             payload.put("totalAmountMinor", total);
             payload.put("rateLabel", "WHOLESALE");
+            payload.put("productCode", "WHOLESALE");
+            payload.put("productName", "Partner wholesale transfer");
             payload.put("partnerId", partner.getId());
             payload.put("createdAt", createdAt.toString());
-            payload.put("serviceCode", item.getCode());
             quotation.setPayloadJson(json.writeValueAsString(payload));
         } catch (Exception ex) {
             quotation.setPayloadJson(null);
@@ -217,9 +212,6 @@ public class PartnerService {
     @Transactional
     public BookingView createBooking(PartnerBookingRequestAdapter request) {
         Partner partner = auth.requirePartner();
-        if (partner.getWholesaleRateMinor() == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Wholesale rate is not assigned for this partner.");
-        }
         if (!Boolean.TRUE.equals(request.termsAccepted())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You must accept the terms to create a booking.");
         }
@@ -233,7 +225,7 @@ public class PartnerService {
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Quotation was not found."));
         } else {
             int bags = request.bagCount() == null ? 1 : request.bagCount();
-            quotation = buildWholesaleQuote(partner, request.serviceId(), bags);
+            quotation = buildWholesaleQuote(partner, bags);
         }
         if (quotation.getExpiresAt() != null && quotation.getExpiresAt().isBefore(Instant.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Quotation has expired.");
@@ -320,17 +312,6 @@ public class PartnerService {
         return customers.save(customer);
     }
 
-    private ServiceCatalogItem resolveService(Long serviceId) {
-        if (serviceId != null) {
-            return services.findById(serviceId)
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Service was not found."));
-        }
-        return services.findAll().stream()
-                .filter(ServiceCatalogItem::isActive)
-                .findFirst()
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "No active service catalog item is configured."));
-    }
-
     private Partner requirePartner(Long id) {
         return partners.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Partner was not found."));
@@ -412,9 +393,8 @@ public class PartnerService {
     private QuotationView toQuote(Quotation quotation) {
         return new QuotationView(
                 quotation.getId(),
-                quotation.getService().getId(),
-                quotation.getService().getCode(),
-                quotation.getService().getName(),
+                "WHOLESALE",
+                "Partner wholesale transfer",
                 quotation.getBagCount(),
                 quotation.getCurrency(),
                 quotation.getAmountMinor(),
@@ -430,7 +410,6 @@ public class PartnerService {
             String travellerEmail,
             String travellerNationality,
             String travellerPassportNumber,
-            Long serviceId,
             Integer bagCount,
             Long quotationId,
             String internationalArrivalFlight,
@@ -455,7 +434,6 @@ public class PartnerService {
                     request.travellerEmail(),
                     request.travellerNationality(),
                     request.travellerPassportNumber(),
-                    request.serviceId(),
                     request.bagCount(),
                     request.quotationId(),
                     request.internationalArrivalFlight(),

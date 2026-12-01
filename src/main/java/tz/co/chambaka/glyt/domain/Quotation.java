@@ -26,16 +26,12 @@ public class Quotation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "service_id")
-    private ServiceCatalogItem service;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_account_id")
     private CustomerAccount customerAccount;
 
     @Column(nullable = false, length = 3)
-    private String currency = "TZS";
+    private String currency = "USD";
 
     @Column(name = "amount_minor", nullable = false)
     private long amountMinor;

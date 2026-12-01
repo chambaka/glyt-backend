@@ -6,7 +6,7 @@ Audience: operations lead, KIA officers, Zanzibar officers, read-only observers.
 
 | Role | Console | Officer app | Typical work |
 | --- | --- | --- | --- |
-| ADMIN | Full | Optional | Users, facilities, catalog, refunds, notifications process |
+| ADMIN | Full | Optional | Users, facilities, refunds, notifications process |
 | KIA_OFFICER | Read + exceptions/support write | Yes | Intake, seal, photos, exceptions |
 | ZNZ_OFFICER | Read + exceptions/support write | Yes | Receive, store, ready, collect |
 | READONLY | View only | No | Monitoring, reports |
@@ -40,13 +40,13 @@ Overdue rows highlight on Workload and Exceptions. Resolve with clear notes; do 
 - **Exceptions / Support** — triage
 - **Payments** — status, refunds (ADMIN), reconcile CSV
 - **Facilities** — locations and storage slots (ADMIN edits)
-- **Catalog** — services and prices (ADMIN)
+- **Pricing** — retail + wholesale under Ops → Configuration (DB-backed)
 - **Reports / Audits** — CSV exports
 - **Users** — ADMIN only
 
 ## Payments reminder
 
-Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN` — website (Individual / Walk-in), Partner portal, and KIA desk. Most travellers pay by **card** via **CRDB Bank Lipa Hapa**; mobile money remains available. Desk officers create a catalog quote, then collect Card (prefer) / Mobile money via staff PSP initiate; bags stay blocked until `OPEN`. Extra bags or overweight need Admin **intake amendment** before receive. After airline handover, KIA must **confirm flight departure** (public Departed event). Hotel delivery requires hotel staff full name + date. CX desk owns cases; CX cannot mark paid or move custody. Refunds are ADMIN-only and are audited.
+Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN` — website (Individual / Walk-in), Partner portal, and KIA desk. Most travellers pay by **card** via **CRDB Bank Lipa Hapa**; mobile money remains available. Desk officers create a bag-count retail quote, then collect Card (prefer) / Mobile money via staff PSP initiate; bags stay blocked until `OPEN`. Extra bags or overweight need Admin **intake amendment** before receive. After airline handover, KIA must **confirm flight departure** (public Departed event). Hotel delivery requires hotel staff full name + date. CX desk owns cases; CX cannot mark paid or move custody. Refunds are ADMIN-only and are audited.
 
 ## Password & access hygiene
 

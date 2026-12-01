@@ -385,7 +385,7 @@
         <p class="muted">Passenger lands / walks up with bags.</p>
         <ol>
           <li>Create or find customer</li>
-          <li>Catalog quote + hotel on desk booking</li>
+          <li>Retail bag-count quote + hotel on desk booking</li>
           <li>Booking starts <code>PENDING_PAYMENT</code></li>
           <li>Collect Card (CRDB, prefer) / Mobile money at desk</li>
           <li>Booking becomes <code>OPEN</code> → bag intake</li>
@@ -527,7 +527,7 @@
         <tr>
           <td>Quotation</td>
           <td>Required</td>
-          <td>Required (staff catalog quote)</td>
+          <td>Required (staff bag-count retail quote)</td>
         </tr>
         <tr>
           <td>Zanzibar hotel</td>
@@ -630,7 +630,7 @@
     <ol>
       <li><strong>Identify the passenger</strong> — passport number + nationality. Search existing customers before creating a new one.</li>
       <li><strong>Create / update customer</strong> — full name, phone, email, passport, nationality.</li>
-      <li><strong>Price the trip</strong> — pick transfer service and bag count (staff quotation from catalog).</li>
+      <li><strong>Price the trip</strong> — enter bag count (staff quotation uses Configuration retail rate).</li>
       <li><strong>Create booking</strong> — flights, stay dates, <strong>Zanzibar hotel required</strong>. Status starts <code>PENDING_PAYMENT</code>.</li>
       <li><strong>Collect service fee</strong> — Card (CRDB Lipa Hapa) preferred, or Mobile money, via staff PSP initiate. No cash / mark-paid path.</li>
       <li><strong>Confirm OPEN</strong> — after PSP success, bags can be registered.</li>
@@ -865,7 +865,7 @@
         </tr>
         <tr>
           <td>ADMIN</td>
-          <td colspan="3">All of the above + users, catalog, refunds, overrides</td>
+          <td colspan="3">All of the above + users, refunds, overrides</td>
         </tr>
       </tbody>
     </table>

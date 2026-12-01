@@ -22,6 +22,7 @@ import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.NotificationService;
 import tz.co.chambaka.glyt.service.PortalDepthService;
+import tz.co.chambaka.glyt.service.PricingSettingsService;
 import tz.co.chambaka.glyt.service.ReportService;
 import tz.co.chambaka.glyt.service.StaffContext;
 import tz.co.chambaka.glyt.service.StorageService;
@@ -42,9 +43,9 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.MessageResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PricingConfigView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PricingConfigWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ResolveRequest;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceAdminView;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.ServiceWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageAdminView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageSlot;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageWrite;
@@ -74,6 +75,7 @@ public class OpsController {
     private final AirlineService airlines;
     private final KnownFlightService flights;
     private final KnownHotelService hotels;
+    private final PricingSettingsService pricing;
 
     public OpsController(
             DashboardService dashboard,
@@ -86,7 +88,8 @@ public class OpsController {
             PortalDepthService portal,
             AirlineService airlines,
             KnownFlightService flights,
-            KnownHotelService hotels
+            KnownHotelService hotels,
+            PricingSettingsService pricing
     ) {
         this.dashboard = dashboard;
         this.storage = storage;
@@ -99,6 +102,7 @@ public class OpsController {
         this.airlines = airlines;
         this.flights = flights;
         this.hotels = hotels;
+        this.pricing = pricing;
     }
 
     @GetMapping("/dashboard")
@@ -158,6 +162,16 @@ public class OpsController {
     public MessageResponse deleteStorage(@PathVariable Long id) {
         portal.deleteStorage(id);
         return new MessageResponse("Storage slot deleted.", null);
+    }
+
+    @GetMapping("/config/pricing")
+    public PricingConfigView getPricing() {
+        return pricing.getConfig();
+    }
+
+    @PatchMapping("/config/pricing")
+    public PricingConfigView updatePricing(@RequestBody PricingConfigWrite request) {
+        return pricing.updateConfig(request);
     }
 
     @GetMapping("/config/airlines")
@@ -244,27 +258,6 @@ public class OpsController {
     @PostMapping("/hotels")
     public KnownHotelView ensureHotel(@RequestBody KnownHotelEnsure request) {
         return hotels.ensure(request);
-    }
-
-    @GetMapping("/catalog/services")
-    public List<ServiceAdminView> catalogServices() {
-        return portal.listServicesAdmin();
-    }
-
-    @PostMapping("/catalog/services")
-    public ServiceAdminView createService(@RequestBody ServiceWrite request) {
-        return portal.createService(request);
-    }
-
-    @PatchMapping("/catalog/services/{id}")
-    public ServiceAdminView updateService(@PathVariable Long id, @RequestBody ServiceWrite request) {
-        return portal.updateService(id, request);
-    }
-
-    @DeleteMapping("/catalog/services/{id}")
-    public MessageResponse deleteService(@PathVariable Long id) {
-        portal.deleteService(id);
-        return new MessageResponse("Service deleted.", null);
     }
 
     @GetMapping("/support/inbox")

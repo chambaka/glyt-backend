@@ -337,7 +337,7 @@
         <li><b>03</b> Exceptions and Support</li>
         <li><b>04</b> Bags, Customers, Bookings</li>
         <li><b>05</b> Manifests, Payments, Shipments</li>
-        <li><b>06</b> Facilities, Catalog, Configuration</li>
+        <li><b>06</b> Facilities, Configuration</li>
         <li><b>07</b> Partners, CX desk, Reports</li>
         <li><b>08</b> Audits and Users</li>
       </ul>
@@ -363,7 +363,7 @@
         <li><span class="num">D3–D6</span> Dashboard · Workload · Exceptions · Support</li>
         <li><span class="num">D7–D9</span> Bags · Customers · Bookings</li>
         <li><span class="num">D10–D12</span> Manifests · Payments · Shipments</li>
-        <li><span class="num">D13–D15</span> Facilities · Catalog · Configuration</li>
+        <li><span class="num">D13–D15</span> Facilities · Configuration</li>
         <li><span class="num">D16–D18</span> Partners · CX desk · Reports</li>
         <li><span class="num">D19–D20</span> Audits · Users</li>
       </ul>
@@ -385,7 +385,7 @@
     <h2>D1. Who can login</h2>
     <table class="grid">
       <tr><th>Role</th><th>Console access</th><th>Notes</th></tr>
-      <tr><td><code>ADMIN</code></td><td>Full</td><td>Users, Partners, refunds, catalog/facilities writes, amendment approve</td></tr>
+      <tr><td><code>ADMIN</code></td><td>Full</td><td>Users, Partners, refunds, facilities writes, amendment approve</td></tr>
       <tr><td><code>FINANCE_OFFICER</code></td><td>Ops + Finance actions</td><td>Shipments docs, Payment Completed, Revenue queue; no Users/Partners CRUD</td></tr>
       <tr><td><code>CX_OFFICER</code></td><td>Ops + CX desk</td><td>Cases/interactions; cannot mark paid, custody, refunds</td></tr>
       <tr><td><code>READONLY</code></td><td>View</td><td>Board monitoring; no write on CX/Finance/Admin</td></tr>
@@ -564,7 +564,7 @@
 
   <section class="part-divider">
     <div class="letter">06</div>
-    <h2>Facilities, Catalog, Config</h2>
+    <h2>Facilities and Config</h2>
     <p>Locations, prices, airlines and flights.</p>
   </section>
 
@@ -575,10 +575,10 @@
     <div class="shot medium"><img src="screenshots/ops/guide-10-facilities.png" alt="Facilities" /></div>
     <p class="caption">Figure D12 — Facilities</p>
 
-    <h2>D14. Catalog</h2>
-    <p>Services and prices. Seeded retail: <strong>KIA–Zanzibar hotel transfer — USD 89.00 per bag</strong>. ADMIN maintains amounts; officers quote from this catalog at the desk.</p>
-    <div class="shot medium"><img src="screenshots/ops/guide-11-catalog.png" alt="Catalog" /></div>
-    <p class="caption">Figure D13 — Catalog</p>
+    <h2>D14. Retail pricing (configuration)</h2>
+    <p>Retail and wholesale fees are edited under <strong>Configuration → Pricing</strong>
+      (defaults <strong>USD 89.00</strong> retail / <strong>USD 70.00</strong> wholesale per bag).
+      Officers and partners quote by bag count only.</p>
 
     <h2>D15. Configuration</h2>
     <div class="screen-desc">

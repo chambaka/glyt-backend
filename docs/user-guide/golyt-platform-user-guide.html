@@ -628,7 +628,7 @@
       <tr><td><code>partner@golyt.co.tz</code></td><td>PARTNER (approved)</td><td>Website partner portal</td></tr>
     </table>
     <div class="callout ok">
-      Seeded partner demo: wholesale <strong>USD 70.00</strong> per bag; retail catalog <strong>USD 89.00</strong> per bag
+      Seeded partner demo: wholesale <strong>USD 70.00</strong> per bag; configured retail <strong>USD 89.00</strong> per bag
       (KIA–Zanzibar hotel transfer). Referral code on the demo partner: <code>GOLYT-REF</code>.
     </div>
     <p class="footer-note">Officers opening the ops console see a rejection message directing them to the phone app. Console-only roles cannot use the Flutter custody menus.</p>
@@ -657,12 +657,12 @@
   <section class="page">
     <div class="kicker">Part B · Public website</div>
     <h2>B3. Services</h2>
-    <p>Service catalogue for the hotel luggage transfer corridor — what is included (custody, seal, flight movement, hotel delivery) and what is not (live GPS).</p>
+    <p>Corridor product for the hotel luggage transfer — what is included (custody, seal, flight movement, hotel delivery) and what is not (live GPS).</p>
     <div class="shot medium"><img src="screenshots/public/customer-03-services.png" alt="Services" /></div>
     <p class="caption">Figure B3 — Services</p>
 
     <h2>B4. Pricing</h2>
-    <p>Retail list price for the seeded catalog item is <strong>USD 89.00 per bag</strong>. Partners see a different wholesale rate only after portal login (Part C).</p>
+    <p>Retail price is <strong>USD 89.00 per bag</strong> (Ops → Configuration → Pricing). Partners pay wholesale after portal login (Part C).</p>
     <div class="shot medium"><img src="screenshots/public/customer-04-pricing.png" alt="Pricing" /></div>
     <p class="caption">Figure B4 — Pricing</p>
   </section>
@@ -687,7 +687,7 @@
     <div class="shot medium"><img src="screenshots/public/customer-05-book.png" alt="Book / quote" /></div>
     <p class="caption">Figure B5 — Book / quote form</p>
     <div class="callout warn">
-      If a quote total shows an unexpected amount in a demo screenshot, recapture against a running backend with a valid catalog price. The operational price is the Catalog retail amount (USD 89).
+      If a quote total shows an unexpected amount in a demo screenshot, recapture against a running backend with a configured retail price. The operational prices are under Configuration → Pricing (USD 89 retail / USD 70 wholesale).
     </div>
   </section>
 
@@ -796,7 +796,7 @@
     <h2>D1. Who can login</h2>
     <table class="grid">
       <tr><th>Role</th><th>Console access</th><th>Notes</th></tr>
-      <tr><td><code>ADMIN</code></td><td>Full</td><td>Users, Partners, refunds, catalog/facilities writes, amendment approve</td></tr>
+      <tr><td><code>ADMIN</code></td><td>Full</td><td>Users, Partners, refunds, facilities writes, amendment approve</td></tr>
       <tr><td><code>FINANCE_OFFICER</code></td><td>Ops + Finance actions</td><td>Shipments docs, Payment Completed, Revenue queue; no Users/Partners CRUD</td></tr>
       <tr><td><code>CX_OFFICER</code></td><td>Ops + CX desk</td><td>Cases/interactions; cannot mark paid, custody, refunds</td></tr>
       <tr><td><code>READONLY</code></td><td>View</td><td>Board monitoring; no write on CX/Finance/Admin</td></tr>
@@ -910,10 +910,10 @@
     <div class="shot medium"><img src="screenshots/ops/guide-10-facilities.png" alt="Facilities" /></div>
     <p class="caption">Figure D12 — Facilities</p>
 
-    <h2>D14. Catalog</h2>
-    <p>Services and prices. Seeded retail: <strong>KIA–Zanzibar hotel transfer — USD 89.00 per bag</strong>. ADMIN maintains amounts; officers quote from this catalog at the desk.</p>
-    <div class="shot medium"><img src="screenshots/ops/guide-11-catalog.png" alt="Catalog" /></div>
-    <p class="caption">Figure D13 — Catalog</p>
+    <h2>D14. Retail pricing (configuration)</h2>
+    <p>Retail and wholesale fees are edited under <strong>Configuration → Pricing</strong>
+      (defaults <strong>USD 89.00</strong> retail / <strong>USD 70.00</strong> wholesale per bag).
+      Officers and partners quote by bag count only.</p>
 
     <h2>D15. Configuration</h2>
     <div class="screen-desc">
@@ -1087,7 +1087,7 @@
     <h2>G3. Desk: create booking and collect payment</h2>
     <ol>
       <li>Menu → <strong>Customers</strong> — create or find the traveller.</li>
-      <li>Menu → <strong>Bookings</strong> — create from catalog quote → status <code>PENDING_PAYMENT</code> (channel default <code>WALK_IN</code>).</li>
+      <li>Menu → <strong>Bookings</strong> — create from bag-count retail quote → status <code>PENDING_PAYMENT</code> (channel default <code>WALK_IN</code>).</li>
       <li>Collect payment: prefer <strong>Card / CRDB</strong>, then offer <strong>mobile money</strong> via staff PSP initiate.</li>
       <li>Wait until booking is <code>OPEN</code> before intake. Unpaid bookings <strong>block bags</strong>.</li>
     </ol>

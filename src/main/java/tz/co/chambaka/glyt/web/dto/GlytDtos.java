@@ -362,18 +362,49 @@ public final class GlytDtos {
             CustomerProfileView user
     ) {}
 
-    public record QuoteRequest(Long serviceId, Integer bagCount) {}
+    public record QuoteRequest(Integer bagCount) {}
 
     public record QuotationView(
             long id,
-            long serviceId,
-            String serviceCode,
-            String serviceName,
+            String productCode,
+            String productName,
             int bagCount,
             String currency,
             long totalAmountMinor,
             String expiresAt,
             String createdAt
+    ) {}
+
+    /** Public retail price (Ops → Configuration → Pricing). */
+    public record RetailPriceView(
+            String productCode,
+            String productName,
+            String description,
+            String currency,
+            long amountMinor,
+            String unit
+    ) {}
+
+    /** Admin pricing settings: retail + wholesale. */
+    public record PricingConfigView(
+            String productCode,
+            String productName,
+            String description,
+            String currency,
+            String unit,
+            long retailAmountMinor,
+            long wholesaleAmountMinor,
+            String updatedAt
+    ) {}
+
+    public record PricingConfigWrite(
+            Long retailAmountMinor,
+            Long wholesaleAmountMinor,
+            String currency,
+            String unit,
+            String productCode,
+            String productName,
+            String productDescription
     ) {}
 
     public record CustomerBookingRequest(
@@ -487,30 +518,6 @@ public final class GlytDtos {
     public record StorageAdminView(long id, String code, String facilityCode, boolean active, boolean occupied, String bagCode) {}
 
     public record StorageWrite(String code, String facilityCode, Boolean active) {}
-
-    public record ServiceAdminView(
-            long id,
-            String code,
-            String name,
-            String description,
-            boolean active,
-            int sortOrder,
-            String currency,
-            Long amountMinor,
-            String unit,
-            Long priceId
-    ) {}
-
-    public record ServiceWrite(
-            String code,
-            String name,
-            String description,
-            Boolean active,
-            Integer sortOrder,
-            String currency,
-            Long amountMinor,
-            String unit
-    ) {}
 
     public record SupportAdminView(
             long id,
@@ -694,7 +701,6 @@ public final class GlytDtos {
             String travellerEmail,
             String travellerNationality,
             String travellerPassportNumber,
-            Long serviceId,
             Integer bagCount,
             Long quotationId,
             String internationalArrivalFlight,

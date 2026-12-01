@@ -16,18 +16,15 @@ import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
 import tz.co.chambaka.glyt.domain.CustomerDeviceToken;
 import tz.co.chambaka.glyt.domain.Quotation;
-import tz.co.chambaka.glyt.domain.ServiceCatalogItem;
-import tz.co.chambaka.glyt.domain.ServicePrice;
 import tz.co.chambaka.glyt.domain.SupportTicket;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerDeviceTokenRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
-import tz.co.chambaka.glyt.repo.ServiceCatalogRepository;
-import tz.co.chambaka.glyt.repo.ServicePriceRepository;
 import tz.co.chambaka.glyt.repo.SupportTicketRepository;
 import tz.co.chambaka.glyt.support.ServiceTestData;
+import tz.co.chambaka.glyt.support.TestFixtures;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerBookingRequest;
@@ -55,8 +52,7 @@ import static org.mockito.Mockito.when;
 class CustomerPortalServiceTest {
 
     @Mock CustomerAuthService auth;
-    @Mock ServiceCatalogRepository services;
-    @Mock ServicePriceRepository prices;
+    @Mock PricingSettingsService pricing;
     @Mock QuotationRepository quotations;
     @Mock BookingRepository bookings;
     @Mock BagRepository bags;
@@ -71,13 +67,12 @@ class CustomerPortalServiceTest {
     private CustomerPortalService service;
     private CustomerAccount account;
     private Customer customer;
-    private ServiceCatalogItem item;
-    private ServicePrice price;
 
     @BeforeEach
     void setUp() {
-        service = new CustomerPortalService(auth, services, prices, quotations, bookings, bags, tickets, devices, codes,
-                notifications, bookingViews, partners, cx, new ObjectMapper());
+        service = new CustomerPortalService(auth, pricing, quotations, bookings, bags, tickets, devices,
+                codes, notifications, bookingViews, partners, cx, new ObjectMapper());
+        when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
         when(partners.resolveReferralCodeIfKnown(any())).thenAnswer(invocation -> invocation.getArgument(0));
         customer = ServiceTestData.customer(1L);
         account = new CustomerAccount();
@@ -85,18 +80,6 @@ class CustomerPortalServiceTest {
         account.setCustomer(customer);
         account.setEmail("jane@example.com");
         when(auth.requireAccount()).thenReturn(account);
-
-        item = new ServiceCatalogItem();
-        item.setId(2L);
-        item.setCode("STD");
-        item.setName("Standard");
-        price = new ServicePrice();
-        price.setId(3L);
-        price.setAmountMinor(10_000);
-        price.setCurrency("TZS");
-        price.setUnit("PER_BAG");
-        when(services.findById(2L)).thenReturn(Optional.of(item));
-        when(prices.findFirstByServiceIdAndActiveTrueOrderByIdAsc(2L)).thenReturn(Optional.of(price));
 
         when(quotations.save(any(Quotation.class))).thenAnswer(ServiceTestData.assignId(4L));
         when(bookings.save(any(Booking.class))).thenAnswer(ServiceTestData.assignId(5L));
@@ -114,10 +97,10 @@ class CustomerPortalServiceTest {
     private Quotation quotation(CustomerAccount owner, Instant expires) {
         Quotation quotation = new Quotation();
         quotation.setId(4L);
-        quotation.setService(item);
         quotation.setCustomerAccount(owner);
         quotation.setExpiresAt(expires);
-        quotation.setAmountMinor(20_000);
+        quotation.setCurrency("USD");
+        quotation.setAmountMinor(17_800);
         quotation.setBagCount(2);
         return quotation;
     }
@@ -126,22 +109,23 @@ class CustomerPortalServiceTest {
 
     @Test
     void createQuoteForAuthenticatedCustomer() {
-        QuotationView view = service.createQuote(new QuoteRequest(2L, 3), true);
+        QuotationView view = service.createQuote(new QuoteRequest(3), true);
 
         ArgumentCaptor<Quotation> saved = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(saved.capture());
         assertThat(saved.getValue().getCustomerAccount()).isSameAs(account);
-        assertThat(saved.getValue().getAmountMinor()).isEqualTo(30_000);
-        assertThat(saved.getValue().getPayloadJson()).contains("\"serviceCode\":\"STD\"");
-        assertThat(view.totalAmountMinor()).isEqualTo(30_000);
+        assertThat(saved.getValue().getAmountMinor()).isEqualTo(26_700);
+        assertThat(saved.getValue().getPayloadJson()).contains("\"productCode\":\"KIA_ZNZ_HOTEL\"");
+        assertThat(view.totalAmountMinor()).isEqualTo(26_700);
         assertThat(view.bagCount()).isEqualTo(3);
-        assertThat(view.serviceCode()).isEqualTo("STD");
+        assertThat(view.productCode()).isEqualTo("KIA_ZNZ_HOTEL");
+        assertThat(view.productName()).isEqualTo("KIA–Zanzibar hotel transfer");
         assertThat(view.expiresAt()).isNotNull();
     }
 
     @Test
     void createQuoteAnonymousDoesNotLookUpAccount() {
-        service.createQuote(new QuoteRequest(2L, 1), false);
+        service.createQuote(new QuoteRequest(1), false);
         verify(auth, never()).requireAccount();
         ArgumentCaptor<Quotation> saved = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(saved.capture());
@@ -152,9 +136,9 @@ class CustomerPortalServiceTest {
     void createQuoteToleratesPayloadSerialisationFailure() throws Exception {
         ObjectMapper broken = org.mockito.Mockito.mock(ObjectMapper.class);
         when(broken.writeValueAsString(any())).thenThrow(new IllegalStateException("boom"));
-        CustomerPortalService brokenService = new CustomerPortalService(auth, services, prices, quotations, bookings, bags,
-                tickets, devices, codes, notifications, bookingViews, partners, cx, broken);
-        brokenService.createQuote(new QuoteRequest(2L, 1), false);
+        CustomerPortalService brokenService = new CustomerPortalService(auth, pricing, quotations, bookings,
+                bags, tickets, devices, codes, notifications, bookingViews, partners, cx, broken);
+        brokenService.createQuote(new QuoteRequest(1), false);
         ArgumentCaptor<Quotation> saved = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(saved.capture());
         assertThat(saved.getValue().getPayloadJson()).isNull();
@@ -162,13 +146,8 @@ class CustomerPortalServiceTest {
 
     @Test
     void createQuoteValidatesInput() {
-        api(() -> service.createQuote(new QuoteRequest(null, 1), false), HttpStatus.BAD_REQUEST, "serviceId and bagCount");
-        api(() -> service.createQuote(new QuoteRequest(2L, null), false), HttpStatus.BAD_REQUEST, "serviceId and bagCount");
-        api(() -> service.createQuote(new QuoteRequest(2L, 0), false), HttpStatus.BAD_REQUEST, "serviceId and bagCount");
-        when(services.findById(99L)).thenReturn(Optional.empty());
-        api(() -> service.createQuote(new QuoteRequest(99L, 1), false), HttpStatus.NOT_FOUND, "Service was not found");
-        when(prices.findFirstByServiceIdAndActiveTrueOrderByIdAsc(2L)).thenReturn(Optional.empty());
-        api(() -> service.createQuote(new QuoteRequest(2L, 1), false), HttpStatus.BAD_REQUEST, "No active price");
+        api(() -> service.createQuote(new QuoteRequest(null), false), HttpStatus.BAD_REQUEST, "bagCount is required");
+        api(() -> service.createQuote(new QuoteRequest(0), false), HttpStatus.BAD_REQUEST, "bagCount is required");
     }
 
     // ---- getQuote ----

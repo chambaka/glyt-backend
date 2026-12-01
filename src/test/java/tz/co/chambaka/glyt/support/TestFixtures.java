@@ -3,11 +3,13 @@ package tz.co.chambaka.glyt.support;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.config.NotificationServiceProperties;
 import tz.co.chambaka.glyt.domain.Location;
+import tz.co.chambaka.glyt.domain.PricingSettings;
 import tz.co.chambaka.glyt.domain.UserAccount;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.security.AuthUser;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 public final class TestFixtures {
@@ -47,6 +49,20 @@ public final class TestFixtures {
                         "https://secureacceptance.cybersource.com/pay"
                 )
         );
+    }
+
+    public static PricingSettings pricingSettings() {
+        PricingSettings row = new PricingSettings();
+        row.setId(1L);
+        row.setRetailAmountMinor(8900L);
+        row.setWholesaleAmountMinor(7000L);
+        row.setCurrency("USD");
+        row.setUnit("PER_BAG");
+        row.setProductCode("KIA_ZNZ_HOTEL");
+        row.setProductName("KIA–Zanzibar hotel transfer");
+        row.setProductDescription("Test retail corridor transfer.");
+        row.setUpdatedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        return row;
     }
 
     public static NotificationServiceProperties notificationDisabled() {

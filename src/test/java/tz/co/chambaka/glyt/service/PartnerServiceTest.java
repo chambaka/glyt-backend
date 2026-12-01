@@ -16,14 +16,12 @@ import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.Quotation;
-import tz.co.chambaka.glyt.domain.ServiceCatalogItem;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
-import tz.co.chambaka.glyt.repo.ServiceCatalogRepository;
 import tz.co.chambaka.glyt.security.AuthUser;
 import tz.co.chambaka.glyt.security.JwtService;
 import tz.co.chambaka.glyt.support.ServiceTestData;
@@ -61,7 +59,7 @@ class PartnerServiceTest {
     @Mock BookingRepository bookings;
     @Mock CustomerRepository customers;
     @Mock QuotationRepository quotations;
-    @Mock ServiceCatalogRepository services;
+    @Mock PricingSettingsService pricing;
     @Mock CustomerBookingService bookingViews;
     @Mock CodeGenerator codes;
     @Mock PasswordEncoder passwords;
@@ -70,15 +68,15 @@ class PartnerServiceTest {
     private PartnerAuthService auth;
     private PartnerService service;
     private Partner partner;
-    private ServiceCatalogItem catalogItem;
 
     @BeforeEach
     void setUp() {
         JwtService jwt = new JwtService(TestFixtures.appProperties());
         auth = new PartnerAuthService(partners, passwords, jwt);
         service = new PartnerService(
-                partners, bookings, customers, quotations, services, auth, bookingViews, codes, passwords, staff, new ObjectMapper()
+                partners, bookings, customers, quotations, pricing, auth, bookingViews, codes, passwords, staff, new ObjectMapper()
         );
+        when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
         when(passwords.encode(anyString())).thenReturn("ENCODED");
         when(passwords.matches(GOOD_PASSWORD, "ENCODED")).thenReturn(true);
         when(partners.save(any(Partner.class))).thenAnswer(invocation -> {
@@ -91,13 +89,6 @@ class PartnerServiceTest {
         when(codes.next("booking", "BK-", 6)).thenReturn("BK-000100");
         when(codes.next("customer", "CU-", 6)).thenReturn("CU-000100");
 
-        catalogItem = new ServiceCatalogItem();
-        catalogItem.setId(2L);
-        catalogItem.setCode("RETAIL");
-        catalogItem.setName("Retail");
-        catalogItem.setActive(true);
-        when(services.findById(2L)).thenReturn(Optional.of(catalogItem));
-        when(services.findAll()).thenReturn(List.of(catalogItem));
         when(quotations.save(any(Quotation.class))).thenAnswer(ServiceTestData.assignId(40L));
         when(bookings.save(any(Booking.class))).thenAnswer(ServiceTestData.assignId(50L));
         when(customers.save(any(Customer.class))).thenAnswer(ServiceTestData.assignId(60L));
@@ -144,7 +135,6 @@ class PartnerServiceTest {
                 "traveller@example.com",
                 "TZ",
                 "P1234567",
-                2L,
                 2,
                 null,
                 "KQ 100",
@@ -237,15 +227,12 @@ class PartnerServiceTest {
     }
 
     @Test
-    void approveRequiresWholesaleRateThenMarksApproved() {
+    void approveMarksApprovedWithoutPartnerWholesaleRate() {
         Partner pending = approvedPartner(9L);
         pending.setStatus(PartnerStatus.PENDING);
         pending.setWholesaleRateMinor(null);
         when(partners.findById(9L)).thenReturn(Optional.of(pending));
 
-        api(() -> service.approve(9L), HttpStatus.BAD_REQUEST, "Assign a wholesale rate");
-
-        pending.setWholesaleRateMinor(7000L);
         PartnerView view = service.approve(9L);
         assertThat(view.status()).isEqualTo("APPROVED");
         assertThat(pending.isActive()).isTrue();
@@ -333,19 +320,14 @@ class PartnerServiceTest {
     }
 
     @Test
-    void createBookingValidatesTermsRateAndQuotation() {
+    void createBookingValidatesTermsAndQuotation() {
         ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
-
-        partner.setWholesaleRateMinor(null);
-        api(() -> service.createBooking(bookingRequest(true, true)), HttpStatus.BAD_REQUEST, "Wholesale rate is not assigned");
-        partner.setWholesaleRateMinor(7000L);
 
         api(() -> service.createBooking(bookingRequest(false, true)), HttpStatus.BAD_REQUEST, "accept the terms");
         api(() -> service.createBooking(bookingRequest(true, false)), HttpStatus.BAD_REQUEST, "personal effects");
 
         Quotation expired = new Quotation();
         expired.setId(40L);
-        expired.setService(catalogItem);
         expired.setCurrency("USD");
         expired.setAmountMinor(7000L);
         expired.setBagCount(1);
@@ -353,14 +335,14 @@ class PartnerServiceTest {
         when(quotations.findById(40L)).thenReturn(Optional.of(expired));
         PartnerBookingRequestAdapter withQuote = new PartnerBookingRequestAdapter(
                 "Traveller One", "+255711000111", "traveller@example.com", "TZ", "P1234567",
-                2L, 1, 40L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
+                1, 40L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
                 "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true);
         api(() -> service.createBooking(withQuote), HttpStatus.BAD_REQUEST, "Quotation has expired");
 
         when(quotations.findById(41L)).thenReturn(Optional.empty());
         PartnerBookingRequestAdapter missingQuote = new PartnerBookingRequestAdapter(
                 "Traveller One", "+255711000111", "traveller@example.com", "TZ", "P1234567",
-                2L, 1, 41L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
+                1, 41L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
                 "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true);
         api(() -> service.createBooking(missingQuote), HttpStatus.NOT_FOUND, "Quotation was not found");
     }
@@ -377,7 +359,7 @@ class PartnerServiceTest {
 
         PartnerBookingRequestAdapter request = new PartnerBookingRequestAdapter(
                 "Traveller One", "+255711000111", "traveller@example.com", "tz", "p1234567",
-                null, null, null, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
+                null, null, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
                 null, "Tour Co", "REF-1", "Hotel Z", "note", null, null, "KE", true, true);
 
         assertThat(service.createBooking(request)).isSameAs(expected);
@@ -390,21 +372,17 @@ class PartnerServiceTest {
     @Test
     void createWholesaleQuoteValidatesAndMapsView() {
         ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
-        QuotationView view = service.createWholesaleQuote(partner, 2L, 3);
+        QuotationView view = service.createWholesaleQuote(partner, 3);
         assertThat(view.totalAmountMinor()).isEqualTo(21_000L);
-        assertThat(view.serviceCode()).isEqualTo("RETAIL");
+        assertThat(view.productCode()).isEqualTo("WHOLESALE");
+        assertThat(view.productName()).isEqualTo("Partner wholesale transfer");
 
-        partner.setWholesaleRateMinor(0L);
-        api(() -> service.createWholesaleQuote(partner, 2L, 1), HttpStatus.BAD_REQUEST, "Wholesale rate is not assigned");
-        partner.setWholesaleRateMinor(7000L);
-        api(() -> service.createWholesaleQuote(partner, 2L, 0), HttpStatus.BAD_REQUEST, "bagCount must be at least 1");
-
-        when(services.findById(99L)).thenReturn(Optional.empty());
-        api(() -> service.createWholesaleQuote(partner, 99L, 1), HttpStatus.NOT_FOUND, "Service was not found");
-
-        when(services.findAll()).thenReturn(List.of());
-        api(() -> service.createWholesaleQuote(partner, null, 1),
-                HttpStatus.BAD_REQUEST, "No active service catalog item");
+        var unconfigured = TestFixtures.pricingSettings();
+        unconfigured.setWholesaleAmountMinor(0L);
+        when(pricing.require()).thenReturn(unconfigured);
+        api(() -> service.createWholesaleQuote(partner, 1), HttpStatus.BAD_REQUEST, "Wholesale pricing is not configured");
+        when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
+        api(() -> service.createWholesaleQuote(partner, 0), HttpStatus.BAD_REQUEST, "bagCount must be at least 1");
     }
 
     @Test
@@ -438,12 +416,12 @@ class PartnerServiceTest {
     @Test
     void partnerBookingRequestAdapterFromMapsAllFields() {
         PartnerBookingRequest dto = new PartnerBookingRequest(
-                "Name", "+2557", "a@b.c", "TZ", "P1", 2L, 3, 40L,
+                "Name", "+2557", "a@b.c", "TZ", "P1", 3, 40L,
                 "KQ 1", "2026-01-01", "2026-01-02", "2026-01-10", "PW 1",
                 "Tour", "REF", "Hotel", "notes", 4, 12.5, "KE", true, false);
         PartnerBookingRequestAdapter adapter = PartnerBookingRequestAdapter.from(dto);
         assertThat(adapter.travellerFullName()).isEqualTo("Name");
-        assertThat(adapter.serviceId()).isEqualTo(2L);
+        assertThat(adapter.bagCount()).isEqualTo(3);
         assertThat(adapter.quotationId()).isEqualTo(40L);
         assertThat(adapter.estimatedBagCount()).isEqualTo(4);
         assertThat(adapter.estimatedWeightKgPerBag()).isEqualTo(12.5);
@@ -454,9 +432,12 @@ class PartnerServiceTest {
     }
 
     @Test
-    void wholesaleQuoteDefaultsCurrencyWhenBlank() {
-        partner.setCurrency("  ");
-        QuotationView view = service.createWholesaleQuote(partner, 2L, 1);
+    void wholesaleQuoteUsesPlatformPricingCurrency() {
+        var settings = TestFixtures.pricingSettings();
+        settings.setCurrency("USD");
+        when(pricing.require()).thenReturn(settings);
+        QuotationView view = service.createWholesaleQuote(partner, 1);
         assertThat(view.currency()).isEqualTo("USD");
+        assertThat(view.totalAmountMinor()).isEqualTo(7000L);
     }
 }

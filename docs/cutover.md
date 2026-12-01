@@ -20,7 +20,7 @@ Use with `docs/production.md`. Sign each block. Do not skip backups.
 - [ ] CRDB Lipa Hapa merchant credentials live (`CRDB_MERCHANT_ID` / `CRDB_ACCESS_KEY` / `CRDB_PROFILE_ID` / optional `CRDB_CHECKOUT_URL`); set `APP_PAYMENTS_SANDBOX=false` (or confirm sandbox stay for soft launch)
 - [ ] Partner wholesale rates approved; demo partner password changed
 - [ ] CX officer account active (`cx@golyt.co.tz` or production equivalent)
-- [ ] Retail catalog shows USD $89 (or approved rate) active
+- [ ] Configuration → Pricing shows USD $89 retail / USD $70 wholesale (or Admin-approved amounts)
 - [ ] Website build pointed at production API base URL (channel selector + partner portal)
 - [ ] Admin UI production build deployed behind HTTPS (Partners, CX desk, revenue queue)
 - [ ] Freeze non-essential schema changes

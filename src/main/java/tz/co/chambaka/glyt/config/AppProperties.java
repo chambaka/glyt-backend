@@ -7,7 +7,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(Jwt jwt, Cors cors, Storage storage, Ops ops, Seed seed, Mail mail, Payments payments) {
+public record AppProperties(
+        Jwt jwt,
+        Cors cors,
+        Storage storage,
+        Ops ops,
+        Seed seed,
+        Mail mail,
+        Payments payments
+) {
 
     public record Jwt(String secret, Duration accessTokenTtl, Duration refreshTokenTtl) {}
 

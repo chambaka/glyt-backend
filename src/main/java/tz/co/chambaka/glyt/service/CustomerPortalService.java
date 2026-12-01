@@ -10,16 +10,12 @@ import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
 import tz.co.chambaka.glyt.domain.CustomerDeviceToken;
 import tz.co.chambaka.glyt.domain.Quotation;
-import tz.co.chambaka.glyt.domain.ServiceCatalogItem;
-import tz.co.chambaka.glyt.domain.ServicePrice;
 import tz.co.chambaka.glyt.domain.SupportTicket;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerDeviceTokenRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
-import tz.co.chambaka.glyt.repo.ServiceCatalogRepository;
-import tz.co.chambaka.glyt.repo.ServicePriceRepository;
 import tz.co.chambaka.glyt.repo.SupportTicketRepository;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
@@ -35,14 +31,14 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class CustomerPortalService {
 
     private final CustomerAuthService auth;
-    private final ServiceCatalogRepository services;
-    private final ServicePriceRepository prices;
+    private final PricingSettingsService pricing;
     private final QuotationRepository quotations;
     private final BookingRepository bookings;
     private final BagRepository bags;
@@ -57,8 +53,7 @@ public class CustomerPortalService {
 
     public CustomerPortalService(
             CustomerAuthService auth,
-            ServiceCatalogRepository services,
-            ServicePriceRepository prices,
+            PricingSettingsService pricing,
             QuotationRepository quotations,
             BookingRepository bookings,
             BagRepository bags,
@@ -72,8 +67,7 @@ public class CustomerPortalService {
             ObjectMapper json
     ) {
         this.auth = auth;
-        this.services = services;
-        this.prices = prices;
+        this.pricing = pricing;
         this.quotations = quotations;
         this.bookings = bookings;
         this.bags = bags;
@@ -87,22 +81,23 @@ public class CustomerPortalService {
         this.json = json;
     }
 
+
     @Transactional
     public QuotationView createQuote(QuoteRequest request, boolean attachCustomer) {
-        if (request.serviceId() == null || request.bagCount() == null || request.bagCount() < 1) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "serviceId and bagCount are required.");
+        if (request.bagCount() == null || request.bagCount() < 1) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "bagCount is required.");
         }
-        ServiceCatalogItem item = services.findById(request.serviceId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Service was not found."));
-        ServicePrice price = prices.findFirstByServiceIdAndActiveTrueOrderByIdAsc(item.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "No active price for that service."));
-        long total = price.getAmountMinor() * request.bagCount();
+        var settings = pricing.require();
+        if (settings.getRetailAmountMinor() <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Retail pricing is not configured.");
+        }
+        long unit = settings.getRetailAmountMinor();
+        long total = unit * request.bagCount();
         Quotation quotation = new Quotation();
-        quotation.setService(item);
         if (attachCustomer) {
             quotation.setCustomerAccount(auth.requireAccount());
         }
-        quotation.setCurrency(price.getCurrency());
+        quotation.setCurrency(settings.getCurrency());
         quotation.setAmountMinor(total);
         quotation.setBagCount(request.bagCount());
         quotation.setExpiresAt(Instant.now().plus(48, ChronoUnit.HOURS));
@@ -110,15 +105,16 @@ public class CustomerPortalService {
         quotation.setCreatedAt(createdAt);
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("unitRateMinor", price.getAmountMinor());
-            payload.put("unitAmountMinor", price.getAmountMinor());
+            payload.put("unitRateMinor", unit);
+            payload.put("unitAmountMinor", unit);
             payload.put("bagCount", request.bagCount());
-            payload.put("currency", price.getCurrency());
+            payload.put("currency", settings.getCurrency());
             payload.put("totalAmountMinor", total);
-            payload.put("rateLabel", rateLabel(item));
+            payload.put("rateLabel", "RETAIL");
             payload.put("createdAt", createdAt.toString());
-            payload.put("unit", price.getUnit());
-            payload.put("serviceCode", item.getCode());
+            payload.put("unit", settings.getUnit());
+            payload.put("productCode", settings.getProductCode());
+            payload.put("productName", settings.getProductName());
             quotation.setPayloadJson(json.writeValueAsString(payload));
         } catch (Exception ex) {
             quotation.setPayloadJson(null);
@@ -269,7 +265,7 @@ public class CustomerPortalService {
     public DeviceRegisterResponse registerDevice(DeviceRegisterRequest request) {
         CustomerAccount account = auth.requireAccount();
         String token = Texts.required(request.deviceToken(), "Device token");
-        String platform = Texts.required(request.platform(), "Platform").toUpperCase();
+        String platform = Texts.required(request.platform(), "Platform").toUpperCase(Locale.ROOT);
         if (!platform.equals("ANDROID") && !platform.equals("IOS") && !platform.equals("WEB") && !platform.equals("LOCAL")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Platform must be ANDROID, IOS, WEB, or LOCAL.");
         }
@@ -298,6 +294,7 @@ public class CustomerPortalService {
         });
     }
 
+
     private CustomerAccount maybeAccount() {
         try {
             return auth.requireAccount();
@@ -306,20 +303,31 @@ public class CustomerPortalService {
         }
     }
 
-    private static String rateLabel(ServiceCatalogItem item) {
-        String code = item.getCode() == null ? "" : item.getCode().trim().toUpperCase();
-        if (!code.isEmpty()) {
-            return code;
-        }
-        return "RETAIL";
-    }
-
     private QuotationView toQuote(Quotation quotation) {
+        var settings = pricing.require();
+        String productCode = settings.getProductCode();
+        String productName = settings.getProductName();
+        try {
+            if (quotation.getPayloadJson() != null && !quotation.getPayloadJson().isBlank()) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> payload = json.readValue(quotation.getPayloadJson(), Map.class);
+                if (payload.get("productCode") instanceof String code && !code.isBlank()) {
+                    productCode = code;
+                }
+                if (payload.get("productName") instanceof String name && !name.isBlank()) {
+                    productName = name;
+                } else if (payload.get("rateLabel") instanceof String label && "WHOLESALE".equalsIgnoreCase(label)) {
+                    productName = "Partner wholesale transfer";
+                    productCode = "WHOLESALE";
+                }
+            }
+        } catch (Exception ignored) {
+            // fall back to configured retail labels
+        }
         return new QuotationView(
                 quotation.getId(),
-                quotation.getService().getId(),
-                quotation.getService().getCode(),
-                quotation.getService().getName(),
+                productCode,
+                productName,
                 quotation.getBagCount(),
                 quotation.getCurrency(),
                 quotation.getAmountMinor(),
