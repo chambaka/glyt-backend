@@ -21,8 +21,10 @@ import tz.co.chambaka.glyt.domain.enums.OpsEnums.Priority;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BaggageExceptionRepository;
+import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.ManifestBagRepository;
 import tz.co.chambaka.glyt.repo.ManifestRepository;
+import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.StorageLocationRepository;
 import tz.co.chambaka.glyt.support.ServiceTestData;
 import tz.co.chambaka.glyt.support.TestFixtures;
@@ -46,13 +48,15 @@ class ReportServiceTest {
     @Mock BaggageExceptionRepository exceptions;
     @Mock StorageLocationRepository storage;
     @Mock ManifestBagRepository links;
+    @Mock BookingRepository bookings;
+    @Mock PaymentTransactionRepository payments;
     @Mock PortalDepthService portal;
 
     private ReportService service;
 
     @BeforeEach
     void setUp() {
-        service = new ReportService(bags, manifests, exceptions, storage, links, portal);
+        service = new ReportService(bags, manifests, exceptions, storage, links, bookings, payments, portal);
     }
 
     private Bag bag(long id, BagStatus status, String updated) {

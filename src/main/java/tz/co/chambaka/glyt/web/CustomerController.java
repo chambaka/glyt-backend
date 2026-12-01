@@ -87,6 +87,11 @@ public class CustomerController {
         return service.getBooking(id);
     }
 
+    @PostMapping("/bookings/{id}/approve-amendment")
+    public BookingView approveAmendment(@PathVariable Long id) {
+        return service.approveAmendment(id);
+    }
+
     @DeleteMapping("/bookings/{id}")
     public ResponseEntity<Void> deleteBooking(@PathVariable Long id) {
         service.deleteBooking(id);

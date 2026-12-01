@@ -126,4 +126,10 @@ class CustomerControllerTest {
         assertThat(controller.deleteBooking(7L).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         verify(service).deleteBooking(7L);
     }
+
+    @Test
+    void approveAmendmentDelegates() {
+        when(service.approveAmendment(7L)).thenReturn(booking);
+        assertThat(controller.approveAmendment(7L)).isSameAs(booking);
+    }
 }

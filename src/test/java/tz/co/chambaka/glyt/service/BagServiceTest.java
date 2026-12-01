@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import tz.co.chambaka.glyt.domain.Bag;
 import tz.co.chambaka.glyt.domain.BagSeal;
 import tz.co.chambaka.glyt.domain.Booking;
+import tz.co.chambaka.glyt.domain.Quotation;
 import tz.co.chambaka.glyt.domain.StorageLocation;
 import tz.co.chambaka.glyt.domain.TrackingToken;
 import tz.co.chambaka.glyt.domain.UserAccount;
@@ -41,6 +42,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.BagDetail;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BagInput;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CorrectRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateBagRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.DeliverHotelRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ReceiveRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ReleaseRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.SealRequest;
@@ -96,6 +98,7 @@ class BagServiceTest {
         when(queries.toDetail(any())).thenReturn(detail);
         when(queries.trackingUrl(any())).thenReturn("http://t/url");
         when(codes.next("bag", "BG-", 6)).thenReturn("BG-000001");
+        when(bags.findByBookingId(any())).thenReturn(List.of());
     }
 
     private static void api(Runnable action, HttpStatus status, String message) {
@@ -210,6 +213,35 @@ class BagServiceTest {
     }
 
     @Test
+    void createRejectsExtraBagWithoutAmendmentApproval() {
+        Booking booking = openBooking();
+        Quotation quotation = new Quotation();
+        quotation.setBagCount(1);
+        booking.setQuotation(quotation);
+        booking.setAmendmentApproved(false);
+        when(bags.findByBookingId(1L)).thenReturn(List.of(ServiceTestData.bag(9L, BagStatus.BOOKED)));
+
+        api(() -> service.create(new CreateBagRequest(1L, input())),
+                HttpStatus.BAD_REQUEST, "Admin amendment approval");
+        assertThat(booking.getIntakeHoldReason()).contains("Extra bag");
+        verify(bags, never()).save(any());
+    }
+
+    @Test
+    void createAllowsExtraBagWhenAmendmentApproved() {
+        Booking booking = openBooking();
+        Quotation quotation = new Quotation();
+        quotation.setBagCount(1);
+        booking.setQuotation(quotation);
+        booking.setAmendmentApproved(true);
+        when(bags.findByBookingId(1L)).thenReturn(List.of(ServiceTestData.bag(9L, BagStatus.BOOKED)));
+        when(bags.save(any(Bag.class))).thenAnswer(ServiceTestData.assignId(7L));
+
+        assertThat(service.create(new CreateBagRequest(1L, input()))).isSameAs(detail);
+        verify(bags).save(any(Bag.class));
+    }
+
+    @Test
     void createRequiresKiaOrAdminRole() {
         doThrow(new ApiException(HttpStatus.FORBIDDEN, "no")).when(staff).require(Role.ADMIN, Role.KIA_OFFICER);
         api(() -> service.create(new CreateBagRequest(1L, input())), HttpStatus.FORBIDDEN, "no");
@@ -227,7 +259,8 @@ class BagServiceTest {
         api(() -> service.ready(1L), HttpStatus.FORBIDDEN, "no");
         api(() -> service.release(1L, new ReleaseRequest("x", true, null, true)), HttpStatus.FORBIDDEN, "no");
         api(() -> service.transitHotel(1L), HttpStatus.FORBIDDEN, "no");
-        api(() -> service.deliverHotel(1L), HttpStatus.FORBIDDEN, "no");
+        api(() -> service.deliverHotel(1L, new DeliverHotelRequest("Hotel Staff", "2026-01-10", true, null)),
+                HttpStatus.FORBIDDEN, "no");
         verify(bags, never()).findById(any());
     }
 
@@ -254,9 +287,12 @@ class BagServiceTest {
                 contains("Hotel Z"), any(), eq(BagStatus.RECEIVED_ZNZ), eq(BagStatus.IN_TRANSIT_HOTEL));
 
         photos(PhotoStage.HOTEL_DELIVERY);
-        assertThat(service.deliverHotel(1L)).isSameAs(detail);
+        assertThat(service.deliverHotel(1L, new DeliverHotelRequest("Amina Hotel Desk", "2026-01-10", true, null)))
+                .isSameAs(detail);
         assertThat(bag.getStatus()).isEqualTo(BagStatus.DELIVERED_HOTEL);
         assertThat(bag.getCurrentLocation()).isEqualTo("HOTEL");
+        verify(journal).custody(eq(bag), eq(actor), eq(CustodyEventType.HOTEL_DELIVERY), eq("HOTEL"),
+                contains("Amina Hotel Desk"), any(), eq(BagStatus.IN_TRANSIT_HOTEL), eq(BagStatus.DELIVERED_HOTEL));
         verify(notifications).enqueue(eq("EMAIL"), eq("jane@example.com"), eq("BAG_DELIVERED_HOTEL"), contains("GL-1"));
     }
 
@@ -295,6 +331,29 @@ class BagServiceTest {
 
         assertThat(bag.getCondition()).isEqualTo(BagCondition.DAMAGED);
         verify(exceptions).open(bag, ExceptionType.DAMAGED, Priority.HIGH, "Cracked handle", actor);
+    }
+
+    @Test
+    void receiveHoldsOverweightWithoutAmendmentApproval() {
+        Bag bag = bag(BagStatus.BOOKED);
+        bag.getBooking().setAmendmentApproved(false);
+        photos(PhotoStage.KIA_FULL, PhotoStage.KIA_TAG);
+
+        api(() -> service.receive(1L, new ReceiveRequest(21.0, "good", true, null)),
+                HttpStatus.BAD_REQUEST, "pending Admin amendment");
+        assertThat(bag.getBooking().getIntakeHoldReason()).contains("Overweight");
+        assertThat(bag.getStatus()).isEqualTo(BagStatus.BOOKED);
+    }
+
+    @Test
+    void receiveAllowsOverweightWhenAmendmentApproved() {
+        Bag bag = bag(BagStatus.BOOKED);
+        bag.getBooking().setAmendmentApproved(true);
+        photos(PhotoStage.KIA_FULL, PhotoStage.KIA_TAG);
+
+        service.receive(1L, new ReceiveRequest(21.0, "good", true, null));
+        assertThat(bag.getStatus()).isEqualTo(BagStatus.RECEIVED_KIA);
+        assertThat(bag.getWeightKg()).isEqualTo(21.0);
     }
 
     @Test

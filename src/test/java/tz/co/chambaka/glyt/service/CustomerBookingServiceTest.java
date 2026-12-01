@@ -77,7 +77,14 @@ class CustomerBookingServiceTest {
     }
 
     private static BookingInput bookingInput(Long customerId) {
-        return new BookingInput(customerId, 11L, " KQ 1 ", "2026-03-01", "2026-03-02", "2026-03-04", " PW 1 ", "  ", null, " Hotel ", " n ");
+        return new BookingInput(customerId, 11L, " KQ 1 ", "2026-03-01", "2026-03-02", "2026-03-04", " PW 1 ", "  ", null, " Hotel ", " n ",
+                null, null, null, null, null, null, null, null);
+    }
+
+    private static BookingInput bookingInput(Long customerId, Long quotationId, String flight, String kia, String znz, String dep,
+                                             String znzFlight, String operator, String ref, String hotel, String notes) {
+        return new BookingInput(customerId, quotationId, flight, kia, znz, dep, znzFlight, operator, ref, hotel, notes,
+                null, null, null, null, null, null, null, null);
     }
 
     private static void api(Runnable action, HttpStatus status, String message) {
@@ -209,10 +216,28 @@ class CustomerBookingServiceTest {
         assertThat(booking.getTourOperator()).isNull();
         assertThat(booking.getBookingReference()).isNull();
         assertThat(booking.getZanzibarFlight()).isEqualTo("PW 1");
+        assertThat(booking.getChannel()).isEqualTo("WALK_IN");
         assertThat(view.customerId()).isEqualTo(4L);
         assertThat(view.quotationId()).isEqualTo(11L);
         assertThat(view.internationalArrivalFlight()).isEqualTo("KQ 1");
         assertThat(view.zanzibarHotel()).isEqualTo("Hotel");
+        assertThat(view.channel()).isEqualTo("WALK_IN");
+        assertThat(view.amendmentApproved()).isFalse();
+    }
+
+    @Test
+    void approveAmendmentRequiresAdminAndClearsHold() {
+        Booking booking = ServiceTestData.booking(3L, ServiceTestData.customer(4L));
+        booking.setAmendmentApproved(false);
+        booking.setIntakeHoldReason("held");
+        when(bookings.findById(3L)).thenReturn(Optional.of(booking));
+
+        BookingView view = service.approveAmendment(3L);
+
+        verify(staff).require(Role.ADMIN);
+        assertThat(booking.isAmendmentApproved()).isTrue();
+        assertThat(booking.getIntakeHoldReason()).isNull();
+        assertThat(view.amendmentApproved()).isTrue();
     }
 
     @Test
@@ -223,9 +248,9 @@ class CustomerBookingServiceTest {
     @Test
     void createBookingRequiresQuotationAndHotel() {
         when(customers.findById(4L)).thenReturn(Optional.of(ServiceTestData.customer(4L)));
-        api(() -> service.createBooking(new BookingInput(4L, null, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
+        api(() -> service.createBooking(bookingInput(4L, null, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
                 HttpStatus.BAD_REQUEST, "quotation is required");
-        api(() -> service.createBooking(new BookingInput(4L, 11L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, null, null)),
+        api(() -> service.createBooking(bookingInput(4L, 11L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, null, null)),
                 HttpStatus.BAD_REQUEST, "Zanzibar hotel");
     }
 
@@ -238,11 +263,11 @@ class CustomerBookingServiceTest {
     @Test
     void createBookingValidatesFlightAndDates() {
         when(customers.findById(4L)).thenReturn(Optional.of(ServiceTestData.customer(4L)));
-        api(() -> service.createBooking(new BookingInput(4L, 11L, null, "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
+        api(() -> service.createBooking(bookingInput(4L, 11L, null, "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
                 HttpStatus.BAD_REQUEST, "International arrival flight");
-        api(() -> service.createBooking(new BookingInput(4L, 11L, "KQ", "bad", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
+        api(() -> service.createBooking(bookingInput(4L, 11L, "KQ", "bad", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
                 HttpStatus.BAD_REQUEST, "KIA arrival date");
-        api(() -> service.createBooking(new BookingInput(4L, 11L, "KQ", "2026-03-01", "bad", "2026-03-04", null, null, null, "Hotel", null)),
+        api(() -> service.createBooking(bookingInput(4L, 11L, "KQ", "2026-03-01", "bad", "2026-03-04", null, null, null, "Hotel", null)),
                 HttpStatus.BAD_REQUEST, "Zanzibar travel date");
     }
 

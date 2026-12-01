@@ -31,7 +31,8 @@ public class StaffContext {
     }
 
     public void requireStaff() {
-        if (principal().role() == Role.CUSTOMER) {
+        Role role = principal().role();
+        if (role == Role.CUSTOMER || role == Role.PARTNER) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Staff credentials are required for this action.");
         }
     }
@@ -69,6 +70,12 @@ public class StaffContext {
     public void requireCustomer() {
         if (principal().role() != Role.CUSTOMER) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Customer sign-in is required for this action.");
+        }
+    }
+
+    public void requirePartner() {
+        if (principal().role() != Role.PARTNER) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Partner sign-in is required for this action.");
         }
     }
 }

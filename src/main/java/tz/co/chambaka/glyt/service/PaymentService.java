@@ -7,10 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
+import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.PaymentTransaction;
 import tz.co.chambaka.glyt.domain.PaymentWebhookEvent;
 import tz.co.chambaka.glyt.domain.Quotation;
 import tz.co.chambaka.glyt.domain.enums.Role;
+import tz.co.chambaka.glyt.payments.CrdbLipaHapaClient;
 import tz.co.chambaka.glyt.payments.PaymentProvider;
 import tz.co.chambaka.glyt.payments.PaymentProviderRegistry;
 import tz.co.chambaka.glyt.repo.BookingRepository;
@@ -25,6 +27,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentInitiateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentRefundRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentWebhookRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.RevenueQueueRow;
 
 import java.time.Instant;
 import java.util.List;
@@ -40,12 +43,14 @@ public class PaymentService {
     private final QuotationRepository quotations;
     private final CustomerAccountRepository customerAccounts;
     private final CustomerAuthService customerAuth;
+    private final PartnerAuthService partnerAuth;
     private final PaymentProviderRegistry providers;
     private final CodeGenerator codes;
     private final NotificationService notifications;
     private final StaffContext staff;
     private final AppProperties properties;
     private final ObjectMapper json;
+    private final CrdbLipaHapaClient crdb;
 
     public PaymentService(
             PaymentTransactionRepository payments,
@@ -54,12 +59,14 @@ public class PaymentService {
             QuotationRepository quotations,
             CustomerAccountRepository customerAccounts,
             CustomerAuthService customerAuth,
+            PartnerAuthService partnerAuth,
             PaymentProviderRegistry providers,
             CodeGenerator codes,
             NotificationService notifications,
             StaffContext staff,
             AppProperties properties,
-            ObjectMapper json
+            ObjectMapper json,
+            CrdbLipaHapaClient crdb
     ) {
         this.payments = payments;
         this.webhookEvents = webhookEvents;
@@ -67,18 +74,25 @@ public class PaymentService {
         this.quotations = quotations;
         this.customerAccounts = customerAccounts;
         this.customerAuth = customerAuth;
+        this.partnerAuth = partnerAuth;
         this.providers = providers;
         this.codes = codes;
         this.notifications = notifications;
         this.staff = staff;
         this.properties = properties;
         this.json = json;
+        this.crdb = crdb;
     }
 
     @Transactional
     public PaymentView initiate(PaymentInitiateRequest request) {
+        AuthUser principal = CurrentUser.get();
+        if (principal.role() == Role.PARTNER) {
+            Partner partner = partnerAuth.requirePartner();
+            return startPayment(request, null, false, partner);
+        }
         CustomerAccount account = customerAuth.requireAccount();
-        return startPayment(request, account, true);
+        return startPayment(request, account, true, null);
     }
 
     /**
@@ -87,10 +101,15 @@ public class PaymentService {
     @Transactional
     public PaymentView staffInitiate(PaymentInitiateRequest request) {
         staff.require(Role.ADMIN, Role.KIA_OFFICER);
-        return startPayment(request, null, false);
+        return startPayment(request, null, false, null);
     }
 
-    private PaymentView startPayment(PaymentInitiateRequest request, CustomerAccount account, boolean requireCustomerMatch) {
+    private PaymentView startPayment(
+            PaymentInitiateRequest request,
+            CustomerAccount account,
+            boolean requireCustomerMatch,
+            Partner partner
+    ) {
         if (request.quotationId() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "quotationId is required to price the payment.");
         }
@@ -112,6 +131,11 @@ public class PaymentService {
         if (requireCustomerMatch) {
             if (account == null || account.getCustomer() == null
                     || !booking.getCustomer().getId().equals(account.getCustomer().getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "You cannot pay for that booking.");
+            }
+        }
+        if (partner != null) {
+            if (booking.getPartner() == null || !booking.getPartner().getId().equals(partner.getId())) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "You cannot pay for that booking.");
             }
         }
@@ -180,8 +204,20 @@ public class PaymentService {
     }
 
     @Transactional
-    public PaymentView handleWebhook(String providerCode, PaymentWebhookRequest request, String secretHeader) {
-        verifyWebhookSecret(secretHeader);
+    public PaymentView handleWebhook(
+            String providerCode,
+            PaymentWebhookRequest request,
+            String secretHeader,
+            String signatureHeader
+    ) {
+        String payloadJson;
+        try {
+            payloadJson = json.writeValueAsString(request);
+        } catch (Exception ex) {
+            payloadJson = null;
+        }
+        verifyWebhookAuth(providerCode, secretHeader, signatureHeader, payloadJson);
+
         PaymentProvider provider = providers.require(providerCode);
         String eventId = Texts.required(request.eventId(), "eventId");
         var existingEvent = webhookEvents.findByProviderAndEventId(provider.code(), eventId);
@@ -194,11 +230,7 @@ public class PaymentService {
         event.setProvider(provider.code());
         event.setEventId(eventId);
         event.setExternalRef(request.externalRef());
-        try {
-            event.setPayloadJson(json.writeValueAsString(request));
-        } catch (Exception ex) {
-            event.setPayloadJson(null);
-        }
+        event.setPayloadJson(payloadJson);
         webhookEvents.save(event);
 
         PaymentTransaction tx = payments.findByExternalRef(Texts.required(request.externalRef(), "externalRef"))
@@ -207,19 +239,20 @@ public class PaymentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Provider mismatch for payment reference.");
         }
 
-        String status = Texts.required(request.status(), "status").toUpperCase(Locale.ROOT);
-        if ("SUCCEEDED".equals(status) || "SUCCESS".equals(status) || "PAID".equals(status)) {
-            markSucceeded(tx);
-        } else if ("FAILED".equals(status) || "CANCELLED".equals(status)) {
-            if ("PENDING".equals(tx.getStatus())) {
-                tx.setStatus("FAILED");
-                tx.setFailureReason(Texts.optional(request.failureReason()));
-            }
-        } else {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported webhook status.");
-        }
+        applyWebhookStatus(tx, provider.code(), request);
         event.setProcessed(true);
         return toView(tx);
+    }
+
+    /**
+     * Finance light queue: succeeded payments with booking channel / partner for Wave F UI.
+     */
+    @Transactional(readOnly = true)
+    public List<RevenueQueueRow> revenueQueue() {
+        staff.require(Role.ADMIN, Role.FINANCE_OFFICER);
+        return payments.findByStatusOrderByCreatedAtDesc("SUCCEEDED").stream()
+                .map(this::toRevenueRow)
+                .toList();
     }
 
     @Transactional
@@ -239,7 +272,7 @@ public class PaymentService {
                 "SUCCEEDED",
                 null
         );
-        return handleWebhook(tx.getProvider(), fake, properties.payments().webhookSecret());
+        return handleWebhook(tx.getProvider(), fake, properties.payments().webhookSecret(), null);
     }
 
     @Transactional
@@ -331,7 +364,30 @@ public class PaymentService {
         return tx;
     }
 
-    private void verifyWebhookSecret(String secretHeader) {
+    /**
+     * Webhook auth:
+     * <ul>
+     *   <li>Sandbox (or CRDB not live): compare {@code X-GoLyt-Webhook-Secret} to
+     *       {@code app.payments.webhook-secret} (skipped when secret blank).</li>
+     *   <li>Live CARD / CRDB: verify {@code X-GoLyt-Webhook-Signature} as HMAC-SHA256 hex
+     *       of the JSON body using webhook-secret, else crdb-access-key
+     *       (see {@link CrdbLipaHapaClient#verifyWebhookHmac}).</li>
+     * </ul>
+     */
+    private void verifyWebhookAuth(
+            String providerCode,
+            String secretHeader,
+            String signatureHeader,
+            String payloadJson
+    ) {
+        boolean cardChannel = providerCode != null
+                && "CARD".equalsIgnoreCase(providerCode.trim());
+        if (cardChannel && crdb.isLiveConfigured()) {
+            if (payloadJson == null || !crdb.verifyWebhookHmac(payloadJson, signatureHeader)) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid webhook signature.");
+            }
+            return;
+        }
         String expected = properties.payments().webhookSecret();
         if (expected == null || expected.isBlank()) {
             return;
@@ -339,6 +395,43 @@ public class PaymentService {
         if (secretHeader == null || !expected.equals(secretHeader)) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid webhook secret.");
         }
+    }
+
+    private void applyWebhookStatus(PaymentTransaction tx, String providerCode, PaymentWebhookRequest request) {
+        String raw = Texts.required(request.status(), "status").toUpperCase(Locale.ROOT);
+        boolean cardChannel = "CARD".equalsIgnoreCase(providerCode);
+
+        if ("SUCCEEDED".equals(raw) || "SUCCESS".equals(raw) || "PAID".equals(raw)
+                || (cardChannel && ("ACCEPT".equals(raw) || "REVIEW".equals(raw)))) {
+            markSucceeded(tx);
+            return;
+        }
+        if ("FAILED".equals(raw) || "CANCELLED".equals(raw)
+                || (cardChannel && ("DECLINE".equals(raw) || "CANCEL".equals(raw) || "ERROR".equals(raw)))) {
+            if ("PENDING".equals(tx.getStatus())) {
+                tx.setStatus("FAILED");
+                tx.setFailureReason(Texts.optional(request.failureReason()));
+            }
+            return;
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported webhook status.");
+    }
+
+    private RevenueQueueRow toRevenueRow(PaymentTransaction tx) {
+        Booking booking = tx.getBooking();
+        return new RevenueQueueRow(
+                tx.getId(),
+                booking == null ? null : booking.getId(),
+                booking == null ? null : booking.getBookingNumber(),
+                booking == null ? null : booking.getChannel(),
+                booking == null || booking.getPartner() == null ? null : booking.getPartner().getId(),
+                tx.getExternalRef(),
+                tx.getAmountMinor(),
+                tx.getCurrency(),
+                tx.getStatus(),
+                tx.getProvider(),
+                tx.getPaidAt() == null ? null : tx.getPaidAt().toString()
+        );
     }
 
     private PaymentView toView(PaymentTransaction tx) {

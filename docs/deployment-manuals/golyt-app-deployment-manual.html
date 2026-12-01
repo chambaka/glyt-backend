@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Officer App — Deployment Manual</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Repository · glyt-app</div>
+      <h1>Officer app deployment manual</h1>
+      <p class="lede">
+        Flutter ops app for KIA and Zanzibar officers: intake, seals, photos, manifests,
+        confirm departure, Finance handoff, ZNZ storage, hotel POD.
+      </p>
+      <ol class="cover-parts">
+        <li><b>01</b> Devices &amp; roles</li>
+        <li><b>02</b> Build APK / release</li>
+        <li><b>03</b> Server URL &amp; install</li>
+        <li><b>04</b> Field smoke &amp; updates</li>
+      </ol>
+    </div>
+    <div class="cover-meta">
+      <div>Audience<br /><strong>Tech + station leads</strong></div>
+      <div>Platform<br /><strong>Android (primary)</strong></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Contents</div>
+    <h2>Role</h2>
+    <p>
+      Not for travellers. ADMIN/FINANCE/CX/READONLY must use <code>glyt-admin-ui</code>.
+      App stores the API base URL locally; tokens refresh; idle timeout applies.
+    </p>
+    <div class="pill-row">
+      <span class="pill">Flutter</span>
+      <span class="pill">KIA_OFFICER</span>
+      <span class="pill">ZNZ_OFFICER</span>
+      <span class="pill">Camera / QR</span>
+    </div>
+    <div class="callout">
+      Hardware per station: smartphone/tablet with camera, optional label printer, digital scale (manual kg entry),
+      independent CCTV (outside this app).
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 01–02</div>
+    <h2>Build</h2>
+    <ul>
+      <li>Flutter SDK matching <code>pubspec.yaml</code> constraints</li>
+      <li>Android SDK for release APK / AAB</li>
+      <li>Backend HTTPS reachable from station networks</li>
+    </ul>
+    <h3>Debug</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;">cd glyt-app
+flutter pub get
+flutter run --dart-define=BACKEND_URL=https://golyt.example.com
+# Default without define: http://localhost:8080</pre>
+    <h3>Release APK</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;">cd glyt-app
+flutter build apk --release \
+  --dart-define=BACKEND_URL=https://golyt.example.com
+# Output: build/app/outputs/flutter-apk/app-release.apk</pre>
+    <p>
+      Baking <code>BACKEND_URL</code> is recommended for field devices. Officers can still change
+      <strong>Server</strong> on the login screen; the value is remembered in preferences.
+    </p>
+    <div class="callout warn">
+      Sign the release with your organization keystore before store or MDM distribution.
+      Keep the keystore offline; do not commit it.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 03</div>
+    <h2>Install on station devices</h2>
+    <ol>
+      <li>Install APK via USB, MDM, or internal download (unknown sources policy as approved)</li>
+      <li>Open app → set <strong>Server</strong> to public HTTPS origin (same as <code>APP_OPS_PUBLIC_BASE_URL</code> / Nginx)</li>
+      <li>Sign in:
+        <ul>
+          <li>KIA: <code>kia@golyt.co.tz</code> (change seed password immediately)</li>
+          <li>ZNZ: <code>znz@golyt.co.tz</code></li>
+        </ul>
+      </li>
+      <li>Complete must-change-password if prompted</li>
+      <li>Grant camera permission for photos / QR</li>
+    </ol>
+    <h3>Auth behaviour</h3>
+    <ul>
+      <li>Access token ~15 minutes; refresh ~8 hours</li>
+      <li>Idle sign-out ~30 minutes without touch</li>
+      <li>Five failed passwords → lockout ~15 minutes</li>
+    </ul>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 04</div>
+    <h2>Field smoke (per site)</h2>
+    <h3>KIA</h3>
+    <ol>
+      <li>Create / open paid booking → add bag → receive → photos → seal</li>
+      <li>Shipment submit to Finance (or confirm Finance gate)</li>
+      <li>Manifest → finalise → airline handover → <strong>Confirm flight departure</strong></li>
+    </ol>
+    <h3>Zanzibar</h3>
+    <ol>
+      <li>Receive bag (seal check + photos)</li>
+      <li>Storage assign / release</li>
+      <li>Transit hotel → Delivered POD: hotel staff full name, date, authority, photo</li>
+    </ol>
+    <h3>Updates</h3>
+    <p>
+      Ship a new APK; uninstall/reinstall or sideload over the previous build.
+      Server URL and login prefs usually survive; re-verify Server after major upgrades.
+    </p>
+    <div class="callout ok">
+      App talks only to <strong>glyt-backend</strong> over HTTPS. Website and admin UI are separate installs.
+    </div>
+  </section>
+</body>
+</html>

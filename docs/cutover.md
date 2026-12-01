@@ -17,9 +17,12 @@ Use with `docs/production.md`. Sign each block. Do not skip backups.
 
 - [ ] Final pilot data export / backup of MySQL and photo storage
 - [ ] Confirm Nginx proxies to host API; only HTTPS public
-- [ ] CRDB Lipa Hapa merchant credentials live (`CRDB_MERCHANT_ID` / `CRDB_ACCESS_KEY` / `CRDB_PROFILE_ID`); set `APP_PAYMENTS_SANDBOX=false` (or confirm sandbox stay for soft launch)
-- [ ] Website build pointed at production API base URL
-- [ ] Admin UI production build deployed behind HTTPS
+- [ ] CRDB Lipa Hapa merchant credentials live (`CRDB_MERCHANT_ID` / `CRDB_ACCESS_KEY` / `CRDB_PROFILE_ID` / optional `CRDB_CHECKOUT_URL`); set `APP_PAYMENTS_SANDBOX=false` (or confirm sandbox stay for soft launch)
+- [ ] Partner wholesale rates approved; demo partner password changed
+- [ ] CX officer account active (`cx@golyt.co.tz` or production equivalent)
+- [ ] Retail catalog shows USD $89 (or approved rate) active
+- [ ] Website build pointed at production API base URL (channel selector + partner portal)
+- [ ] Admin UI production build deployed behind HTTPS (Partners, CX desk, revenue queue)
 - [ ] Freeze non-essential schema changes
 
 ## Cutover window
@@ -29,10 +32,10 @@ Use with `docs/production.md`. Sign each block. Do not skip backups.
 3. [ ] Start API with production env so Hibernate updates schema (`ddl-auto=update`; `APP_SEED_ENABLED=true` only if users table empty)
 4. [ ] First ADMIN login → change all seeded passwords → set `APP_SEED_ENABLED=false` → restart
 5. [ ] Set `APP_MAIL_EXPOSE_RESET_TOKEN=false`
-6. [ ] Smoke: login, workload, create/list bag path, quotation, sandbox/live payment, support ticket, audit CSV
-7. [ ] Officer app login at KIA and ZNZ
-8. [ ] Website EN/SW quote page loads
-9. [ ] Resume bookings; monitor Workload for 2 hours
+6. [ ] Smoke: login, workload, quote/book/pay, confirm-departure after handover, hotel POD fields, CX case, partner book, sales CSV, revenue queue, audit CSV
+7. [ ] Officer app login at KIA and ZNZ (departure confirm + hotel POD)
+8. [ ] Website EN/SW channel selector + track five BRD events
+9. [ ] Resume bookings; monitor Workload / CX overdue for 2 hours
 
 ## Rollback
 

@@ -363,5 +363,7 @@ class BagQueryServiceTest {
         assertThat(actions(BagStatus.READY, Role.ADMIN)).containsExactly("transitHotel", "release", "exception", "correct", "share");
         assertThat(actions(BagStatus.READY, Role.READONLY)).containsExactly("share");
         assertThat(actions(BagStatus.BOOKED, Role.READONLY)).containsExactly("share");
+        assertThat(actions(BagStatus.BOOKED, Role.CX_OFFICER)).containsExactly("share");
+        assertThat(actions(BagStatus.READY, Role.CX_OFFICER)).containsExactly("share");
     }
 }

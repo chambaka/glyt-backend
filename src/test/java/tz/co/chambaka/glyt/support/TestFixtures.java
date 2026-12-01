@@ -43,7 +43,8 @@ public final class TestFixtures {
                         "CRDB_LIPA_HAPA",
                         "",
                         "",
-                        ""
+                        "",
+                        "https://secureacceptance.cybersource.com/pay"
                 )
         );
     }

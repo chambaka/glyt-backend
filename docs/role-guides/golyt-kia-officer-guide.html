@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt KIA Officer Guide</title>
+  <style>
+    :root {
+      --navy: #002050;
+      --navy-soft: #0a3366;
+      --cyan: #00a8e8;
+      --cyan-deep: #0090c8;
+      --cyan-soft: #e6f7fd;
+      --mist: #f5fafc;
+      --text: #243a52;
+      --muted: #5a7188;
+      --line: rgba(0, 32, 80, 0.12);
+      --ok: #1f7a4d;
+      --warn: #b86a12;
+      --err: #b42318;
+      --radius: 14px;
+      --font: "Manrope", "Segoe UI", sans-serif;
+    }
+
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 10.5pt;
+      line-height: 1.5;
+      background: #fff;
+    }
+
+    h1, h2, h3 {
+      color: var(--navy);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.4em;
+    }
+
+    h1 { font-size: 28pt; line-height: 1.1; }
+    h2 { font-size: 18pt; }
+    h3 { font-size: 12.5pt; margin-top: 0.8em; }
+
+    p { margin: 0 0 0.8em; }
+    ul, ol { margin: 0 0 1em; padding-left: 1.2em; }
+    li { margin-bottom: 0.35em; }
+    strong { color: var(--navy); }
+    code {
+      background: var(--cyan-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
+    .muted { color: var(--muted); }
+    .kicker {
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .cover {
+      height: 255mm;
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      border-radius: 18px;
+      background:
+        radial-gradient(900px 420px at 0% 0%, rgba(0, 168, 232, 0.28), transparent 55%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 55%, #001536 100%);
+      color: #fff;
+    }
+    .cover .logo-plate {
+      display: inline-flex;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      width: fit-content;
+    }
+    .cover .logo-plate img { height: 48px; display: block; }
+    .cover .route {
+      margin-top: 18px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(230, 247, 253, 0.72);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .cover h1 {
+      color: #fff;
+      font-size: 34pt;
+      margin-top: 28px;
+      max-width: 14ch;
+    }
+    .cover .lede {
+      max-width: 34rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5pt;
+    }
+    .cover-parts {
+      list-style: none;
+      padding: 0;
+      margin: 22px 0 0;
+      max-width: 34rem;
+    }
+    .cover-parts li {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.92rem;
+      margin: 0;
+    }
+    .cover-parts b { color: var(--cyan); margin-right: 8px; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 18px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.92rem;
+    }
+
+    .toc {
+      page-break-after: always;
+      padding-top: 4px;
+    }
+    .page {
+      padding-top: 8px;
+      margin-bottom: 10px;
+    }
+    .page + .page {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 6px;
+    }
+
+    .part-divider {
+      min-height: 52mm;
+      page-break-before: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12mm 8mm;
+      margin: 0 0 12px;
+      border-radius: 18px;
+      background:
+        radial-gradient(700px 360px at 100% 0%, rgba(0, 168, 232, 0.22), transparent 60%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #fff;
+    }
+    .part-divider .letter {
+      font-size: 56pt;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+    }
+    .part-divider h2 { color: #fff; font-size: 22pt; margin-top: 8px; }
+    .part-divider p { color: rgba(255, 255, 255, 0.82); max-width: 32rem; font-size: 11pt; margin-bottom: 0; }
+
+    .toc-card, .info-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, var(--mist));
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+    }
+    .toc-card h3, .info-card h3 {
+      margin-top: 0;
+      color: var(--cyan-deep);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+    }
+    .info-card h3.plain {
+      color: var(--navy);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 12pt;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-list li {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+    }
+    .toc-list li:last-child { border-bottom: none; }
+    .toc-list .num { color: var(--cyan-deep); font-weight: 700; display: inline-block; min-width: 2.2em; }
+
+    .shot {
+      margin: 12px auto 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(0, 32, 80, 0.08);
+      break-inside: avoid;
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot.narrow { width: 58%; }
+    .shot.medium { width: 72%; }
+    .shot.phone {
+      width: 34%;
+      max-width: 260px;
+      margin-left: auto;
+      margin-right: auto;
+      border-radius: 22px;
+    }
+    .caption {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 4px 0 10px;
+      text-align: center;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--cyan-soft);
+      color: var(--navy);
+      border: 1px solid rgba(0, 168, 232, 0.28);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .callout {
+      border-left: 4px solid var(--cyan);
+      background: var(--cyan-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: rgba(184, 106, 18, 0.08); }
+    .callout.ok { border-left-color: var(--ok); background: rgba(31, 122, 77, 0.08); }
+    .callout.err { border-left-color: var(--err); background: rgba(180, 35, 24, 0.07); }
+
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 0.92em;
+      break-inside: avoid;
+    }
+    table.grid th, table.grid td {
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.grid th { background: var(--navy); color: #fff; font-weight: 700; }
+    table.grid tr:nth-child(even) td { background: var(--mist); }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 12px 0 16px; }
+    .flow .step {
+      flex: 1 1 18%;
+      min-width: 28mm;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--cyan);
+      border-radius: 10px;
+      background: var(--mist);
+      padding: 8px 9px;
+      font-size: 0.86rem;
+      break-inside: avoid;
+    }
+    .flow .step b { display: block; color: var(--navy); margin-bottom: 2px; }
+    .flow .step .who { color: var(--cyan-deep); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .steps-tight ol { margin-bottom: 0.6em; }
+    .steps-tight li { margin-bottom: 0.25em; }
+
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .screen-desc {
+      border: 1px dashed rgba(0, 168, 232, 0.45);
+      border-radius: 12px;
+      background: var(--mist);
+      padding: 12px 14px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .screen-desc strong { color: var(--navy); }
+
+    ul.checklist { list-style: none; padding-left: 0; }
+    ul.checklist li::before { content: "☐ "; color: var(--cyan-deep); font-weight: 700; }
+
+    @media print {
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Part G · Flutter officer app · KIA_OFFICER</div>
+      <h1>KIA officer guide</h1>
+      <p class="lede">
+        Desk booking and PSP, intake with photos and seals, shipments to Finance, manifests through
+        airline handover and Confirm flight departure.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Login, Server URL, and home</li>
+        <li><b>02</b> Scan and Bags</li>
+        <li><b>03</b> Desk booking + PSP (and partner arrivals)</li>
+        <li><b>04</b> Intake, photos, seal</li>
+        <li><b>05</b> Discrepancy / intake amendment</li>
+        <li><b>06</b> Shipments and manifests</li>
+        <li><b>07</b> Shift checklist</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>App</div><div>glyt-app · Flutter</div></div>
+      <div><div>Login (UAT)</div><div>kia@golyt.co.tz</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Role boundary</div>
+    <h2>What KIA owns</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>You do</h3>
+        <ul>
+          <li>Find / create customers</li>
+          <li>Desk bookings + staff PSP</li>
+          <li>Bag intake, photos, seals</li>
+          <li>Create / submit Finance shipments</li>
+          <li>Manifests, handover, Confirm departure</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>You do not</h3>
+        <ul>
+          <li>Upload LPO / AWB / invoice / proof</li>
+          <li>Mark Payment Completed (Finance)</li>
+          <li>ZNZ receive or hotel delivery</li>
+          <li>Use the ops console for custody</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout err">
+      <strong>Hard rules.</strong> Bags only on <code>OPEN</code> bookings. Airline handover only when the shipment is
+      <code>PAYMENT_COMPLETED</code>. Partner-paid OPEN bookings: skip fee collection.
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">01</div>
+    <h2>Sign in and daily start</h2>
+    <p>Server URL, idle logout, Home | Scan | Bags | Menu.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part G · KIA app</div>
+    <h2>G1. Login and Server URL</h2>
+    <p>
+      Sign in with <code>kia@golyt.co.tz</code>. Point the app at the correct API
+      (Server URL / <code>BACKEND_URL</code> — remembered between sessions). Console-only roles are rejected on the app.
+    </p>
+    <div class="shot phone"><img src="screenshots/app/app-01-login.png" alt="App login" /></div>
+    <p class="caption">Figure G1 — Login</p>
+    <ul>
+      <li>Forgot password available on the login screen.</li>
+      <li>Idle logout after 30 minutes on shared devices.</li>
+      <li>Shell tabs: <strong>Home | Scan | Bags | Menu</strong>.</li>
+      <li>Confirm Server URL at shift start when switching environments (UAT vs pilot).</li>
+    </ul>
+    <div class="shot phone"><img src="screenshots/app/app-02-home.png" alt="Home" /></div>
+    <p class="caption">Figure G2 — Home</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part G · KIA app</div>
+    <h2>G2. Scan and Bags lists</h2>
+    <div class="shot phone"><img src="screenshots/app/app-03-scan.png" alt="Scan" /></div>
+    <p class="caption">Figure G3 — Scan bag QR</p>
+    <div class="shot phone"><img src="screenshots/app/app-04-bags.png" alt="Bags" /></div>
+    <p class="caption">Figure G4 — Bags list</p>
+    <ul>
+      <li>Use Scan to open a bag by QR when the traveller presents a tag / label.</li>
+      <li>Bags list filters help find sealed bags ready for shipment.</li>
+      <li>Open bag detail for photos, seal, status, and exceptions.</li>
+    </ul>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">02</div>
+    <h2>Desk booking and payment</h2>
+    <p>Website arrivals vs walk-ups; Card then mobile money; partner skip charge.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part G · KIA app</div>
+    <h2>G3. Desk: create booking and collect payment</h2>
+    <table class="grid">
+      <tr><th>Situation</th><th>Action</th></tr>
+      <tr>
+        <td>Website booking, paid (<code>OPEN</code>)</td>
+        <td>Find booking → Add bag / intake</td>
+      </tr>
+      <tr>
+        <td>Website booking, unpaid</td>
+        <td>Ask traveller to finish Pay on website. Do not create a second booking.</td>
+      </tr>
+      <tr>
+        <td>Partner-paid <code>OPEN</code></td>
+        <td>Skip fee collection; proceed to intake only</td>
+      </tr>
+      <tr>
+        <td>No booking (walk-up)</td>
+        <td>Customers → New booking → quote → hotel → Create unpaid → Collect Card / MM → wait for OPEN → intake</td>
+      </tr>
+    </table>
+    <ol>
+      <li>Menu → <strong>Customers</strong> — create or find the traveller.</li>
+      <li>Menu → <strong>Bookings</strong> — create from catalog quote → status <code>PENDING_PAYMENT</code>
+        (channel default <code>WALK_IN</code>).</li>
+      <li>Collect payment: prefer <strong>Card / CRDB</strong>, then offer <strong>mobile money</strong> via staff PSP initiate.</li>
+      <li>Wait until booking is <code>OPEN</code> before intake. Unpaid bookings <strong>block bags</strong>.</li>
+    </ol>
+    <div class="flow">
+      <div class="step"><span class="who">1</span><b>Customer</b>Find / create</div>
+      <div class="step"><span class="who">2</span><b>Quote</b>Service + count</div>
+      <div class="step"><span class="who">3</span><b>Book</b>Hotel + flights</div>
+      <div class="step"><span class="who">4</span><b>PSP</b>Staff initiate</div>
+      <div class="step"><span class="who">5</span><b>OPEN</b>Add bags</div>
+    </div>
+    <div class="callout warn">
+      Desk PSP uses the same providers as the website. Prefer Card (CRDB Lipa Hapa); mobile money remains available.
+      No cash / mark-paid button. Partner-paid <code>OPEN</code> bookings: skip fee collection.
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">03</div>
+    <h2>Intake and seals</h2>
+    <p>Receive, photos, seal — then handle holds for count / overweight.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part G · KIA app</div>
+    <h2>G4. Intake — receive, photos, seal</h2>
+    <div class="shot phone"><img src="screenshots/app/app-05-intake.png" alt="Intake" /></div>
+    <p class="caption">Figure G5 — Intake</p>
+    <ol>
+      <li>Open the paid booking. Register each bag (colour, weight, description, tag).</li>
+      <li><strong>Receive:</strong> confirm weight, condition, personal-effects acknowledgement;
+        capture photos <code>KIA_FULL</code> and <code>KIA_TAG</code> → status <code>RECEIVED_KIA</code>.</li>
+      <li><strong>Seal:</strong> enter seal number; photo <code>KIA_SEAL</code>; accept overweight prompt if &gt;20 kg
+        when amendment already approved → <code>SEALED</code>.</li>
+      <li>Share tracking URL with the passenger.</li>
+      <li>Raise exceptions immediately for damage / mismatch.</li>
+    </ol>
+    <div class="shot phone"><img src="screenshots/app/app-06-bag.png" alt="Bag detail" /></div>
+    <p class="caption">Figure G6 — Bag detail</p>
+    <div class="shot phone"><img src="screenshots/app/app-07-seal.png" alt="Seal" /></div>
+    <p class="caption">Figure G7 — Seal</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part G · KIA app</div>
+    <h2>G5. Bag count / overweight holds</h2>
+    <div class="callout warn">
+      Extra bags beyond the paid quote, or weight &gt;20 kg without prior amendment, set an intake hold.
+      Escalate to Admin → Bookings → <strong>Approve intake amendment</strong>, then resume receive/seal. Do not bypass.
+    </div>
+    <ol>
+      <li>Stop intake when the app holds for count or overweight.</li>
+      <li>Explain to the traveller that Admin must approve the amended quote.</li>
+      <li>After approval, resume receive/seal on the same bags — do not invent a parallel unpaid booking.</li>
+      <li>Log / exception if damage or tag mismatch is found during hold.</li>
+    </ol>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">04</div>
+    <h2>Shipments and manifests</h2>
+    <p>Submit to Finance, wait for Payment Completed, hand over, confirm departure.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part G · KIA app</div>
+    <h2>G6. Shipments and Manifests</h2>
+    <ol>
+      <li><strong>Shipments:</strong> create from sealed bags → Submit to Finance (<code>SUBMITTED</code>).
+        Wait until Finance marks <code>PAYMENT_COMPLETED</code>.</li>
+      <li><strong>Manifests:</strong> add bags → <strong>Finalise</strong> → <strong>Confirm airline handover</strong>
+        (custody → handed to airline).</li>
+      <li><strong>Confirm flight departure</strong> separately — this advances the public “Departed” event.</li>
+    </ol>
+    <div class="shot phone"><img src="screenshots/app/app-08-manifests.png" alt="Manifests" /></div>
+    <p class="caption">Figure G8 — Manifests</p>
+    <div class="callout warn">
+      Never tell a traveller their bag has “departed” after handover alone. Use Confirm flight departure.
+    </div>
+    <div class="callout">
+      If handover fails, check shipment status. Do not invent a second shipment to bypass Finance.
+    </div>
+    <p class="muted">KIA Menu also includes Exceptions and Reports for on-shift visibility.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part G · KIA app</div>
+    <h2>G7. Shift checklist</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Before intake</h3>
+        <ul class="checklist">
+          <li>Server URL correct</li>
+          <li>Booking OPEN (not PENDING_PAYMENT)</li>
+          <li>Partner-paid: skip fee</li>
+          <li>ID matches passenger</li>
+          <li>Hotel on booking</li>
+          <li>No duplicate unpaid website booking</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Before last flight</h3>
+        <ul class="checklist">
+          <li>Bags sealed</li>
+          <li>Shipment SUBMITTED / paid</li>
+          <li>Manifest handed over</li>
+          <li>Flight departure confirmed</li>
+          <li>Open exceptions assigned</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note">
+      GoLyt KIA Officer Guide · Part G · BRD v2 ·
+      Source: docs/role-guides/golyt-kia-officer-guide.html
+    </p>
+  </section>
+</body>
+</html>

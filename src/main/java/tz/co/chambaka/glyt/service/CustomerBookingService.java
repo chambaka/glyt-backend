@@ -163,6 +163,20 @@ public class CustomerBookingService {
         booking.setBookingReference(Texts.optional(input.bookingReference()));
         booking.setZanzibarHotel(Texts.required(input.zanzibarHotel(), "Zanzibar hotel"));
         booking.setNotes(Texts.optional(input.notes()));
+        applyAcquisition(booking, input.channel(), input.acquisitionSource(), input.referralCode(),
+                input.estimatedBagCount(), input.estimatedWeightKgPerBag(), input.countryOfResidence(),
+                input.termsAccepted(), input.personalEffectsDeclared(), "WALK_IN");
+        bookings.save(booking);
+        return toBooking(booking);
+    }
+
+    @Transactional
+    public BookingView approveAmendment(Long id) {
+        staff.require(Role.ADMIN);
+        Booking booking = bookings.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Booking was not found."));
+        booking.setAmendmentApproved(true);
+        booking.setIntakeHoldReason(null);
         bookings.save(booking);
         return toBooking(booking);
     }
@@ -193,6 +207,31 @@ public class CustomerBookingService {
         bookings.delete(booking);
     }
 
+    static void applyAcquisition(
+            Booking booking,
+            String channel,
+            String acquisitionSource,
+            String referralCode,
+            Integer estimatedBagCount,
+            Double estimatedWeightKgPerBag,
+            String countryOfResidence,
+            Boolean termsAccepted,
+            Boolean personalEffectsDeclared,
+            String defaultChannel
+    ) {
+        String resolved = Texts.optional(channel);
+        booking.setChannel(resolved == null ? defaultChannel : resolved.trim().toUpperCase());
+        booking.setAcquisitionSource(Texts.optional(acquisitionSource));
+        booking.setReferralCode(Texts.optional(referralCode));
+        booking.setEstimatedBagCount(estimatedBagCount);
+        booking.setEstimatedWeightKgPerBag(estimatedWeightKgPerBag);
+        booking.setCountryOfResidence(Texts.optional(countryOfResidence));
+        if (Boolean.TRUE.equals(termsAccepted)) {
+            booking.setTermsAcceptedAt(Instant.now());
+        }
+        booking.setPersonalEffectsDeclared(Boolean.TRUE.equals(personalEffectsDeclared));
+    }
+
     private CustomerRecord toCustomer(Customer customer) {
         return new CustomerRecord(customer.getId(), customer.getCustomerNumber(), customer.getFullName(), customer.getPhone(), customer.getEmail(), customer.getNationality(), customer.getPassportNumber());
     }
@@ -216,7 +255,15 @@ public class CustomerBookingService {
                 booking.getZanzibarHotel(),
                 booking.getNotes(),
                 window == null ? null : window.earliestIso(),
-                window == null ? null : window.latestIso()
+                window == null ? null : window.latestIso(),
+                booking.getChannel(),
+                booking.getAcquisitionSource(),
+                booking.getReferralCode(),
+                booking.getEstimatedBagCount(),
+                booking.getEstimatedWeightKgPerBag(),
+                booking.isAmendmentApproved(),
+                booking.getIntakeHoldReason(),
+                booking.getPartner() == null ? null : booking.getPartner().getId()
         );
     }
 }

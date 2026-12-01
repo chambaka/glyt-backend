@@ -49,11 +49,11 @@ public enum BagStatus {
         return switch (this) {
             case BOOKED -> "Booking confirmed";
             case RECEIVED_KIA, SEALED -> "Collected at Kilimanjaro";
-            case HANDED_AIRLINE -> "Departed to Zanzibar";
-            case RECEIVED_ZNZ -> "Arrived in Zanzibar";
+            case HANDED_AIRLINE -> "With airline";
+            case RECEIVED_ZNZ -> "Received in Zanzibar";
             case STORED, READY -> "In Zanzibar";
-            case IN_TRANSIT_HOTEL -> "On the way to your hotel";
-            case DELIVERED_HOTEL -> "Delivered to hotel";
+            case IN_TRANSIT_HOTEL -> "In transit to hotel";
+            case DELIVERED_HOTEL -> "Delivered at hotel";
             case COLLECTED -> "Collected";
             case CANCELLED -> "Booking cancelled";
         };

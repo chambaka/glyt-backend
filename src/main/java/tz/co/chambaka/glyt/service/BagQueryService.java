@@ -267,7 +267,9 @@ public class BagQueryService {
             case DELIVERED_HOTEL, COLLECTED, CANCELLED -> {
             }
         }
-        if (staff.principal().role() != Role.READONLY
+        Role role = staff.principal().role();
+        if (role != Role.READONLY
+                && role != Role.CX_OFFICER
                 && !bag.getStatus().isTerminal()) {
             actions.add("exception");
         }

@@ -60,6 +60,7 @@ public final class OpsEnums {
         KIA_INTAKE,
         SECURITY_SEAL,
         AIRLINE_HANDOVER,
+        FLIGHT_DEPARTURE,
         ZNZ_RECEIPT,
         STORAGE,
         READY_FOR_COLLECTION,
@@ -68,5 +69,28 @@ public final class OpsEnums {
         HOTEL_DELIVERY,
         STATUS_CORRECTION,
         CANCELLED
+    }
+
+    public enum CaseStatus {
+        OPEN,
+        ASSIGNED,
+        IN_PROGRESS,
+        AWAITING_CUSTOMER,
+        AWAITING_DEPARTMENT,
+        RESOLVED,
+        CLOSED
+    }
+
+    public enum InteractionChannel {
+        CALL,
+        WHATSAPP,
+        EMAIL,
+        OTHER
+    }
+
+    public enum AmendmentStatus {
+        PENDING,
+        APPROVED,
+        REJECTED
     }
 }

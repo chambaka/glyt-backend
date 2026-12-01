@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt CX Officer Guide</title>
+  <style>
+    :root {
+      --navy: #002050;
+      --navy-soft: #0a3366;
+      --cyan: #00a8e8;
+      --cyan-deep: #0090c8;
+      --cyan-soft: #e6f7fd;
+      --mist: #f5fafc;
+      --text: #243a52;
+      --muted: #5a7188;
+      --line: rgba(0, 32, 80, 0.12);
+      --ok: #1f7a4d;
+      --warn: #b86a12;
+      --err: #b42318;
+      --radius: 14px;
+      --font: "Manrope", "Segoe UI", sans-serif;
+    }
+
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 10.5pt;
+      line-height: 1.5;
+      background: #fff;
+    }
+
+    h1, h2, h3 {
+      color: var(--navy);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.4em;
+    }
+
+    h1 { font-size: 28pt; line-height: 1.1; }
+    h2 { font-size: 18pt; }
+    h3 { font-size: 12.5pt; margin-top: 0.8em; }
+
+    p { margin: 0 0 0.8em; }
+    ul, ol { margin: 0 0 1em; padding-left: 1.2em; }
+    li { margin-bottom: 0.35em; }
+    strong { color: var(--navy); }
+    code {
+      background: var(--cyan-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
+    .muted { color: var(--muted); }
+    .kicker {
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .cover {
+      height: 255mm;
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      border-radius: 18px;
+      background:
+        radial-gradient(900px 420px at 0% 0%, rgba(0, 168, 232, 0.28), transparent 55%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 55%, #001536 100%);
+      color: #fff;
+    }
+    .cover .logo-plate {
+      display: inline-flex;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      width: fit-content;
+    }
+    .cover .logo-plate img { height: 48px; display: block; }
+    .cover .route {
+      margin-top: 18px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(230, 247, 253, 0.72);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .cover h1 {
+      color: #fff;
+      font-size: 34pt;
+      margin-top: 28px;
+      max-width: 14ch;
+    }
+    .cover .lede {
+      max-width: 34rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5pt;
+    }
+    .cover-parts {
+      list-style: none;
+      padding: 0;
+      margin: 22px 0 0;
+      max-width: 34rem;
+    }
+    .cover-parts li {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.92rem;
+      margin: 0;
+    }
+    .cover-parts b { color: var(--cyan); margin-right: 8px; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 18px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.92rem;
+    }
+
+    .toc {
+      page-break-after: always;
+      padding-top: 4px;
+    }
+    .page {
+      padding-top: 8px;
+      margin-bottom: 10px;
+    }
+    .page + .page {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 6px;
+    }
+
+    .part-divider {
+      min-height: 52mm;
+      page-break-before: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12mm 8mm;
+      margin: 0 0 12px;
+      border-radius: 18px;
+      background:
+        radial-gradient(700px 360px at 100% 0%, rgba(0, 168, 232, 0.22), transparent 60%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #fff;
+    }
+    .part-divider .letter {
+      font-size: 56pt;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+    }
+    .part-divider h2 { color: #fff; font-size: 22pt; margin-top: 8px; }
+    .part-divider p { color: rgba(255, 255, 255, 0.82); max-width: 32rem; font-size: 11pt; margin-bottom: 0; }
+
+    .toc-card, .info-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, var(--mist));
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+    }
+    .toc-card h3, .info-card h3 {
+      margin-top: 0;
+      color: var(--cyan-deep);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+    }
+    .info-card h3.plain {
+      color: var(--navy);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 12pt;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-list li {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+    }
+    .toc-list li:last-child { border-bottom: none; }
+    .toc-list .num { color: var(--cyan-deep); font-weight: 700; display: inline-block; min-width: 2.2em; }
+
+    .shot {
+      margin: 12px auto 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(0, 32, 80, 0.08);
+      break-inside: avoid;
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot.narrow { width: 58%; }
+    .shot.medium { width: 72%; }
+    .shot.phone {
+      width: 34%;
+      max-width: 260px;
+      margin-left: auto;
+      margin-right: auto;
+      border-radius: 22px;
+    }
+    .caption {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 4px 0 10px;
+      text-align: center;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--cyan-soft);
+      color: var(--navy);
+      border: 1px solid rgba(0, 168, 232, 0.28);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .callout {
+      border-left: 4px solid var(--cyan);
+      background: var(--cyan-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: rgba(184, 106, 18, 0.08); }
+    .callout.ok { border-left-color: var(--ok); background: rgba(31, 122, 77, 0.08); }
+    .callout.err { border-left-color: var(--err); background: rgba(180, 35, 24, 0.07); }
+
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 0.92em;
+      break-inside: avoid;
+    }
+    table.grid th, table.grid td {
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.grid th { background: var(--navy); color: #fff; font-weight: 700; }
+    table.grid tr:nth-child(even) td { background: var(--mist); }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 12px 0 16px; }
+    .flow .step {
+      flex: 1 1 18%;
+      min-width: 28mm;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--cyan);
+      border-radius: 10px;
+      background: var(--mist);
+      padding: 8px 9px;
+      font-size: 0.86rem;
+      break-inside: avoid;
+    }
+    .flow .step b { display: block; color: var(--navy); margin-bottom: 2px; }
+    .flow .step .who { color: var(--cyan-deep); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .steps-tight ol { margin-bottom: 0.6em; }
+    .steps-tight li { margin-bottom: 0.25em; }
+
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .screen-desc {
+      border: 1px dashed rgba(0, 168, 232, 0.45);
+      border-radius: 12px;
+      background: var(--mist);
+      padding: 12px 14px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .screen-desc strong { color: var(--navy); }
+
+    ul.checklist { list-style: none; padding-left: 0; }
+    ul.checklist li::before { content: "☐ "; color: var(--cyan-deep); font-weight: 700; }
+
+    @media print {
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Part F · CX Officer · Ops console CX desk</div>
+      <h1>CX officer guide</h1>
+      <p class="lede">
+        Own the customer conversation: 360 search with masking, cases, interactions, queues,
+        and amendment requests — without touching money or custody.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Role boundary and hard limits</li>
+        <li><b>02</b> Search 360 and masking</li>
+        <li><b>03</b> Cases, interactions, queues</li>
+        <li><b>04</b> Amendment requests</li>
+        <li><b>05</b> Support tickets and Track coaching</li>
+        <li><b>06</b> Shift checklist and escalations</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>Audience</div><div>CX_OFFICER · Admin oversight</div></div>
+      <div><div>Login (UAT)</div><div>cx@golyt.co.tz</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Role boundary</div>
+    <h2>What CX owns</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>You do</h3>
+        <ul>
+          <li>Customer 360 search (with masking)</li>
+          <li>Create and work cases</li>
+          <li>Log CALL / WHATSAPP / EMAIL / OTHER</li>
+          <li>Work Mine / Unassigned / Overdue / Critical</li>
+          <li>Create amendment requests (PENDING)</li>
+          <li>Coach travellers on Track / pay links</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>You do not</h3>
+        <ul>
+          <li>Mark booking paid</li>
+          <li>Mark shipment Payment Completed</li>
+          <li>Move bag custody</li>
+          <li>Approve refunds</li>
+          <li>Approve intake amendments</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout err">
+      CX <strong>cannot</strong>: mark booking paid, mark shipment Payment Completed, move bag custody,
+      approve refunds, or approve intake amendments. Attempts are rejected and audited (UAT-CX-06).
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">01</div>
+    <h2>Search 360</h2>
+    <p>Find the customer, respect masking, confirm bag-level events.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part F · CX Officer</div>
+    <h2>F1. Search 360 and masking</h2>
+    <div class="screen-desc">
+      <strong>CX desk → Search:</strong> Query by name, phone, email, booking or bag code. Unverified search results
+      <strong>mask</strong> phone and email. Use <strong>Reveal full phone/email</strong> only when policy and identity checks allow.
+      Partner wholesale cost must not appear in traveller-facing privacy views (UAT-CX-01).
+    </div>
+    <ol>
+      <li>Sign in as <code>cx@golyt.co.tz</code> on the ops console.</li>
+      <li>Open <strong>CX desk</strong>.</li>
+      <li>Search by name, phone, email, booking code, or bag code.</li>
+      <li>Confirm identity before Reveal. Do not read full PII into shared spaces without need.</li>
+      <li>Confirm bag-level events are accurate when two bags are on different milestones.</li>
+      <li>Share the tracking link with the customer and log the contact as an interaction.</li>
+    </ol>
+    <div class="pill-row">
+      <span class="pill">Masked by default</span>
+      <span class="pill">Reveal on policy</span>
+      <span class="pill">No wholesale leak</span>
+    </div>
+    <div class="callout">
+      For pending payment questions: explain status to the traveller and route them to pay on the website
+      or KIA desk — do <strong>not</strong> flip status manually.
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">02</div>
+    <h2>Cases and queues</h2>
+    <p>Own the conversation with a clear lifecycle and interaction log.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part F · CX Officer</div>
+    <h2>F2. Cases, interactions, queues</h2>
+    <ol>
+      <li>Create a case from the 360 view when the issue needs ownership.</li>
+      <li>Assign (or take from <strong>Unassigned</strong>).</li>
+      <li>Work queues: <strong>Mine</strong>, <strong>Unassigned</strong>, <strong>Overdue</strong>, <strong>Critical</strong>.</li>
+      <li>Log interactions: <code>CALL</code>, <code>WHATSAPP</code>, <code>EMAIL</code>, <code>OTHER</code>.</li>
+      <li>Move case <code>OPEN</code> → <code>ASSIGNED</code> → <code>IN_PROGRESS</code> → <code>RESOLVED</code> / <code>CLOSED</code>.</li>
+      <li>Reopen with notes when needed (audited).</li>
+    </ol>
+    <table class="grid">
+      <tr><th>Queue</th><th>Use when</th></tr>
+      <tr><td>Mine</td><td>Cases assigned to you — primary daily list</td></tr>
+      <tr><td>Unassigned</td><td>New intake; take ownership promptly</td></tr>
+      <tr><td>Overdue</td><td>SLA breached — prioritise with Ops Workload</td></tr>
+      <tr><td>Critical</td><td>Lost bag, safety, VIP — escalate visibly</td></tr>
+    </table>
+    <h3>Website Support tickets</h3>
+    <p>
+      Travellers can open support tickets from Account. Those appear under Ops → Support.
+      Link or mirror them into a CX desk case when the issue needs full 360 ownership.
+    </p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part F · CX Officer</div>
+    <h2>F3. Amendment requests</h2>
+    <ul>
+      <li>CX can <strong>create</strong> amendment requests (e.g. hotel change after dispatch) with status <code>PENDING</code>.</li>
+      <li>Decision rights sit with ADMIN / ZNZ / FINANCE as configured — CX does not decide alone.</li>
+      <li>Document the requested change clearly (old hotel → new hotel, date, traveller contact).</li>
+      <li>Follow up with the customer only after a decision is recorded.</li>
+    </ul>
+    <div class="callout warn">
+      Intake amendments for extra bags / overweight are approved by <strong>Admin on Bookings</strong>,
+      not by CX. Guide the traveller / KIA to escalate correctly.
+    </div>
+
+    <h2>F4. Coaching travellers on Track</h2>
+    <table class="grid">
+      <tr><th>Customer says</th><th>CX response</th></tr>
+      <tr><td>“My bag has not departed”</td><td>Handover ≠ Departed. Confirm whether flight departure was confirmed; do not invent status.</td></tr>
+      <tr><td>“I paid but still unpaid”</td><td>Refresh Account; retry Pay; do not mark paid yourself.</td></tr>
+      <tr><td>“Partner booked me — desk wants money”</td><td>If booking is OPEN / PARTNER, officers must not collect again — escalate to KIA lead.</td></tr>
+      <tr><td>“Where is my bag now?”</td><td>Share Track link; read bag-level events from 360; log interaction.</td></tr>
+    </table>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">03</div>
+    <h2>Limits and checklist</h2>
+    <p>Memorise hard denials; close the shift cleanly.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part F · CX Officer</div>
+    <h2>F5. Hard limits (memorise)</h2>
+    <div class="callout err">
+      CX <strong>cannot</strong>: mark booking paid, mark shipment Payment Completed, move bag custody,
+      approve refunds, or approve intake amendments. Attempts are rejected and audited (UAT-CX-06).
+    </div>
+    <table class="grid">
+      <tr><th>Need</th><th>Escalate to</th></tr>
+      <tr><td>Flip unpaid → paid</td><td>Traveller Pay / KIA desk PSP — never CX</td></tr>
+      <tr><td>Cargo Payment Completed</td><td>FINANCE_OFFICER</td></tr>
+      <tr><td>Intake amendment approve</td><td>ADMIN → Bookings</td></tr>
+      <tr><td>Refund</td><td>ADMIN → Payments</td></tr>
+      <tr><td>Custody move / seal / POD</td><td>KIA or ZNZ officer app</td></tr>
+    </table>
+
+    <h2>F6. Shift checklist</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Start of shift</h3>
+        <ul class="checklist">
+          <li>Sign in CX desk</li>
+          <li>Clear Critical / Overdue</li>
+          <li>Take Unassigned ownership</li>
+          <li>Check Support tickets</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>End of shift</h3>
+        <ul class="checklist">
+          <li>Interactions logged on open cases</li>
+          <li>Pending amendments noted</li>
+          <li>Hand-off for Critical cases</li>
+          <li>No Reveal without case need</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note">
+      GoLyt CX Officer Guide · Part F · BRD v2 ·
+      Source: docs/role-guides/golyt-cx-officer-guide.html
+    </p>
+  </section>
+</body>
+</html>

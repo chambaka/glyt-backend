@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.support.TestFixtures;
@@ -19,7 +20,8 @@ import static org.mockito.Mockito.when;
 class PaymentProviderRegistryTest {
 
     private final AppProperties properties = TestFixtures.appProperties();
-    private final CardPaymentProvider card = new CardPaymentProvider(properties);
+    private final CrdbLipaHapaClient crdb = new CrdbLipaHapaClient(properties, new ObjectMapper());
+    private final CardPaymentProvider card = new CardPaymentProvider(properties, crdb);
     private final MobileMoneyPaymentProvider mobile = new MobileMoneyPaymentProvider(properties);
     private final PaymentProviderRegistry registry = new PaymentProviderRegistry(List.of(card, mobile));
 
@@ -66,7 +68,7 @@ class PaymentProviderRegistryTest {
 
     @Test
     void duplicateCodesFailFast() {
-        assertThatThrownBy(() -> new PaymentProviderRegistry(List.of(card, new CardPaymentProvider(properties))))
+        assertThatThrownBy(() -> new PaymentProviderRegistry(List.of(card, new CardPaymentProvider(properties, crdb))))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

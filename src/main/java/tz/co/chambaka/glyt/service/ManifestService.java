@@ -17,6 +17,7 @@ import tz.co.chambaka.glyt.repo.BaggageExceptionRepository;
 import tz.co.chambaka.glyt.repo.ManifestBagRepository;
 import tz.co.chambaka.glyt.repo.ManifestRepository;
 import tz.co.chambaka.glyt.web.ApiException;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ConfirmDepartureRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateManifestRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ManifestBag;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ManifestView;
@@ -211,6 +212,38 @@ public class ManifestService {
         return toView(manifest);
     }
 
+    /**
+     * Confirmed flight departure — separate from airline custody handover (BRD v2 Event 2).
+     */
+    @Transactional
+    public ManifestView confirmDeparture(Long id, ConfirmDepartureRequest request) {
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
+        UserAccount actor = staff.account();
+        Manifest manifest = load(id);
+        if (manifest.getStatus() != ManifestStatus.HANDED_OVER) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Confirm airline handover before recording departure.");
+        }
+        if (manifest.getDepartedAt() != null) {
+            return toView(manifest);
+        }
+        String notes = request == null || request.notes() == null || request.notes().isBlank()
+                ? "Flight departure confirmed"
+                : request.notes().trim();
+        manifest.setDepartedAt(Instant.now());
+        manifest.setDepartureNotes(notes);
+        for (Bag bag : onManifest(id)) {
+            if (bag.getStatus() == BagStatus.HANDED_AIRLINE) {
+                journal.custody(bag, actor, CustodyEventType.FLIGHT_DEPARTURE, "AIRLINE",
+                        notes + " · " + manifest.getNumber(), bag.getSealNumber(),
+                        BagStatus.HANDED_AIRLINE, BagStatus.HANDED_AIRLINE);
+                journal.audit(bag, actor, "KIA", "flight departure confirmed on " + manifest.getNumber(),
+                        null, notes);
+            }
+        }
+        journal.audit(null, actor, "KIA", "manifest departure confirmed " + manifest.getNumber(), null, notes);
+        return toView(manifest);
+    }
+
     @Transactional
     public ManifestView flagMissing(Long id) {
         staff.require(Role.ADMIN, Role.ZNZ_OFFICER);
@@ -260,6 +293,8 @@ public class ManifestService {
                 manifest.getStatus().name(),
                 manifest.getPreparedBy().getFullName(),
                 manifest.getHandoverAt() == null ? null : manifest.getHandoverAt().toString(),
+                manifest.getDepartedAt() == null ? null : manifest.getDepartedAt().toString(),
+                manifest.getDepartureNotes(),
                 included.size(),
                 weight,
                 received,

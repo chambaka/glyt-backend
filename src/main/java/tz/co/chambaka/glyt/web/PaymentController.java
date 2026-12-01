@@ -17,6 +17,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentInitiateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentRefundRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentWebhookRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.RevenueQueueRow;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -54,6 +55,11 @@ public class PaymentController {
         return payments.list(status);
     }
 
+    @GetMapping("/revenue-queue")
+    public List<RevenueQueueRow> revenueQueue() {
+        return payments.revenueQueue();
+    }
+
     @GetMapping("/{id}")
     public PaymentView get(@PathVariable Long id) {
         return payments.get(id);
@@ -87,9 +93,10 @@ public class PaymentController {
     public PaymentView webhook(
             @PathVariable String provider,
             @RequestBody PaymentWebhookRequest request,
-            @RequestHeader(value = "X-GoLyt-Webhook-Secret", required = false) String secret
+            @RequestHeader(value = "X-GoLyt-Webhook-Secret", required = false) String secret,
+            @RequestHeader(value = "X-GoLyt-Webhook-Signature", required = false) String signature
     ) {
-        return payments.handleWebhook(provider, request, secret);
+        return payments.handleWebhook(provider, request, secret, signature);
     }
 
     @GetMapping("/sandbox/complete")

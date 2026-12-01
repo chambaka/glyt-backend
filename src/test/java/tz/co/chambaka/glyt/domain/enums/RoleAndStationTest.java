@@ -10,7 +10,8 @@ class RoleAndStationTest {
     @Test
     void roleValues() {
         assertThat(Role.values()).containsExactly(
-                Role.ADMIN, Role.KIA_OFFICER, Role.ZNZ_OFFICER, Role.FINANCE_OFFICER, Role.READONLY, Role.CUSTOMER);
+                Role.ADMIN, Role.KIA_OFFICER, Role.ZNZ_OFFICER, Role.FINANCE_OFFICER, Role.CX_OFFICER,
+                Role.READONLY, Role.CUSTOMER, Role.PARTNER);
     }
 
     @Test

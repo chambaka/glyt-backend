@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Admin UI — Deployment Manual</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Repository · glyt-admin-ui</div>
+      <h1>Ops console deployment manual</h1>
+      <p class="lede">
+        Vue ops console for ADMIN, FINANCE_OFFICER, CX_OFFICER, and READONLY:
+        workload, shipments, payments/revenue, partners, CX desk, catalog, users, reports.
+      </p>
+      <ol class="cover-parts">
+        <li><b>01</b> Who uses it</li>
+        <li><b>02</b> Build with API URL</li>
+        <li><b>03</b> Nginx host</li>
+        <li><b>04</b> Roles smoke &amp; CORS notes</li>
+      </ol>
+    </div>
+    <div class="cover-meta">
+      <div>Audience<br /><strong>Tech + ops lead</strong></div>
+      <div>Typical host<br /><strong>admin.golyt.co.tz</strong></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Contents</div>
+    <h2>Role</h2>
+    <p>
+      Browser console only — KIA/ZNZ officers are rejected and must use the Flutter app.
+      Prefer same-origin <code>/api</code> proxy (sample nginx clears Origin) so Spring CORS stays simple.
+    </p>
+    <div class="pill-row">
+      <span class="pill">Vue 3</span>
+      <span class="pill">Vite</span>
+      <span class="pill">PWA capable</span>
+      <span class="pill">ADMIN / FINANCE / CX / READONLY</span>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 01–02</div>
+    <h2>Build</h2>
+    <h3>Develop</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;">cd glyt-admin-ui
+npm install
+npm run dev
+# Dev server often http://localhost:5180 — proxies /api → backend</pre>
+    <h3>Production</h3>
+    <p>
+      If Nginx on the admin host proxies <code>/api</code> to the jar (recommended), build with empty/default API base
+      so the browser calls same origin:
+    </p>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;">cd glyt-admin-ui
+npm ci
+npm run build
+# dist/ → /var/www/admin.golyt.co.tz/current</pre>
+    <p>
+      If the console is hosted on a different origin than the API without a proxy, set
+      <code>VITE_API_URL=https://api.example.com</code> at build time <strong>and</strong> add that origin to
+      Spring <code>app.cors.allowed-origins</code>.
+    </p>
+    <div class="callout warn">
+      Production.md notes local CORS allow-list is localhost-only for pilot. Update for any non-proxied admin origin.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 03</div>
+    <h2>Nginx</h2>
+    <p>Sample: <code>glyt-admin-ui/deploy/nginx/admin.golyt.co.tz.conf</code>.</p>
+    <ol>
+      <li>Copy to <code>sites-available</code>, enable, <code>nginx -t</code>, reload</li>
+      <li><code>certbot --nginx -d admin.golyt.co.tz</code></li>
+      <li>Root: <code>/var/www/admin.golyt.co.tz/current</code></li>
+    </ol>
+    <table class="grid">
+      <thead><tr><th>Location</th><th>Behaviour</th></tr></thead>
+      <tbody>
+        <tr><td><code>/api/</code></td><td>Proxy <code>127.0.0.1:8070</code>; strip Origin</td></tr>
+        <tr><td><code>/</code></td><td>SPA fallback to <code>index.html</code></td></tr>
+        <tr><td><code>/assets/</code></td><td>Immutable long cache</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 04</div>
+    <h2>Smoke by role</h2>
+    <table class="grid">
+      <thead><tr><th>Account (seed)</th><th>Expect</th></tr></thead>
+      <tbody>
+        <tr><td><code>lead@golyt.co.tz</code> ADMIN</td><td>Users, Partners, catalog, refunds, approve amendments</td></tr>
+        <tr><td><code>finance@golyt.co.tz</code></td><td>Shipments Payment Completed; Payments → Revenue queue</td></tr>
+        <tr><td><code>cx@golyt.co.tz</code></td><td>CX desk cases; cannot mark paid / custody</td></tr>
+        <tr><td><code>board@golyt.co.tz</code></td><td>Read-only dashboards/reports</td></tr>
+        <tr><td>kia@ / znz@</td><td>Login rejected — use Flutter app</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li>Forced password change on first login if flagged</li>
+      <li>Reports → Sales by channel CSV downloads</li>
+      <li>Partners approve / wholesale rate</li>
+      <li>Shipments four docs gate still works</li>
+    </ol>
+    <div class="callout ok">
+      Deploy after backend is healthy. Rollback = previous <code>dist</code> release symlink.
+    </div>
+  </section>
+</body>
+</html>

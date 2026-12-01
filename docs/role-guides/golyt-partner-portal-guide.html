@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Partner Portal Guide</title>
+  <style>
+    :root {
+      --navy: #002050;
+      --navy-soft: #0a3366;
+      --cyan: #00a8e8;
+      --cyan-deep: #0090c8;
+      --cyan-soft: #e6f7fd;
+      --mist: #f5fafc;
+      --text: #243a52;
+      --muted: #5a7188;
+      --line: rgba(0, 32, 80, 0.12);
+      --ok: #1f7a4d;
+      --warn: #b86a12;
+      --err: #b42318;
+      --radius: 14px;
+      --font: "Manrope", "Segoe UI", sans-serif;
+    }
+
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 10.5pt;
+      line-height: 1.5;
+      background: #fff;
+    }
+
+    h1, h2, h3 {
+      color: var(--navy);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.4em;
+    }
+
+    h1 { font-size: 28pt; line-height: 1.1; }
+    h2 { font-size: 18pt; }
+    h3 { font-size: 12.5pt; margin-top: 0.8em; }
+
+    p { margin: 0 0 0.8em; }
+    ul, ol { margin: 0 0 1em; padding-left: 1.2em; }
+    li { margin-bottom: 0.35em; }
+    strong { color: var(--navy); }
+    code {
+      background: var(--cyan-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
+    .muted { color: var(--muted); }
+    .kicker {
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .cover {
+      height: 255mm;
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      border-radius: 18px;
+      background:
+        radial-gradient(900px 420px at 0% 0%, rgba(0, 168, 232, 0.28), transparent 55%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 55%, #001536 100%);
+      color: #fff;
+    }
+    .cover .logo-plate {
+      display: inline-flex;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      width: fit-content;
+    }
+    .cover .logo-plate img { height: 48px; display: block; }
+    .cover .route {
+      margin-top: 18px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(230, 247, 253, 0.72);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .cover h1 {
+      color: #fff;
+      font-size: 34pt;
+      margin-top: 28px;
+      max-width: 14ch;
+    }
+    .cover .lede {
+      max-width: 34rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5pt;
+    }
+    .cover-parts {
+      list-style: none;
+      padding: 0;
+      margin: 22px 0 0;
+      max-width: 34rem;
+    }
+    .cover-parts li {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.92rem;
+      margin: 0;
+    }
+    .cover-parts b { color: var(--cyan); margin-right: 8px; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 18px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.92rem;
+    }
+
+    .toc {
+      page-break-after: always;
+      padding-top: 4px;
+    }
+    .page {
+      padding-top: 8px;
+      margin-bottom: 10px;
+    }
+    .page + .page {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 6px;
+    }
+
+    .part-divider {
+      min-height: 52mm;
+      page-break-before: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12mm 8mm;
+      margin: 0 0 12px;
+      border-radius: 18px;
+      background:
+        radial-gradient(700px 360px at 100% 0%, rgba(0, 168, 232, 0.22), transparent 60%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #fff;
+    }
+    .part-divider .letter {
+      font-size: 56pt;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+    }
+    .part-divider h2 { color: #fff; font-size: 22pt; margin-top: 8px; }
+    .part-divider p { color: rgba(255, 255, 255, 0.82); max-width: 32rem; font-size: 11pt; margin-bottom: 0; }
+
+    .toc-card, .info-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, var(--mist));
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+    }
+    .toc-card h3, .info-card h3 {
+      margin-top: 0;
+      color: var(--cyan-deep);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+    }
+    .info-card h3.plain {
+      color: var(--navy);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 12pt;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-list li {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+    }
+    .toc-list li:last-child { border-bottom: none; }
+    .toc-list .num { color: var(--cyan-deep); font-weight: 700; display: inline-block; min-width: 2.2em; }
+
+    .shot {
+      margin: 12px auto 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(0, 32, 80, 0.08);
+      break-inside: avoid;
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot.narrow { width: 58%; }
+    .shot.medium { width: 72%; }
+    .shot.phone {
+      width: 34%;
+      max-width: 260px;
+      margin-left: auto;
+      margin-right: auto;
+      border-radius: 22px;
+    }
+    .caption {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 4px 0 10px;
+      text-align: center;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--cyan-soft);
+      color: var(--navy);
+      border: 1px solid rgba(0, 168, 232, 0.28);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .callout {
+      border-left: 4px solid var(--cyan);
+      background: var(--cyan-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: rgba(184, 106, 18, 0.08); }
+    .callout.ok { border-left-color: var(--ok); background: rgba(31, 122, 77, 0.08); }
+    .callout.err { border-left-color: var(--err); background: rgba(180, 35, 24, 0.07); }
+
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 0.92em;
+      break-inside: avoid;
+    }
+    table.grid th, table.grid td {
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.grid th { background: var(--navy); color: #fff; font-weight: 700; }
+    table.grid tr:nth-child(even) td { background: var(--mist); }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 12px 0 16px; }
+    .flow .step {
+      flex: 1 1 18%;
+      min-width: 28mm;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--cyan);
+      border-radius: 10px;
+      background: var(--mist);
+      padding: 8px 9px;
+      font-size: 0.86rem;
+      break-inside: avoid;
+    }
+    .flow .step b { display: block; color: var(--navy); margin-bottom: 2px; }
+    .flow .step .who { color: var(--cyan-deep); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .steps-tight ol { margin-bottom: 0.6em; }
+    .steps-tight li { margin-bottom: 0.25em; }
+
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .screen-desc {
+      border: 1px dashed rgba(0, 168, 232, 0.45);
+      border-radius: 12px;
+      background: var(--mist);
+      padding: 12px 14px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .screen-desc strong { color: var(--navy); }
+
+    ul.checklist { list-style: none; padding-left: 0; }
+    ul.checklist li::before { content: "☐ "; color: var(--cyan-deep); font-weight: 700; }
+
+    @media print {
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Part C · Partner portal · #/partner</div>
+      <h1>Partner portal guide</h1>
+      <p class="lede">
+        Approved travel partners register, sign in at <code style="background:rgba(255,255,255,0.15);color:#fff">#/partner</code>,
+        book travellers at wholesale rates, pay once, and send guests to KIA without a second charge.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Who partners are and wholesale vs retail</li>
+        <li><b>02</b> Register, Admin approval, and login</li>
+        <li><b>03</b> Book for travellers at wholesale</li>
+        <li><b>04</b> Pay (CRDB / mobile money)</li>
+        <li><b>05</b> No second charge at KIA</li>
+        <li><b>06</b> Referral codes vs portal booking</li>
+        <li><b>07</b> Shift checklist and troubleshooting</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>Audience</div><div>Approved travel partners</div></div>
+      <div><div>Demo login</div><div>partner@golyt.co.tz</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Before you start</div>
+    <h2>Wholesale booking for your travellers</h2>
+    <p>
+      The partner portal is on the same public website at route <code>#/partner</code>. After Admin approves your
+      organisation, you book at your <strong>contracted wholesale rate</strong> (demo: USD 70.00 per bag vs retail USD 89.00).
+      You pay the GoLyt service fee once via PSP. Travellers arrive at KIA with an <code>OPEN</code> booking —
+      officers must not collect another fee.
+    </p>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Partners do</h3>
+        <ul>
+          <li>Self-register (or wait for Admin create)</li>
+          <li>Sign in after APPROVED</li>
+          <li>Create bookings for travellers</li>
+          <li>Pay wholesale via Card/CRDB or mobile money</li>
+          <li>Share booking / tracking guidance with guests</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Partners do not</h3>
+        <ul>
+          <li>Use the ops console or officer app</li>
+          <li>Mark bags received or sealed</li>
+          <li>Upload Finance cargo documents</li>
+          <li>Unlock wholesale via public referral alone</li>
+        </ul>
+      </div>
+    </div>
+    <div class="toc-card">
+      <h3>Contents</h3>
+      <ul class="toc-list">
+        <li><span class="num">1</span> Register and login</li>
+        <li><span class="num">2</span> Book and pay at wholesale</li>
+        <li><span class="num">3</span> KIA arrival — no second charge</li>
+        <li><span class="num">4</span> Referral vs portal</li>
+        <li><span class="num">5</span> Checklist and FAQ</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">01</div>
+    <h2>Register and login</h2>
+    <p>PENDING until Admin approves — then sign in at #/partner.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part C · Partner portal</div>
+    <h2>C1. Register and login</h2>
+    <div class="screen-desc">
+      <strong>Screen (no dedicated screenshot yet):</strong> Website route <code>#/partner</code> — partner registration
+      (legal name, country, contact, email, password) submits as <code>PENDING</code> until Admin approves in
+      Ops → Partners. Approved partners sign in with email/password.
+      Demo: <code>partner@golyt.co.tz</code> / <code>Golyt#2026</code>.
+    </div>
+    <ol>
+      <li>Open the GoLyt website and navigate to <code>#/partner</code>.</li>
+      <li>Complete self-registration: legal name, country, contact person, email, password.</li>
+      <li>Status is <code>PENDING</code> until an Admin sets you to <strong>APPROVED</strong>, wholesale rate, currency, and referral code if needed.</li>
+      <li>Alternatively, Admin creates the partner under Ops → Partners and shares credentials.</li>
+      <li>Sign in at <code>#/partner</code> with email/password.</li>
+    </ol>
+    <table class="grid">
+      <tr><th>Partner status</th><th>Meaning</th><th>What you can do</th></tr>
+      <tr><td><code>PENDING</code></td><td>Registration received</td><td>Wait for Admin approval</td></tr>
+      <tr><td><code>APPROVED</code></td><td>Active contracted partner</td><td>Login, book, pay at wholesale</td></tr>
+      <tr><td><code>DISABLED</code></td><td>Deactivated by Admin</td><td>Cannot book — contact GoLyt</td></tr>
+    </table>
+    <div class="callout">
+      Change the demo password before production use. Do not share partner credentials across agencies.
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">02</div>
+    <h2>Book and pay</h2>
+    <p>Wholesale quote, channel PARTNER, PSP payment → OPEN.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part C · Booking</div>
+    <h2>C2. Book for travellers at wholesale</h2>
+    <div class="pill-row">
+      <span class="pill">Wholesale</span>
+      <span class="pill">Channel PARTNER</span>
+      <span class="pill">Demo USD 70</span>
+    </div>
+    <ol>
+      <li>Sign in at <code>#/partner</code>.</li>
+      <li>Create a booking for the traveller’s trip: bag count, travel dates / flights as prompted, <strong>Zanzibar hotel</strong>.</li>
+      <li>Review the quote — it uses your <strong>contracted wholesale rate</strong> (demo USD 70), not retail USD 89.</li>
+      <li>Channel is forced to <code>PARTNER</code> for reporting and KIA desk behaviour.</li>
+      <li>Accept terms and create the booking → <code>PENDING_PAYMENT</code>.</li>
+      <li>Initiate PSP payment (next section).</li>
+    </ol>
+    <div class="screen-desc">
+      <strong>Screen (text callout):</strong> Partner booking form mirrors traveller Book fields but prices from the
+      partner’s wholesale contract. Confirm hotel spelling carefully — ZNZ delivery uses this field.
+    </div>
+    <div class="callout warn">
+      Public Book with a referral code is still <strong>retail</strong>. Only bookings created while logged into
+      the partner portal receive wholesale pricing.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part C · Payment</div>
+    <h2>C3. Pay the service fee</h2>
+    <ol>
+      <li>On the unpaid partner booking, choose <strong>Card</strong> (preferred — CRDB Lipa Hapa / CyberSource hosted checkout).</li>
+      <li>Alternatively use <strong>mobile money</strong> if Card fails or is unavailable.</li>
+      <li>On success, booking status becomes <code>OPEN</code> — same operational state as a retail paid booking.</li>
+      <li>Share the booking reference and Track guidance with the traveller.</li>
+      <li>If payment fails, retry on the same booking — do not create a duplicate for the same trip.</li>
+    </ol>
+    <div class="callout">
+      This PSP payment is the GoLyt <em>service fee</em> at wholesale. It is separate from Finance cargo
+      Payment Completed (airline documents), which GoLyt Finance handles after KIA seals bags.
+    </div>
+    <h3>What to tell the traveller</h3>
+    <ul>
+      <li>Bring bags and ID matching the booking to the GoLyt KIA desk.</li>
+      <li>Booking should already show as paid / open — they should not pay again at the desk.</li>
+      <li>They can track five public events with the Track link after intake.</li>
+    </ul>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">03</div>
+    <h2>At KIA and reporting</h2>
+    <p>No second charge; wholesale cost stays off traveller-facing CX views.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part C · KIA arrival</div>
+    <h2>C4. No second charge at KIA</h2>
+    <div class="callout ok">
+      When the traveller arrives at the KIA desk, officers look up the booking. Because it is already
+      <code>OPEN</code> and partner-paid, officers proceed to intake — they must <strong>not</strong> collect another service fee.
+    </div>
+    <ul>
+      <li>If officers cannot find the booking, share the booking code / traveller phone / passport used at booking.</li>
+      <li>If status is still <code>PENDING_PAYMENT</code>, complete partner Pay before intake — unpaid bookings block bags.</li>
+      <li>CX search must not expose wholesale cost in traveller-facing privacy scenarios.</li>
+      <li>Sales-by-channel reports attribute volume to <code>PARTNER</code>.</li>
+    </ul>
+    <h2>C5. Referral codes vs portal</h2>
+    <table class="grid">
+      <tr><th>Path</th><th>Rate</th><th>Channel</th><th>Who pays</th></tr>
+      <tr>
+        <td>Partner portal login → book</td>
+        <td>Wholesale (demo USD 70)</td>
+        <td><code>PARTNER</code></td>
+        <td>Partner</td>
+      </tr>
+      <tr>
+        <td>Public Book with <code>?ref=CODE</code></td>
+        <td>Retail (USD 89)</td>
+        <td>Usually <code>INDIVIDUAL</code> + referral attribution</td>
+        <td>Traveller</td>
+      </tr>
+      <tr>
+        <td>Book page “Partner” retail CTA</td>
+        <td>Retail info path</td>
+        <td>Not wholesale</td>
+        <td>Traveller unless they use portal</td>
+      </tr>
+    </table>
+    <div class="callout warn">
+      Referral codes shared publicly still create retail bookings unless the partner portal is used.
+      Demo partner referral code: <code>GOLYT-REF</code>.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part C · Checklist</div>
+    <h2>C6. Partner checklist and troubleshooting</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Per booking</h3>
+        <ul class="checklist">
+          <li>Signed in at #/partner</li>
+          <li>Hotel and bag count correct</li>
+          <li>Wholesale quote checked</li>
+          <li>Payment succeeded → OPEN</li>
+          <li>Booking ref shared with traveller</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Common issues</h3>
+        <ul>
+          <li><strong>Cannot login:</strong> still PENDING or DISABLED — contact GoLyt Admin</li>
+          <li><strong>Retail price showing:</strong> not logged into portal</li>
+          <li><strong>Traveller charged at desk:</strong> booking not OPEN — finish Pay</li>
+          <li><strong>Wrong hotel:</strong> escalate amendment via CX / Admin after dispatch rules apply</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note">
+      GoLyt Partner Portal Guide · Part C · BRD v2 ·
+      Source: docs/role-guides/golyt-partner-portal-guide.html
+    </p>
+  </section>
+</body>
+</html>

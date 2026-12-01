@@ -59,6 +59,8 @@ public class SecurityConfig {
                                 "/api/v1/customer/auth/register",
                                 "/api/v1/customer/auth/login",
                                 "/api/v1/customer/auth/refresh",
+                                "/api/v1/partner-portal/register",
+                                "/api/v1/partner-portal/login",
                                 "/api/v1/public/**",
                                 "/api/v1/services",
                                 "/api/v1/services/**",

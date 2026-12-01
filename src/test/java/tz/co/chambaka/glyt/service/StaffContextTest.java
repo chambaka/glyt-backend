@@ -82,7 +82,9 @@ class StaffContextTest {
 
     @Test
     void requireStaffAllowsEveryStaffRole() {
-        for (Role role : new Role[]{Role.ADMIN, Role.KIA_OFFICER, Role.ZNZ_OFFICER, Role.READONLY}) {
+        for (Role role : new Role[]{
+                Role.ADMIN, Role.KIA_OFFICER, Role.ZNZ_OFFICER, Role.FINANCE_OFFICER, Role.CX_OFFICER, Role.READONLY
+        }) {
             as(role);
             assertThatCode(staff::requireStaff).doesNotThrowAnyException();
         }

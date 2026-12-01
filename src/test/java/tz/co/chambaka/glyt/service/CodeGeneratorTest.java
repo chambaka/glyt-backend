@@ -14,6 +14,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,8 +71,22 @@ class CodeGeneratorTest {
     }
 
     @Test
-    void missingCounterThrowsServerError() {
+    void missingCounterIsCreatedThenLocked() {
+        Counter created = counter("case", 0);
+        when(counters.lockByName("case"))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(created));
+        when(counters.save(any(Counter.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(generator.next("case", "CX-", 6)).isEqualTo("CX-000001");
+        assertThat(created.getValue()).isEqualTo(1);
+        verify(counters).save(any(Counter.class));
+    }
+
+    @Test
+    void missingCounterStillThrowsIfRelockFails() {
         when(counters.lockByName("ghost")).thenReturn(Optional.empty());
+        when(counters.save(any(Counter.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertThatThrownBy(() -> generator.next("ghost", "G", 4))
                 .isInstanceOfSatisfying(ApiException.class, ex -> {

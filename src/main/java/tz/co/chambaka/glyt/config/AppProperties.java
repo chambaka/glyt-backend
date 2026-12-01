@@ -58,6 +58,8 @@ public record AppProperties(Jwt jwt, Cors cors, Storage storage, Ops ops, Seed s
             String cardProcessor,
             String crdbMerchantId,
             String crdbAccessKey,
-            String crdbProfileId
+            String crdbProfileId,
+            /** CyberSource Secure Acceptance host (CRDB Lipa Hapa). */
+            String crdbCheckoutUrl
     ) {}
 }

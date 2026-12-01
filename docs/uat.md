@@ -1,40 +1,80 @@
-# GoLyt UAT script (Phase 6)
+# GoLyt UAT script (BRD v2)
 
-Run against a seeded pilot database with demo staff (`Golyt#2026`) and at least one customer account. Mark each step Pass / Fail / Blocked.
+Run against a seeded pilot database. Demo passwords: `Golyt#2026`. Mark each step Pass / Fail / Blocked.
 
-## Staff console (Vue)
-
-| # | Scenario | Steps | Expected |
-| --- | --- | --- | --- |
-| U1 | Sign-in & password gate | Login as `lead@golyt.co.tz` | Dashboard loads; forced password change if flagged |
-| U2 | Workload / SLA | Open Workload | Counts and SLA queue match open exceptions; overdue rows highlighted |
-| U3 | Bag intake → collection | Create bag at KIA, seal, manifest, receive ZNZ, store, ready, collect | Status trail and storage occupancy update |
-| U4 | Exception SLA | Raise CRITICAL exception | Due ≈ 2h; appears overdue after due time; resolves with notes |
-| U5 | Support triage | Create ticket via customer API; assign & resolve in Support | Status RESOLVED; resolution notes stored; audit row written |
-| U6 | Facilities admin | ADMIN creates location + storage slot; deactivate empty slot | Lists refresh; occupied slot cannot deactivate |
-| U7 | Catalog / pricing | ADMIN creates service with price; update price | Public `/api/v1/services` shows new active price |
-| U8 | Payments | Customer pays booking; ops refunds as ADMIN | Booking OPEN after success; reconcile CSV downloads |
-| U9 | Audits export | Open Audits; Export CSV | JSON list and `audits.csv` download |
-
-## Customer website
+## Acquisition & booking (UAT-01–03)
 
 | # | Scenario | Expected |
 | --- | --- | --- |
-| C1 | EN/SW quote → booking → pay (sandbox) | Booking PENDING_PAYMENT then OPEN; receipt available |
-| C2 | Track bag by code/token | Public track page shows status without login |
-| C3 | Support ticket from website/customer API | Ticket appears in ops Support inbox |
+| UAT-01 | Individual website journey | Channel `INDIVIDUAL`; quote → `PENDING_PAYMENT` → CRDB/sandbox pay → `OPEN` |
+| UAT-02 | Partner wholesale | Login `partner@golyt.co.tz`; contracted rate; partner pays; traveller not charged again at KIA |
+| UAT-03 | Walk-in / referral | `#/book?channel=WALK_IN`; `?ref=GOLYT-REF` stores referral on retail booking without wholesale rate |
 
-## Officer app (Flutter — `glyt-app`)
+## Payments (UAT-04)
 
 | # | Scenario | Expected |
 | --- | --- | --- |
-| O1 | KIA receive / seal / photo | Bag progresses; photo stage recorded |
-| O2 | Manifest handoff | Bags linked; airline custody status |
-| O3 | ZNZ receive / store / ready / collect | Storage board and readiness match console |
+| UAT-04 | CRDB success / fail / retry / duplicate | Sandbox: auto-complete works. Live (when credentials set): redirect to checkout; webhook idempotent; no duplicate charge; retry unpaid booking |
+
+## KIA intake (UAT-05–06)
+
+| # | Scenario | Expected |
+| --- | --- | --- |
+| UAT-05 | Booking lookup + weight discrepancy | Extra bags / >20 kg blocked until Admin **Approve intake amendment** |
+| UAT-06 | QR, photos, seal | Unique bag code; full + tag photos; seal before manifest |
+
+## Manifest & Finance (UAT-07–09)
+
+| # | Scenario | Expected |
+| --- | --- | --- |
+| UAT-07 | Multi-bag manifest PDF | Totals match actual weights; Submit shipment to Finance |
+| UAT-08 | Four Finance uploads | Invoice, AWB, GoLyt proof, cargo receipt; Payment Completed blocked if any missing |
+| UAT-09 | Handover ≠ departure | Airline handover sets custody; **Confirm flight departure** separately; public Departed only after departure (or ZNZ receipt) |
+
+## Zanzibar (UAT-10–12)
+
+| # | Scenario | Expected |
+| --- | --- | --- |
+| UAT-10 | Partial receipt / seal check | Per-bag receive; missing stays outstanding; exception + photos |
+| UAT-11 | Storage assign/release | Position occupied then freed on transit |
+| UAT-12 | Hotel POD | Staff full name + date + authority; photo; failed delivery does not mark delivered |
+
+## Tracking & exceptions (UAT-13–14)
+
+| # | Scenario | Expected |
+| --- | --- | --- |
+| UAT-13 | Public five events | Collected → Departed → Received ZNZ → In Transit to Hotel → Delivered at Hotel (no public Payment Completed) |
+| UAT-14 | Exception + audit | Role isolation; immutable audit; CX cannot mark paid / custody |
+
+## Reports & CX (UAT-15 + CX)
+
+| # | Scenario | Expected |
+| --- | --- | --- |
+| UAT-15 | Sales CSV + revenue queue + backup | Reports → Sales by channel; Payments → Revenue queue; backup restore documented |
+| UAT-CX-01 | Partner booking privacy | CX search does not expose wholesale cost to traveller view |
+| UAT-CX-02 | Pending payment | CX views status; cannot change paid |
+| UAT-CX-03 | Two bags different events | 360 view accurate per bag |
+| UAT-CX-04 | Case lifecycle | Create → assign → interact → resolve → reopen with audit |
+| UAT-CX-05 | Hotel amendment after dispatch | Amendment request; ZNZ/Admin decide |
+| UAT-CX-06 | Unauthorised actions rejected | CX blocked from refunds approve / custody / supplier Payment Completed |
+| UAT-CX-07 | Share tracking + log contact | Interaction recorded |
+| UAT-CX-08 | Overdue queue + masking | Unverified search masks phone/email |
+
+## Demo accounts
+
+| Email | Role |
+| --- | --- |
+| `lead@golyt.co.tz` | ADMIN |
+| `kia@golyt.co.tz` | KIA_OFFICER |
+| `znz@golyt.co.tz` | ZNZ_OFFICER |
+| `finance@golyt.co.tz` | FINANCE_OFFICER |
+| `board@golyt.co.tz` | READONLY |
+| `cx@golyt.co.tz` | CX_OFFICER |
+| `partner@golyt.co.tz` | PARTNER (website portal) |
 
 ## Exit criteria
 
-- Zero Blocked on U1–U9, C1–C3, O1–O3
-- All CRITICAL/HIGH defects closed or waived in writing
-- Training guide walked with one lead + one officer
-- Cutover checklist signed by ops lead
+- Zero Blocked on UAT-01–15 and UAT-CX-01–08 (or waived in writing)
+- CRITICAL/HIGH defects closed
+- Training walked with lead + officer per site + Finance + CX
+- Cutover checklist signed

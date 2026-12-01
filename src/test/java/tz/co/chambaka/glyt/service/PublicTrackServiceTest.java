@@ -7,10 +7,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import tz.co.chambaka.glyt.domain.Bag;
-import tz.co.chambaka.glyt.domain.Shipment;
+import tz.co.chambaka.glyt.domain.Manifest;
+import tz.co.chambaka.glyt.domain.ManifestBag;
 import tz.co.chambaka.glyt.domain.TrackingToken;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
-import tz.co.chambaka.glyt.domain.enums.ShipmentStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.support.ServiceTestData;
 import tz.co.chambaka.glyt.support.TestFixtures;
@@ -55,11 +55,8 @@ class PublicTrackServiceTest {
     }
 
     @Test
-    void trackReturnsFiveBriefEvents() {
-        Bag bag = bag(BagStatus.RECEIVED_ZNZ, "tok", null);
-        Shipment shipment = new Shipment();
-        shipment.setStatus(ShipmentStatus.PAYMENT_COMPLETED);
-        bag.setShipment(shipment);
+    void trackReturnsBrdFiveEvents() {
+        bag(BagStatus.RECEIVED_ZNZ, "tok", null);
 
         PublicTrack track = service.track("GL-1", "tok");
 
@@ -68,38 +65,44 @@ class PublicTrackServiceTest {
         assertThat(track.lastUpdated()).isEqualTo("05 Jan 2026, 11:30");
         assertThat(track.timeline()).extracting(TimelineStep::label).containsExactly(
                 "Collected at Kilimanjaro",
-                "Payment completed",
-                "Departed to Zanzibar",
-                "Arrived in Zanzibar",
-                "Delivered to hotel"
+                "Departed for Zanzibar",
+                "Received in Zanzibar",
+                "In Transit to Hotel",
+                "Delivered at Hotel"
         );
-        assertThat(done(track)).isEqualTo(4);
-        assertThat(track.timeline().get(1).done()).isTrue();
-        assertThat(track.timeline().get(4).done()).isFalse();
+        // Collected + Departed (implied by ZNZ receipt) + Received
+        assertThat(done(track)).isEqualTo(3);
+        assertThat(track.timeline().get(3).done()).isFalse();
         assertThat(track.pickup().name()).isEqualTo("Test desk");
     }
 
     @Test
-    void paymentStepRequiresShipmentGate() {
+    void airlineHandoverAloneDoesNotCompleteDeparted() {
         bag(BagStatus.HANDED_AIRLINE, "tok", null);
-        PublicTrack unpaid = service.track("GL-1", "tok");
-        assertThat(unpaid.timeline().get(1).done()).isFalse();
-        // Collected + Departed (payment still open)
-        assertThat(done(unpaid)).isEqualTo(2);
+        PublicTrack track = service.track("GL-1", "tok");
+        assertThat(track.timeline().get(0).done()).isTrue();
+        assertThat(track.timeline().get(1).done()).isFalse();
+        assertThat(done(track)).isEqualTo(1);
+    }
 
+    @Test
+    void confirmedManifestDepartureCompletesDepartedEvent() {
         Bag bag = bag(BagStatus.HANDED_AIRLINE, "tok", null);
-        Shipment shipment = new Shipment();
-        shipment.setStatus(ShipmentStatus.DISPATCHED);
-        bag.setShipment(shipment);
-        assertThat(service.track("GL-1", "tok").timeline().get(1).done()).isTrue();
+        Manifest manifest = new Manifest();
+        manifest.setDepartedAt(Instant.parse("2026-01-06T10:00:00Z"));
+        ManifestBag link = new ManifestBag();
+        link.setManifest(manifest);
+        link.setBag(bag);
+        bag.setManifestLink(link);
+
+        PublicTrack track = service.track("GL-1", "tok");
+        assertThat(track.timeline().get(1).done()).isTrue();
+        assertThat(done(track)).isEqualTo(2);
     }
 
     @Test
     void deliveredHotelCompletesTimeline() {
-        Bag bag = bag(BagStatus.DELIVERED_HOTEL, "tok", null);
-        Shipment shipment = new Shipment();
-        shipment.setStatus(ShipmentStatus.DISPATCHED);
-        bag.setShipment(shipment);
+        bag(BagStatus.DELIVERED_HOTEL, "tok", null);
         assertThat(done(service.track("GL-1", "tok"))).isEqualTo(5);
     }
 

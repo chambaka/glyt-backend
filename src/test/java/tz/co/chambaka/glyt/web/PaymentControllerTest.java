@@ -125,17 +125,23 @@ class PaymentControllerTest {
     @Test
     void webhookPassesProviderAndSecret() {
         PaymentWebhookRequest request = mock(PaymentWebhookRequest.class);
-        when(payments.handleWebhook("mobile-money", request, "s3cret")).thenReturn(view);
-        assertThat(controller.webhook("mobile-money", request, "s3cret")).isSameAs(view);
+        when(payments.handleWebhook("mobile-money", request, "s3cret", null)).thenReturn(view);
+        assertThat(controller.webhook("mobile-money", request, "s3cret", null)).isSameAs(view);
     }
 
     @Test
     void webhookAllowsMissingSecretAndPropagatesRejection() {
         PaymentWebhookRequest request = mock(PaymentWebhookRequest.class);
-        when(payments.handleWebhook("card", request, null))
+        when(payments.handleWebhook("card", request, null, null))
                 .thenThrow(new ApiException(HttpStatus.UNAUTHORIZED, "bad secret"));
-        assertThatThrownBy(() -> controller.webhook("card", request, null))
+        assertThatThrownBy(() -> controller.webhook("card", request, null, null))
                 .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.status()).isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void revenueQueueDelegates() {
+        when(payments.revenueQueue()).thenReturn(List.of());
+        assertThat(controller.revenueQueue()).isEmpty();
     }
 
     @Test

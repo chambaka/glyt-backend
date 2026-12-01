@@ -5,12 +5,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tz.co.chambaka.glyt.domain.Bag;
 import tz.co.chambaka.glyt.domain.BaggageException;
+import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Manifest;
+import tz.co.chambaka.glyt.domain.PaymentTransaction;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.repo.BaggageExceptionRepository;
+import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.ManifestBagRepository;
 import tz.co.chambaka.glyt.repo.ManifestRepository;
+import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.StorageLocationRepository;
 import tz.co.chambaka.glyt.web.ApiException;
 
@@ -28,6 +32,8 @@ public class ReportService {
     private final BaggageExceptionRepository exceptions;
     private final StorageLocationRepository storage;
     private final ManifestBagRepository links;
+    private final BookingRepository bookings;
+    private final PaymentTransactionRepository payments;
     private final PortalDepthService portal;
 
     public ReportService(
@@ -36,6 +42,8 @@ public class ReportService {
             BaggageExceptionRepository exceptions,
             StorageLocationRepository storage,
             ManifestBagRepository links,
+            BookingRepository bookings,
+            PaymentTransactionRepository payments,
             PortalDepthService portal
     ) {
         this.bags = bags;
@@ -43,6 +51,8 @@ public class ReportService {
         this.exceptions = exceptions;
         this.storage = storage;
         this.links = links;
+        this.bookings = bookings;
+        this.payments = payments;
         this.portal = portal;
     }
 
@@ -57,6 +67,7 @@ public class ReportService {
             case "exceptions" -> exceptionReport();
             case "daily" -> movement(LocalDate.now(DAR), LocalDate.now(DAR), status);
             case "collections" -> collections(start, end);
+            case "sales", "channel-conversion" -> salesReport(start, end);
             case "audits" -> portal.auditsCsv();
             default -> throw new ApiException(HttpStatus.BAD_REQUEST, "Report type is not recognised.");
         };
@@ -150,6 +161,38 @@ public class ReportService {
                 continue;
             }
             csv.append(row(List.of(bag.getCode(), bag.getCustomer().getFullName(), bag.getUpdatedAt().toString(), "yes")));
+        }
+        return csv.toString();
+    }
+
+    /** Bookings / paid conversion by channel, source, partner (BRD §09 / §23). */
+    private String salesReport(LocalDate start, LocalDate end) {
+        StringBuilder csv = new StringBuilder(
+                "booking,channel,source,referral,partner_id,status,currency,paid_amount_minor,payment_status,provider,external_ref,created_at\n");
+        for (Booking booking : bookings.findAll()) {
+            if (!inRange(booking.getCreatedAt().atZone(DAR).toLocalDate(), start, end)) {
+                continue;
+            }
+            PaymentTransaction paid = payments.findAllByOrderByCreatedAtDesc().stream()
+                    .filter(tx -> tx.getBooking() != null && booking.getId().equals(tx.getBooking().getId()))
+                    .filter(tx -> "SUCCEEDED".equals(tx.getStatus()) || "PARTIALLY_REFUNDED".equals(tx.getStatus())
+                            || "REFUNDED".equals(tx.getStatus()))
+                    .findFirst()
+                    .orElse(null);
+            csv.append(row(List.of(
+                    booking.getBookingNumber(),
+                    booking.getChannel() == null ? "" : booking.getChannel(),
+                    booking.getAcquisitionSource() == null ? "" : booking.getAcquisitionSource(),
+                    booking.getReferralCode() == null ? "" : booking.getReferralCode(),
+                    booking.getPartner() == null ? "" : String.valueOf(booking.getPartner().getId()),
+                    booking.getStatus(),
+                    paid == null ? "" : paid.getCurrency(),
+                    paid == null ? "0" : String.valueOf(paid.getAmountMinor()),
+                    paid == null ? "" : paid.getStatus(),
+                    paid == null ? "" : paid.getProvider(),
+                    paid == null || paid.getExternalRef() == null ? "" : paid.getExternalRef(),
+                    booking.getCreatedAt().toString()
+            )));
         }
         return csv.toString();
     }

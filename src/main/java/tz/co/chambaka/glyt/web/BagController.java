@@ -22,6 +22,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.BagDetail;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BagSummary;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CorrectRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateBagRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.DeliverHotelRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PhotoView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ReceiveRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ReleaseRequest;
@@ -110,8 +111,8 @@ public class BagController {
     }
 
     @PostMapping("/{id}/deliver-hotel")
-    public BagDetail deliverHotel(@PathVariable Long id) {
-        return bags.deliverHotel(id);
+    public BagDetail deliverHotel(@PathVariable Long id, @RequestBody DeliverHotelRequest request) {
+        return bags.deliverHotel(id, request);
     }
 
     @PostMapping("/{id}/cancel")

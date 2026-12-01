@@ -81,6 +81,7 @@ app:
     crdb-merchant-id: ${CRDB_MERCHANT_ID:}
     crdb-access-key: ${CRDB_ACCESS_KEY:}
     crdb-profile-id: ${CRDB_PROFILE_ID:}
+    crdb-checkout-url: ${CRDB_CHECKOUT_URL:https://secureacceptance.cybersource.com/pay}
 
 management:
   endpoints:

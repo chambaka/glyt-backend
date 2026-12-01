@@ -188,12 +188,14 @@ class ManifestServiceTest {
         assertThat(draft.eligible().get(0).code()).isEqualTo("GL-9");
         assertThat(draft.bags()).hasSize(2);
         assertThat(draft.handoverAt()).isNull();
+        assertThat(draft.departedAt()).isNull();
 
         Manifest handed = manifest(ManifestStatus.HANDED_OVER);
         handed.setHandoverAt(java.time.Instant.parse("2026-01-10T10:00:00Z"));
         ManifestView handedView = service.get(1L);
         assertThat(handedView.eligible()).isEmpty();
         assertThat(handedView.handoverAt()).isEqualTo("2026-01-10T10:00:00Z");
+        assertThat(handedView.departedAt()).isNull();
     }
 
     @Test

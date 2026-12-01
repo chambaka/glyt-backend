@@ -84,7 +84,7 @@ class OpsEnumsTest {
     @Test
     void custodyEventTypeValues() {
         assertThat(CustodyEventType.values()).extracting(Enum::name).containsExactly(
-                "KIA_INTAKE", "SECURITY_SEAL", "AIRLINE_HANDOVER", "ZNZ_RECEIPT", "STORAGE",
+                "KIA_INTAKE", "SECURITY_SEAL", "AIRLINE_HANDOVER", "FLIGHT_DEPARTURE", "ZNZ_RECEIPT", "STORAGE",
                 "READY_FOR_COLLECTION", "CUSTOMER_RELEASE", "HOTEL_TRANSIT", "HOTEL_DELIVERY",
                 "STATUS_CORRECTION", "CANCELLED");
     }

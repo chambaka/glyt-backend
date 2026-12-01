@@ -119,6 +119,16 @@ public class BagService {
         if (!"OPEN".equals(booking.getStatus())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Bags can only be registered on confirmed (paid) open bookings.");
         }
+        if (booking.getQuotation() != null) {
+            int quoted = booking.getQuotation().getBagCount();
+            int existing = bags.findByBookingId(booking.getId()).size();
+            if (quoted > 0 && existing >= quoted && !booking.isAmendmentApproved()) {
+                booking.setIntakeHoldReason("Extra bag beyond quoted count — Admin amendment approval required.");
+                bookings.save(booking);
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Bag count exceeds the quotation. Admin amendment approval is required before registering another bag.");
+            }
+        }
         Bag bag = new Bag();
         bag.setCode(codes.next("bag", "BG-", 6));
         bag.setCustomer(booking.getCustomer());
@@ -150,6 +160,15 @@ public class BagService {
         requirePhoto(id, PhotoStage.KIA_FULL, "Full baggage photo");
         requirePhoto(id, PhotoStage.KIA_TAG, "Baggage tag photo");
         double weight = weight(request.weightKg());
+        Booking booking = bag.getBooking();
+        double overweightLimit = properties.ops().overweightKg();
+        if (weight > overweightLimit && booking != null && !booking.isAmendmentApproved()) {
+            booking.setIntakeHoldReason("Overweight bag (" + weight + " kg) pending Admin amendment — no auto surcharge.");
+            bookings.save(booking);
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Bag exceeds " + (int) overweightLimit
+                            + " kg. Intake is held pending Admin amendment approval (no automatic surcharge).");
+        }
         BagCondition condition = Texts.parse(BagCondition.class, request.condition(), "Bag condition");
         if (condition == BagCondition.DAMAGED) {
             Texts.required(request.damageNote(), "Damage note");
@@ -336,22 +355,33 @@ public class BagService {
     }
 
     @Transactional
-    public BagDetail deliverHotel(Long id) {
+    public BagDetail deliverHotel(Long id, tz.co.chambaka.glyt.web.dto.GlytDtos.DeliverHotelRequest request) {
         staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.IN_TRANSIT_HOTEL);
         requirePhoto(id, PhotoStage.HOTEL_DELIVERY, "Hotel delivery photo");
+        if (request == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Hotel staff name and handover date are required.");
+        }
+        String staffName = Texts.required(request.hotelStaffFullName(), "Hotel staff full name");
+        String handoverDate = Texts.date(request.handoverDate(), "Handover date");
+        if (!request.authorityVerified()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Confirm the recipient is authorised before delivery.");
+        }
         String hotel = bag.getBooking() == null || bag.getBooking().getZanzibarHotel() == null
                 ? "hotel"
                 : bag.getBooking().getZanzibarHotel().trim();
+        String extra = request.notes() == null || request.notes().isBlank() ? "" : ". " + request.notes().trim();
+        String evidence = "Delivered to " + hotel + " · received by " + staffName + " on " + handoverDate + extra;
         BagStatus previous = bag.getStatus();
         bag.setStatus(BagStatus.DELIVERED_HOTEL);
         bag.setCurrentLocation("HOTEL");
         bag.setUpdatedAt(Instant.now());
-        journal.custody(bag, actor, CustodyEventType.HOTEL_DELIVERY, "HOTEL", "Delivered to " + hotel,
+        journal.custody(bag, actor, CustodyEventType.HOTEL_DELIVERY, "HOTEL", evidence,
                 bag.getSealNumber(), previous, BagStatus.DELIVERED_HOTEL);
-        journal.audit(bag, actor, "ZNZ", "delivered to hotel", previous.name(), BagStatus.DELIVERED_HOTEL.name());
+        journal.audit(bag, actor, "ZNZ", "delivered to hotel · " + staffName + " · " + handoverDate,
+                previous.name(), BagStatus.DELIVERED_HOTEL.name());
         notifications.enqueue("EMAIL", bag.getCustomer().getEmail(), "BAG_DELIVERED_HOTEL",
                 "{\"bagCode\":\"" + bag.getCode() + "\",\"hotel\":\"" + hotel.replace("\"", "") + "\",\"trackUrl\":\""
                         + queries.trackingUrl(bag) + "\"}");

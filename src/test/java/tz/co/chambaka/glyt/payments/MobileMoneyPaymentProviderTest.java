@@ -48,7 +48,8 @@ class MobileMoneyPaymentProviderTest {
     void initiateUsesMobileMoneyCheckoutBase() {
         AppProperties custom = new AppProperties(
                 properties.jwt(), properties.cors(), properties.storage(), properties.ops(), properties.seed(), properties.mail(),
-                new AppProperties.Payments(true, "s", "http://mm.example", "http://card.example", "CRDB_LIPA_HAPA", "", "", ""));
+                new AppProperties.Payments(true, "s", "http://mm.example", "http://card.example", "CRDB_LIPA_HAPA",
+                        "", "", "", "https://secureacceptance.cybersource.com/pay"));
 
         InitiateResult result = new MobileMoneyPaymentProvider(custom).initiate(tx(3));
 

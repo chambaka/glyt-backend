@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import tz.co.chambaka.glyt.service.ManifestPdfService;
 import tz.co.chambaka.glyt.service.ManifestService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AddBagsRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ConfirmDepartureRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateManifestRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ManifestView;
 
@@ -101,6 +102,12 @@ class ManifestControllerTest {
     void handoverDelegates() {
         when(manifests.handover(1L)).thenReturn(view);
         assertThat(controller.handover(1L)).isSameAs(view);
+    }
+
+    @Test
+    void confirmDepartureDelegates() {
+        when(manifests.confirmDeparture(1L, new ConfirmDepartureRequest("left"))).thenReturn(view);
+        assertThat(controller.confirmDeparture(1L, new ConfirmDepartureRequest("left"))).isSameAs(view);
     }
 
     @Test

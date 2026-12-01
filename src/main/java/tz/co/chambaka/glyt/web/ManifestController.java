@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tz.co.chambaka.glyt.service.ManifestPdfService;
 import tz.co.chambaka.glyt.service.ManifestService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AddBagsRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ConfirmDepartureRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateManifestRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ManifestView;
 
@@ -78,6 +79,14 @@ public class ManifestController {
     @PostMapping("/{id}/handover")
     public ManifestView handover(@PathVariable Long id) {
         return manifests.handover(id);
+    }
+
+    @PostMapping("/{id}/confirm-departure")
+    public ManifestView confirmDeparture(
+            @PathVariable Long id,
+            @RequestBody(required = false) ConfirmDepartureRequest request
+    ) {
+        return manifests.confirmDeparture(id, request == null ? new ConfirmDepartureRequest(null) : request);
     }
 
     @PostMapping("/{id}/missing")

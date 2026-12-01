@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Finance Officer Guide</title>
+  <style>
+    :root {
+      --navy: #002050;
+      --navy-soft: #0a3366;
+      --cyan: #00a8e8;
+      --cyan-deep: #0090c8;
+      --cyan-soft: #e6f7fd;
+      --mist: #f5fafc;
+      --text: #243a52;
+      --muted: #5a7188;
+      --line: rgba(0, 32, 80, 0.12);
+      --ok: #1f7a4d;
+      --warn: #b86a12;
+      --err: #b42318;
+      --radius: 14px;
+      --font: "Manrope", "Segoe UI", sans-serif;
+    }
+
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 10.5pt;
+      line-height: 1.5;
+      background: #fff;
+    }
+
+    h1, h2, h3 {
+      color: var(--navy);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.4em;
+    }
+
+    h1 { font-size: 28pt; line-height: 1.1; }
+    h2 { font-size: 18pt; }
+    h3 { font-size: 12.5pt; margin-top: 0.8em; }
+
+    p { margin: 0 0 0.8em; }
+    ul, ol { margin: 0 0 1em; padding-left: 1.2em; }
+    li { margin-bottom: 0.35em; }
+    strong { color: var(--navy); }
+    code {
+      background: var(--cyan-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
+    .muted { color: var(--muted); }
+    .kicker {
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .cover {
+      height: 255mm;
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      border-radius: 18px;
+      background:
+        radial-gradient(900px 420px at 0% 0%, rgba(0, 168, 232, 0.28), transparent 55%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 55%, #001536 100%);
+      color: #fff;
+    }
+    .cover .logo-plate {
+      display: inline-flex;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      width: fit-content;
+    }
+    .cover .logo-plate img { height: 48px; display: block; }
+    .cover .route {
+      margin-top: 18px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(230, 247, 253, 0.72);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .cover h1 {
+      color: #fff;
+      font-size: 34pt;
+      margin-top: 28px;
+      max-width: 14ch;
+    }
+    .cover .lede {
+      max-width: 34rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5pt;
+    }
+    .cover-parts {
+      list-style: none;
+      padding: 0;
+      margin: 22px 0 0;
+      max-width: 34rem;
+    }
+    .cover-parts li {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.92rem;
+      margin: 0;
+    }
+    .cover-parts b { color: var(--cyan); margin-right: 8px; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 18px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.92rem;
+    }
+
+    .toc {
+      page-break-after: always;
+      padding-top: 4px;
+    }
+    .page {
+      padding-top: 8px;
+      margin-bottom: 10px;
+    }
+    .page + .page {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 6px;
+    }
+
+    .part-divider {
+      min-height: 52mm;
+      page-break-before: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12mm 8mm;
+      margin: 0 0 12px;
+      border-radius: 18px;
+      background:
+        radial-gradient(700px 360px at 100% 0%, rgba(0, 168, 232, 0.22), transparent 60%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #fff;
+    }
+    .part-divider .letter {
+      font-size: 56pt;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+    }
+    .part-divider h2 { color: #fff; font-size: 22pt; margin-top: 8px; }
+    .part-divider p { color: rgba(255, 255, 255, 0.82); max-width: 32rem; font-size: 11pt; margin-bottom: 0; }
+
+    .toc-card, .info-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, var(--mist));
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+    }
+    .toc-card h3, .info-card h3 {
+      margin-top: 0;
+      color: var(--cyan-deep);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+    }
+    .info-card h3.plain {
+      color: var(--navy);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 12pt;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-list li {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+    }
+    .toc-list li:last-child { border-bottom: none; }
+    .toc-list .num { color: var(--cyan-deep); font-weight: 700; display: inline-block; min-width: 2.2em; }
+
+    .shot {
+      margin: 12px auto 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(0, 32, 80, 0.08);
+      break-inside: avoid;
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot.narrow { width: 58%; }
+    .shot.medium { width: 72%; }
+    .shot.phone {
+      width: 34%;
+      max-width: 260px;
+      margin-left: auto;
+      margin-right: auto;
+      border-radius: 22px;
+    }
+    .caption {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 4px 0 10px;
+      text-align: center;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--cyan-soft);
+      color: var(--navy);
+      border: 1px solid rgba(0, 168, 232, 0.28);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .callout {
+      border-left: 4px solid var(--cyan);
+      background: var(--cyan-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: rgba(184, 106, 18, 0.08); }
+    .callout.ok { border-left-color: var(--ok); background: rgba(31, 122, 77, 0.08); }
+    .callout.err { border-left-color: var(--err); background: rgba(180, 35, 24, 0.07); }
+
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 0.92em;
+      break-inside: avoid;
+    }
+    table.grid th, table.grid td {
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.grid th { background: var(--navy); color: #fff; font-weight: 700; }
+    table.grid tr:nth-child(even) td { background: var(--mist); }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 12px 0 16px; }
+    .flow .step {
+      flex: 1 1 18%;
+      min-width: 28mm;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--cyan);
+      border-radius: 10px;
+      background: var(--mist);
+      padding: 8px 9px;
+      font-size: 0.86rem;
+      break-inside: avoid;
+    }
+    .flow .step b { display: block; color: var(--navy); margin-bottom: 2px; }
+    .flow .step .who { color: var(--cyan-deep); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .steps-tight ol { margin-bottom: 0.6em; }
+    .steps-tight li { margin-bottom: 0.25em; }
+
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .screen-desc {
+      border: 1px dashed rgba(0, 168, 232, 0.45);
+      border-radius: 12px;
+      background: var(--mist);
+      padding: 12px 14px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .screen-desc strong { color: var(--navy); }
+
+    ul.checklist { list-style: none; padding-left: 0; }
+    ul.checklist li::before { content: "☐ "; color: var(--cyan-deep); font-weight: 700; }
+
+    @media print {
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Part E · Finance officer day · Ops console</div>
+      <h1>Finance officer guide</h1>
+      <p class="lede">
+        Clear SUBMITTED shipments with four mandatory cargo documents, mark Payment Completed,
+        keep customer PSP revenue separate, and use the Revenue queue for commercial receipts.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Two payment models — do not confuse them</li>
+        <li><b>02</b> Morning: find SUBMITTED shipments</li>
+        <li><b>03</b> Upload four required documents</li>
+        <li><b>04</b> Mark Payment Completed</li>
+        <li><b>05</b> Revenue queue (customer receipts)</li>
+        <li><b>06</b> Checklist, roles, troubleshooting</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>Audience</div><div>FINANCE_OFFICER · Admin</div></div>
+      <div><div>Login (UAT)</div><div>finance@golyt.co.tz</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Before you start</div>
+    <h2>Two different payments</h2>
+    <p>
+      Travellers and partners pay the <strong>GoLyt service fee</strong> through the PSP (Card via CRDB /
+      mobile money) so a booking becomes <code>OPEN</code>. That is <em>not</em> your job.
+    </p>
+    <p>
+      Finance owns the <strong>cargo / airline payment</strong> for each shipment of sealed bags.
+      Until you mark <strong>Payment Completed</strong>, KIA cannot hand bags to the airline.
+    </p>
+    <div class="two-col">
+      <div class="info-card">
+        <h3 class="plain">1. Traveller / partner PSP</h3>
+        <ul class="steps-tight">
+          <li>Moves booking <code>PENDING_PAYMENT</code> → <code>OPEN</code></li>
+          <li>Card via CRDB Lipa Hapa preferred</li>
+          <li>Visible in Payments / Revenue queue</li>
+          <li><strong>Not</strong> on public five-event Track</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3 class="plain">2. Finance cargo Payment Completed</h3>
+        <ul class="steps-tight">
+          <li>Shipment <code>SUBMITTED</code> → <code>PAYMENT_COMPLETED</code></li>
+          <li>Requires four uploads</li>
+          <li>ADMIN / FINANCE only</li>
+          <li>Unlocks airline dispatch / handover</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      Keep two mental ledgers: <em>customer revenue</em> (PSP / Revenue queue) vs
+      <em>supplier cargo clearance</em> (Shipments docs). Mixing them causes wrong escalations to CX.
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">01</div>
+    <h2>Where Finance sits</h2>
+    <p>KIA submits. Finance unlocks. KIA dispatches. Public Track never shows Payment Completed.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part E · Finance</div>
+    <h2>Corridor position</h2>
+    <div class="flow">
+      <div class="step"><span class="who">1</span><b>KIA</b>Seal bags</div>
+      <div class="step"><span class="who">2</span><b>KIA</b>DRAFT shipment</div>
+      <div class="step"><span class="who">3</span><b>KIA</b>Submit</div>
+      <div class="step"><span class="who">4</span><b>Finance</b>Four docs</div>
+      <div class="step"><span class="who">5</span><b>Finance</b>Payment Completed</div>
+      <div class="step"><span class="who">6</span><b>KIA</b>Manifest / handover</div>
+    </div>
+    <div class="callout err">
+      <strong>Hard gate.</strong> Airline handover fails for any bag whose shipment is not
+      <code>PAYMENT_COMPLETED</code> (or already <code>DISPATCHED</code>).
+    </div>
+    <h3>Status cheat sheet</h3>
+    <table class="grid">
+      <tr><th>Status</th><th>Owner</th><th>What it means for Finance</th></tr>
+      <tr><td><code>DRAFT</code></td><td>KIA</td><td>Not in your queue yet</td></tr>
+      <tr><td><code>SUBMITTED</code></td><td>Finance</td><td><strong>Your inbox</strong> — upload docs, then Mark Payment Completed</td></tr>
+      <tr><td><code>PAYMENT_COMPLETED</code></td><td>KIA next</td><td>Gate open for manifest / handover</td></tr>
+      <tr><td><code>DISPATCHED</code></td><td>Closed</td><td>Bags handed to airline</td></tr>
+      <tr><td><code>CANCELLED</code></td><td>—</td><td>Do not process; confirm with KIA / Admin</td></tr>
+    </table>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">02</div>
+    <h2>Daily shipment workflow</h2>
+    <p>Filter SUBMITTED, review totals, upload four docs, mark paid.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part E · Finance</div>
+    <h2>E1. Morning: find SUBMITTED shipments</h2>
+    <ol>
+      <li>Sign in as <code>finance@golyt.co.tz</code> (or ADMIN) on the ops console.</li>
+      <li>Open <strong>Shipments</strong>. Filter status <code>SUBMITTED</code>
+        (KIA has already built a draft from sealed bags and submitted — Finance is emailed).</li>
+      <li>Open each shipment and confirm bag/weight totals match accompanying manifest expectations.</li>
+      <li>Refresh during the shift as new submissions arrive.</li>
+    </ol>
+
+    <h2>E2. Upload the four required documents</h2>
+    <table class="grid">
+      <tr><th>Document</th><th>System type</th><th>What it proves</th></tr>
+      <tr><td>Invoice</td><td><code>INVOICE</code></td><td>Airline/cargo invoice for the sector</td></tr>
+      <tr><td>AWB</td><td><code>AWB</code></td><td>Air waybill KIA → ZNZ</td></tr>
+      <tr><td>GoLyt proof</td><td><code>PAYMENT_PROOF</code></td><td>Bank/MM proof that GoLyt paid cargo</td></tr>
+      <tr><td>Cargo receipt</td><td><code>LPO</code></td><td>Local purchase order / cargo booking authority</td></tr>
+    </table>
+    <ol>
+      <li>Open the shipment detail. Check the <strong>Missing</strong> list for any of the four types.</li>
+      <li>For each type: choose type, pick PDF or image, Upload. Replacing a type overwrites the previous file.</li>
+      <li>All four must be present before the payment button enables.</li>
+    </ol>
+    <div class="callout warn">
+      <strong>Mark Payment Completed</strong> stays disabled until all four uploads are present.
+      Missing any one document blocks the button by design (UAT-08).
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part E · Finance</div>
+    <h2>E3. Mark Payment Completed</h2>
+    <ol>
+      <li>After all four files are attached, click <strong>Mark Payment Completed</strong>.</li>
+      <li>Status becomes <code>PAYMENT_COMPLETED</code>; KIA is notified that airline dispatch/handover may proceed.</li>
+      <li>This is <strong>not</strong> the traveller’s CRDB service fee — that already happened when the booking became <code>OPEN</code>.</li>
+      <li>You may still upload / replace documents while status is <code>PAYMENT_COMPLETED</code> (corrections).</li>
+      <li>You cannot mark Payment Completed again — status must already be <code>SUBMITTED</code>.</li>
+    </ol>
+    <div class="callout">
+      <strong>Totals can change.</strong> If KIA adjusts bags after submit, you may get a
+      <code>SHIPMENT_TOTALS_CHANGED</code> alert. Re-check that uploaded documents still match the new bag count and weight.
+    </div>
+    <div class="callout ok">
+      Public tracking does <strong>not</strong> show Payment Completed — that gate is internal for airline dispatch.
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">03</div>
+    <h2>Revenue queue</h2>
+    <p>Customer and partner PSP receipts — separate from cargo docs.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part E · Finance</div>
+    <h2>E4. Revenue queue (customer receipts)</h2>
+    <ol>
+      <li>Open <strong>Payments → Revenue queue</strong> (ADMIN / FINANCE).</li>
+      <li>Review succeeded customer/partner PSP receipts by channel and partner attribution.</li>
+      <li>Export reconcile CSV as needed for accounting.</li>
+      <li>Cross-check commercial volume with <strong>Reports → Sales by channel</strong>.</li>
+    </ol>
+    <div class="screen-desc">
+      <strong>Revenue queue:</strong> Succeeded <em>customer</em> receipts only — not supplier cargo documents.
+      Use alongside All payments for PSP troubleshooting; refunds remain ADMIN-only.
+    </div>
+    <h3>Notifications you may see</h3>
+    <ul>
+      <li><code>SHIPMENT_SUBMITTED</code> — new work in the Finance inbox</li>
+      <li><code>SHIPMENT_TOTALS_CHANGED</code> — bag count or weight changed; re-check documents</li>
+      <li>KIA receives <code>SHIPMENT_PAYMENT_COMPLETED</code> when you open the gate</li>
+    </ul>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part E · Finance</div>
+    <h2>E5. Printable checklist</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Per SUBMITTED shipment</h3>
+        <ul class="checklist">
+          <li>Opened shipment detail</li>
+          <li>Bag count and weight make sense</li>
+          <li>LPO uploaded</li>
+          <li>AWB uploaded</li>
+          <li>INVOICE uploaded</li>
+          <li>PAYMENT_PROOF uploaded</li>
+          <li>Mark Payment Completed clicked</li>
+          <li>Status shows PAYMENT_COMPLETED</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>End of shift</h3>
+        <ul class="checklist">
+          <li>No SUBMITTED rows left unpaid without a reason</li>
+          <li>Totals-changed alerts reviewed</li>
+          <li>Revenue queue export if required</li>
+          <li>Hand-off note if any stuck</li>
+          <li>KIA aware of holds before last flight</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>E6. Roles and troubleshooting</h2>
+    <table class="grid">
+      <tr><th>Role</th><th>Create / submit</th><th>Docs / Payment Completed</th><th>Airline dispatch</th></tr>
+      <tr><td>KIA_OFFICER</td><td>Yes</td><td>No</td><td>Yes (after gate)</td></tr>
+      <tr><td>FINANCE_OFFICER</td><td>No</td><td>Yes</td><td>No</td></tr>
+      <tr><td>ADMIN</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>CX_OFFICER</td><td>No</td><td>No</td><td>No</td></tr>
+    </table>
+    <table class="grid">
+      <tr><th>Symptom</th><th>Likely cause</th><th>What to do</th></tr>
+      <tr><td>SUBMITTED list empty</td><td>KIA has not submitted</td><td>Ask KIA; check DRAFT filter</td></tr>
+      <tr><td>Cannot Mark Payment Completed</td><td>Doc missing</td><td>Read Missing list; upload each type</td></tr>
+      <tr><td>Upload rejected</td><td>Still DRAFT or DISPATCHED</td><td>Only SUBMITTED / PAYMENT_COMPLETED accept docs</td></tr>
+      <tr><td>KIA handover fails</td><td>Not Payment Completed</td><td>Finish docs + mark paid</td></tr>
+      <tr><td>Totals changed alert</td><td>Bags changed after submit</td><td>Re-verify AWB / invoice / proof</td></tr>
+    </table>
+    <div class="callout warn">
+      Escalate to Admin if a shipment is stuck, needs cancel, or documents must be removed after DISPATCHED.
+      Do not invent a second shipment to bypass Payment Completed.
+    </div>
+    <p class="footer-note">
+      GoLyt Finance Officer Guide · Part E · BRD v2 ·
+      Source: docs/role-guides/golyt-finance-officer-guide.html
+    </p>
+  </section>
+</body>
+</html>

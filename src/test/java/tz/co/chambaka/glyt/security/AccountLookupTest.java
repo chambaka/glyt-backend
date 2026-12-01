@@ -5,9 +5,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
+import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.UserAccount;
+import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.CustomerAccountRepository;
+import tz.co.chambaka.glyt.repo.PartnerRepository;
 import tz.co.chambaka.glyt.repo.UserAccountRepository;
 import tz.co.chambaka.glyt.support.TestFixtures;
 
@@ -27,8 +30,11 @@ class AccountLookupTest {
     @Mock
     CustomerAccountRepository customers;
 
+    @Mock
+    PartnerRepository partners;
+
     private AccountLookup lookup() {
-        return new AccountLookup(users, customers);
+        return new AccountLookup(users, customers, partners);
     }
 
     private CustomerAccount customer(long version, boolean active) {
@@ -132,5 +138,39 @@ class AccountLookupTest {
         when(customers.findById(5L)).thenReturn(Optional.of(customer(3, true)));
 
         assertThat(lookup().load(new AuthUser(5L, "x", "x", Role.CUSTOMER, null, 0, false))).isNull();
+    }
+
+    // ---- partners ----
+
+    @Test
+    void partnerLoadsApprovedActiveAccount() {
+        Partner partner = new Partner();
+        partner.setId(9L);
+        partner.setEmail("partner@golyt.co.tz");
+        partner.setLegalName("Demo Partner");
+        partner.setActive(true);
+        partner.setStatus(PartnerStatus.APPROVED);
+        partner.setTokenVersion(1);
+        when(partners.findById(9L)).thenReturn(Optional.of(partner));
+
+        AuthUser loaded = lookup().load(new AuthUser(9L, "old", "old", Role.PARTNER, null, 1, false));
+
+        assertThat(loaded).isEqualTo(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner", Role.PARTNER, null, 1, false));
+        verifyNoInteractions(users, customers);
+    }
+
+    @Test
+    void partnerPendingOrInactiveReturnsNull() {
+        Partner partner = new Partner();
+        partner.setId(9L);
+        partner.setActive(true);
+        partner.setStatus(PartnerStatus.PENDING);
+        partner.setTokenVersion(0);
+        when(partners.findById(9L)).thenReturn(Optional.of(partner));
+        assertThat(lookup().load(new AuthUser(9L, "x", "x", Role.PARTNER, null, 0, false))).isNull();
+
+        partner.setStatus(PartnerStatus.APPROVED);
+        partner.setActive(false);
+        assertThat(lookup().load(new AuthUser(9L, "x", "x", Role.PARTNER, null, 0, false))).isNull();
     }
 }

@@ -9,15 +9,18 @@ import java.util.UUID;
 /**
  * Card channel for traveller service fees (website + KIA desk).
  * Production target: CRDB Bank Lipa Hapa online payment gateway (Visa / Mastercard / etc.).
- * Sandbox keeps a local complete URL until CRDB merchant credentials are wired.
+ * Sandbox (or blank merchant credentials) keeps a local complete URL until CRDB merchant
+ * credentials are wired; live mode uses {@link CrdbLipaHapaClient}.
  */
 @Component
 public class CardPaymentProvider implements PaymentProvider {
 
     private final AppProperties properties;
+    private final CrdbLipaHapaClient crdb;
 
-    public CardPaymentProvider(AppProperties properties) {
+    public CardPaymentProvider(AppProperties properties, CrdbLipaHapaClient crdb) {
         this.properties = properties;
+        this.crdb = crdb;
     }
 
     @Override
@@ -28,26 +31,25 @@ public class CardPaymentProvider implements PaymentProvider {
     @Override
     public InitiateResult initiate(PaymentTransaction transaction) {
         String ref = "CD-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
-        String processor = cardProcessor();
+        String processor = crdb.processorLabel();
+
+        if (crdb.isLiveConfigured()) {
+            CrdbLipaHapaClient.HostedCheckout hosted = crdb.buildHostedCheckout(transaction, ref);
+            return new InitiateResult(ref, hosted.checkoutUrl(), hosted.providerPayloadJson());
+        }
+
         String base = properties.payments().cardCheckoutBase();
         String checkout = base + "/complete?ref=" + ref + "&paymentId=" + transaction.getId();
         String payload = "{\"channel\":\"HOSTED_CHECKOUT\",\"provider\":\"" + processor
-                + "\",\"ref\":\"" + ref + "\",\"sandbox\":" + properties.payments().sandbox() + "}";
+                + "\",\"ref\":\"" + ref + "\",\"sandbox\":true}";
         return new InitiateResult(ref, checkout, payload);
     }
 
     @Override
     public RefundResult refund(PaymentTransaction transaction, long amountMinor, String reason) {
+        // Stub: record refund intent with CRDB provider label until merchant refund API is wired.
         String ref = "CDR-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
         return new RefundResult(ref, "{\"refundRef\":\"" + ref + "\",\"amountMinor\":" + amountMinor
-                + ",\"provider\":\"" + cardProcessor() + "\"}");
-    }
-
-    private String cardProcessor() {
-        String configured = properties.payments().cardProcessor();
-        if (configured == null || configured.isBlank()) {
-            return "CRDB_LIPA_HAPA";
-        }
-        return configured.trim().toUpperCase();
+                + ",\"provider\":\"" + crdb.processorLabel() + "\",\"intent\":true}");
     }
 }

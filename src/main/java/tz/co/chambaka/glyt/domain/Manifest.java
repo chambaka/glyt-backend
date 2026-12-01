@@ -57,6 +57,12 @@ public class Manifest {
 
     private Instant handoverAt;
 
+    /** Confirmed flight departure — distinct from airline custody handover (BRD v2). */
+    private Instant departedAt;
+
+    @Column(length = 2000)
+    private String departureNotes;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 }

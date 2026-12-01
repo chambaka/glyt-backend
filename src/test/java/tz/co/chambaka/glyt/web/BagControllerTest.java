@@ -18,6 +18,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.BagDetail;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BagSummary;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CorrectRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateBagRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.DeliverHotelRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PhotoView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ReceiveRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ReleaseRequest;
@@ -146,8 +147,9 @@ class BagControllerTest {
 
     @Test
     void deliverHotelDelegates() {
-        when(bags.deliverHotel(1L)).thenReturn(detail);
-        assertThat(controller.deliverHotel(1L)).isSameAs(detail);
+        var request = new DeliverHotelRequest("Hotel Staff", "2026-01-10", true, null);
+        when(bags.deliverHotel(1L, request)).thenReturn(detail);
+        assertThat(controller.deliverHotel(1L, request)).isSameAs(detail);
     }
 
     @Test

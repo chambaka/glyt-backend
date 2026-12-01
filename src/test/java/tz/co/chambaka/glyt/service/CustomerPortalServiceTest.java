@@ -65,6 +65,8 @@ class CustomerPortalServiceTest {
     @Mock CodeGenerator codes;
     @Mock NotificationService notifications;
     @Mock CustomerBookingService bookingViews;
+    @Mock PartnerService partners;
+    @Mock CxService cx;
 
     private CustomerPortalService service;
     private CustomerAccount account;
@@ -75,7 +77,8 @@ class CustomerPortalServiceTest {
     @BeforeEach
     void setUp() {
         service = new CustomerPortalService(auth, services, prices, quotations, bookings, bags, tickets, devices, codes,
-                notifications, bookingViews, new ObjectMapper());
+                notifications, bookingViews, partners, cx, new ObjectMapper());
+        when(partners.resolveReferralCodeIfKnown(any())).thenAnswer(invocation -> invocation.getArgument(0));
         customer = ServiceTestData.customer(1L);
         account = new CustomerAccount();
         account.setId(7L);
@@ -150,7 +153,7 @@ class CustomerPortalServiceTest {
         ObjectMapper broken = org.mockito.Mockito.mock(ObjectMapper.class);
         when(broken.writeValueAsString(any())).thenThrow(new IllegalStateException("boom"));
         CustomerPortalService brokenService = new CustomerPortalService(auth, services, prices, quotations, bookings, bags,
-                tickets, devices, codes, notifications, bookingViews, broken);
+                tickets, devices, codes, notifications, bookingViews, partners, cx, broken);
         brokenService.createQuote(new QuoteRequest(2L, 1), false);
         ArgumentCaptor<Quotation> saved = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(saved.capture());
@@ -200,7 +203,22 @@ class CustomerPortalServiceTest {
     // ---- createBooking ----
 
     private CustomerBookingRequest bookingRequest(Long quotationId) {
-        return new CustomerBookingRequest(quotationId, " KQ 1 ", "2026-03-01", "2026-03-02", "2026-03-04", " PW 1 ", null, " ", " Hotel ", " note ");
+        return bookingRequest(quotationId, " KQ 1 ", "2026-03-01", "2026-03-02", "2026-03-04", " PW 1 ", null, " ", " Hotel ", " note ",
+                null, null, null, null, null, null, true, true);
+    }
+
+    private static CustomerBookingRequest bookingRequest(
+            Long quotationId, String flight, String kia, String znz, String dep, String znzFlight,
+            String operator, String ref, String hotel, String notes,
+            String channel, String acquisitionSource, String referralCode,
+            Integer estimatedBagCount, Double estimatedWeightKgPerBag, String countryOfResidence,
+            Boolean termsAccepted, Boolean personalEffectsDeclared
+    ) {
+        return new CustomerBookingRequest(
+                quotationId, flight, kia, znz, dep, znzFlight, operator, ref, hotel, notes,
+                channel, acquisitionSource, referralCode, estimatedBagCount, estimatedWeightKgPerBag,
+                countryOfResidence, termsAccepted, personalEffectsDeclared
+        );
     }
 
     @Test
@@ -218,6 +236,9 @@ class CustomerPortalServiceTest {
         assertThat(saved.getValue().getBookingNumber()).isEqualTo("BK-000009");
         assertThat(saved.getValue().getBookingReference()).isNull();
         assertThat(saved.getValue().getZanzibarHotel()).isEqualTo("Hotel");
+        assertThat(saved.getValue().getChannel()).isEqualTo("INDIVIDUAL");
+        assertThat(saved.getValue().isPersonalEffectsDeclared()).isTrue();
+        assertThat(saved.getValue().getTermsAcceptedAt()).isNotNull();
         verify(notifications).enqueue(eq("EMAIL"), eq("jane@example.com"), eq("BOOKING_CREATED"), eq("{\"bookingNumber\":\"BK-000009\"}"));
     }
 
@@ -250,15 +271,30 @@ class CustomerPortalServiceTest {
     }
 
     @Test
+    void createBookingRequiresTermsAndPersonalEffects() {
+        when(quotations.findById(4L)).thenReturn(Optional.of(quotation(account, null)));
+        api(() -> service.createBooking(bookingRequest(4L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null,
+                        null, null, null, null, null, null, false, true)),
+                HttpStatus.BAD_REQUEST, "accept the terms");
+        api(() -> service.createBooking(bookingRequest(4L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null,
+                        null, null, null, null, null, null, true, false)),
+                HttpStatus.BAD_REQUEST, "personal effects");
+    }
+
+    @Test
     void createBookingValidatesTravelFields() {
         when(quotations.findById(4L)).thenReturn(Optional.of(quotation(account, null)));
-        api(() -> service.createBooking(new CustomerBookingRequest(4L, null, "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
+        api(() -> service.createBooking(bookingRequest(4L, null, "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null,
+                        null, null, null, null, null, null, true, true)),
                 HttpStatus.BAD_REQUEST, "International arrival flight");
-        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "x", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null)),
+        api(() -> service.createBooking(bookingRequest(4L, "KQ", "x", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null,
+                        null, null, null, null, null, null, true, true)),
                 HttpStatus.BAD_REQUEST, "KIA arrival date");
-        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "2026-03-01", "x", "2026-03-04", null, null, null, "Hotel", null)),
+        api(() -> service.createBooking(bookingRequest(4L, "KQ", "2026-03-01", "x", "2026-03-04", null, null, null, "Hotel", null,
+                        null, null, null, null, null, null, true, true)),
                 HttpStatus.BAD_REQUEST, "Zanzibar travel date");
-        api(() -> service.createBooking(new CustomerBookingRequest(4L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, null, null)),
+        api(() -> service.createBooking(bookingRequest(4L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, null, null,
+                        null, null, null, null, null, null, true, true)),
                 HttpStatus.BAD_REQUEST, "Zanzibar hotel");
     }
 
@@ -338,6 +374,7 @@ class CustomerPortalServiceTest {
     @Test
     void createTicketWithoutBag() {
         SupportTicketView view = service.createTicket(new SupportTicketRequest(" Help ", " Please ", null));
+        verify(cx).openFromSupportTicket(any(SupportTicket.class));
         assertThat(view.subject()).isEqualTo("Help");
         assertThat(view.bagId()).isNull();
         assertThat(view.id()).isEqualTo(6L);

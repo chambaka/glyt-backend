@@ -80,12 +80,12 @@ class BagStatusTest {
             "BOOKED,Booking confirmed",
             "RECEIVED_KIA,Collected at Kilimanjaro",
             "SEALED,Collected at Kilimanjaro",
-            "HANDED_AIRLINE,Departed to Zanzibar",
-            "RECEIVED_ZNZ,Arrived in Zanzibar",
+            "HANDED_AIRLINE,With airline",
+            "RECEIVED_ZNZ,Received in Zanzibar",
             "STORED,In Zanzibar",
             "READY,In Zanzibar",
-            "IN_TRANSIT_HOTEL,On the way to your hotel",
-            "DELIVERED_HOTEL,Delivered to hotel",
+            "IN_TRANSIT_HOTEL,In transit to hotel",
+            "DELIVERED_HOTEL,Delivered at hotel",
             "COLLECTED,Collected",
             "CANCELLED,Booking cancelled"
     })

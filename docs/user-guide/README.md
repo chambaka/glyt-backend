@@ -1,16 +1,20 @@
 # GoLyt Platform User Guide
 
-A single, print-ready A4 guide that covers the whole GoLyt platform.
+A single, print-ready A4 guide that covers the whole GoLyt BRD v2 platform as built.
 
 ## Contents
 
 | Part | Topic |
 | ---- | ----- |
-| A | Platform overview, roles, seeded users and end-to-end flow |
-| B | Public website (traveller guide, 9 screenshots) |
-| C | Ops console admin guide (every menu, SMS reset, password change, Users) |
-| D | Daily operations tips (SLA queue, unpaid / pending bookings) |
-| E | Officer phone app — KIA and Zanzibar custody (Flutter `glyt-app`) |
+| A | Platform overview — four surfaces, dual entry, two payment models, public five events, booking statuses, custody ranks, seeded users |
+| B | Public website (traveller) — channel selector, quote → pay Card(CRDB)/MM, track, account, cancel, support, referral / walk-in |
+| C | Partner portal — register/login, wholesale rate, partner pays, no second charge at KIA |
+| D | Ops console — who can login; every major menu (Dashboard through Users, incl. Shipments, Partners, CX desk, Revenue queue) |
+| E | Finance officer day — SUBMITTED → four docs → Payment Completed; Revenue queue vs customer CRDB fee |
+| F | CX Officer — Search 360 (masking), cases, interactions, queues, amendment requests; hard limits |
+| G | Flutter officer app — KIA desk pay, intake/seal, shipments, manifests, confirm flight departure |
+| H | Flutter officer app — ZNZ receive, storage, hotel POD, exceptions |
+| I | Daily tips & FAQ — unpaid blocks bags, handover ≠ Departed, partial delivery, who to call |
 
 ## Files
 
@@ -20,6 +24,8 @@ A single, print-ready A4 guide that covers the whole GoLyt platform.
 - `screenshots/public/` — `customer-01` … `customer-09` website screenshots
 - `screenshots/app/` — `app-01` … `app-11` officer phone app screenshots
 - `screenshots/logo.png` — cover logo
+
+Topics without a captured shot (Partners, CX desk, Revenue queue detail, hotel POD fields, Shipments) are described in text with a dashed “screen” callout — do not invent image filenames.
 
 ## Regenerate the PDF
 
@@ -36,6 +42,7 @@ Check the result:
 
 ```bash
 ls -lh GoLyt-Platform-User-Guide.pdf
+file GoLyt-Platform-User-Guide.pdf
 pdfinfo GoLyt-Platform-User-Guide.pdf   # optional, needs poppler-utils
 ```
 
@@ -43,9 +50,10 @@ pdfinfo GoLyt-Platform-User-Guide.pdf   # optional, needs poppler-utils
 
 - Edit `golyt-platform-user-guide.html` directly; each chapter is a `<section class="page">`
   and prints on its own page. Part dividers use `<section class="part-divider">`.
-- Image paths are relative (`screenshots/ops/...`, `screenshots/public/...`). Replace a PNG with the
-  same file name to refresh a figure without editing the HTML.
+- Image paths are relative (`screenshots/ops/...`, `screenshots/public/...`, `screenshots/app/...`).
+  Replace a PNG with the same file name to refresh a figure without editing the HTML.
 - Use `.shot.narrow` / `.shot.medium` / `.shot.phone` to control screenshot width for tall or phone captures.
+- Use `.screen-desc` for topics that need a textual screen description until a screenshot exists.
 
 ## Refreshing screenshots
 
@@ -55,8 +63,9 @@ pdfinfo GoLyt-Platform-User-Guide.pdf   # optional, needs poppler-utils
 - Officer app screenshots: run `flutter run -d chrome --web-port=5199 --dart-define=BACKEND_URL=http://127.0.0.1:8070`
   from `glyt-app`, sign in as `kia@golyt.co.tz` / `znz@golyt.co.tz`, capture phone-width views into
   `screenshots/app/app-NN-*.png`.
+- Priority recaptures for BRD v2 gaps: Partners, CX desk, Shipments (four docs), Revenue queue, hotel POD.
 
 ## Known screenshot note
 
-`customer-05-book.png` shows a quote total of `TZS NaN`. Recapture it against a running backend with a
-valid catalog price when convenient; the guide text does not depend on the amount.
+`customer-05-book.png` may show a quote total of `TZS NaN` if captured without a live catalog price.
+Recapture against a running backend when convenient; the guide text uses the seeded retail **USD 89** amount.

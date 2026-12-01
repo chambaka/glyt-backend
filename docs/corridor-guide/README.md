@@ -2,10 +2,15 @@
 
 Print-ready A4 guide for the full bag journey with **two ingestion points**:
 
-1. **Website** — quote → `PENDING_PAYMENT` → traveller PSP (card via CRDB preferred) → `OPEN` → KIA intake
+1. **Website** — channel (Individual / Partner / Walk-in) → quote → `PENDING_PAYMENT` → traveller PSP (card via CRDB preferred) → `OPEN` → KIA intake
 2. **KIA hub** — staff quote → desk booking `PENDING_PAYMENT` → staff PSP (same providers) → `OPEN` → intake
+3. **Partner portal** — approved wholesale account pays for travellers (no second charge at KIA)
 
-Both paths share seal → Finance shipment (4 docs + Payment Completed) → dispatch → ZNZ → hotel delivery, and the public 5-event track. Traveller service fees: majority **credit/debit card** through **CRDB Bank Lipa Hapa** online payments; mobile money remains a secondary channel.
+All paths share seal → Finance shipment (4 docs + Payment Completed, internal) → airline handover → **confirm departure** → ZNZ → hotel POD.
+
+**Public track (BRD v2):** Collected → Departed → Received in Zanzibar → In Transit to Hotel → Delivered at Hotel. Finance Payment Completed is not a public event.
+
+Traveller service fees: majority **credit/debit card** through **CRDB Bank Lipa Hapa**; mobile money secondary.
 
 ## Files
 

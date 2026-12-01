@@ -61,7 +61,15 @@ public final class GlytDtos {
             String tourOperator,
             String bookingReference,
             String zanzibarHotel,
-            String notes
+            String notes,
+            String channel,
+            String acquisitionSource,
+            String referralCode,
+            Integer estimatedBagCount,
+            Double estimatedWeightKgPerBag,
+            String countryOfResidence,
+            Boolean termsAccepted,
+            Boolean personalEffectsDeclared
     ) {}
 
     public record BagInput(
@@ -89,6 +97,16 @@ public final class GlytDtos {
     public record StoreRequest(String storageCode) {}
 
     public record ReleaseRequest(String collectedBy, boolean idVerified, String notes, boolean confirmed) {}
+
+    /** Hotel POD — hotel staff full name + date (BRD v2 §20). */
+    public record DeliverHotelRequest(
+            String hotelStaffFullName,
+            String handoverDate,
+            boolean authorityVerified,
+            String notes
+    ) {}
+
+    public record ConfirmDepartureRequest(String notes) {}
 
     public record CorrectRequest(String status, String reason, String storageCode) {}
 
@@ -149,7 +167,15 @@ public final class GlytDtos {
             String zanzibarHotel,
             String notes,
             String bagTravelEarliest,
-            String bagTravelLatest
+            String bagTravelLatest,
+            String channel,
+            String acquisitionSource,
+            String referralCode,
+            Integer estimatedBagCount,
+            Double estimatedWeightKgPerBag,
+            boolean amendmentApproved,
+            String intakeHoldReason,
+            Long partnerId
     ) {}
 
     public record PhotoView(long id, String stage, String capturedAt, String capturedBy) {}
@@ -276,6 +302,8 @@ public final class GlytDtos {
             String status,
             String preparedBy,
             String handoverAt,
+            String departedAt,
+            String departureNotes,
             int bagCount,
             double totalWeight,
             int receivedCount,
@@ -358,7 +386,15 @@ public final class GlytDtos {
             String tourOperator,
             String bookingReference,
             String zanzibarHotel,
-            String notes
+            String notes,
+            String channel,
+            String acquisitionSource,
+            String referralCode,
+            Integer estimatedBagCount,
+            Double estimatedWeightKgPerBag,
+            String countryOfResidence,
+            Boolean termsAccepted,
+            Boolean personalEffectsDeclared
     ) {}
 
     public record SupportTicketRequest(String subject, String body, Long bagId) {}
@@ -413,6 +449,21 @@ public final class GlytDtos {
             String paidAt,
             Long refundAmountMinor,
             String refundedAt
+    ) {}
+
+    /** Light finance queue of paid customer revenue (Wave F UI). */
+    public record RevenueQueueRow(
+            long paymentId,
+            Long bookingId,
+            String bookingNumber,
+            String channel,
+            Long partnerId,
+            String externalRef,
+            long amountMinor,
+            String currency,
+            String status,
+            String provider,
+            String paidAt
     ) {}
 
     public record WorkloadView(
@@ -586,5 +637,193 @@ public final class GlytDtos {
             List<ShipmentDocumentView> documents,
             List<String> missingDocumentTypes,
             boolean paymentGateOpen
+    ) {}
+
+    public record PartnerRegisterRequest(
+            String legalName,
+            String country,
+            String contactPerson,
+            String email,
+            String phone,
+            String registrationDetails,
+            String password
+    ) {}
+
+    public record PartnerCreateRequest(
+            String legalName,
+            String country,
+            String contactPerson,
+            String email,
+            String phone,
+            String registrationDetails,
+            String password,
+            String referralCode,
+            Long wholesaleRateMinor,
+            String currency,
+            String status
+    ) {}
+
+    public record PartnerAssignRateRequest(Long wholesaleRateMinor, String currency) {}
+
+    public record PartnerView(
+            long id,
+            String legalName,
+            String country,
+            String contactPerson,
+            String email,
+            String phone,
+            String registrationDetails,
+            String status,
+            String referralCode,
+            Long wholesaleRateMinor,
+            String currency,
+            boolean active,
+            String createdAt,
+            String updatedAt
+    ) {}
+
+    public record PartnerAuthResponse(
+            String token,
+            long expiresIn,
+            PartnerView partner
+    ) {}
+
+    public record PartnerBookingRequest(
+            String travellerFullName,
+            String travellerPhone,
+            String travellerEmail,
+            String travellerNationality,
+            String travellerPassportNumber,
+            Long serviceId,
+            Integer bagCount,
+            Long quotationId,
+            String internationalArrivalFlight,
+            String kiaArrivalDate,
+            String zanzibarTravelDate,
+            String zanzibarDepartureDate,
+            String zanzibarFlight,
+            String tourOperator,
+            String bookingReference,
+            String zanzibarHotel,
+            String notes,
+            Integer estimatedBagCount,
+            Double estimatedWeightKgPerBag,
+            String countryOfResidence,
+            Boolean termsAccepted,
+            Boolean personalEffectsDeclared
+    ) {}
+
+    public record SupportCaseCreateRequest(
+            Long customerId,
+            Long bookingId,
+            Long bagId,
+            String category,
+            String priority,
+            String description,
+            String dueAt
+    ) {}
+
+    public record SupportCasePatchRequest(
+            Long ownerId,
+            String status,
+            String priority,
+            String resolutionNotes
+    ) {}
+
+    public record CaseInteractionRequest(
+            String channel,
+            String summary,
+            String followUpAt
+    ) {}
+
+    public record CaseInteractionView(
+            long id,
+            long caseId,
+            String officerName,
+            String channel,
+            String summary,
+            String followUpAt,
+            String createdAt
+    ) {}
+
+    public record SupportCaseSummary(
+            long id,
+            String caseNumber,
+            String category,
+            String priority,
+            String status,
+            Long customerId,
+            String customerName,
+            Long bookingId,
+            String bookingNumber,
+            Long ownerId,
+            String ownerName,
+            String description,
+            String dueAt,
+            boolean overdue,
+            String createdAt,
+            String updatedAt,
+            String resolvedAt
+    ) {}
+
+    public record SupportCaseDetail(
+            long id,
+            String caseNumber,
+            String category,
+            String priority,
+            String status,
+            Long customerId,
+            String customerName,
+            Long bookingId,
+            String bookingNumber,
+            Long ownerId,
+            String ownerName,
+            String description,
+            String dueAt,
+            boolean overdue,
+            String resolutionNotes,
+            String createdAt,
+            String updatedAt,
+            String resolvedAt,
+            List<Long> bagIds,
+            List<String> bagCodes,
+            List<CaseInteractionView> interactions
+    ) {}
+
+    public record CxSearchHit(
+            String type,
+            Long id,
+            String label,
+            String secondary,
+            String phone,
+            String email,
+            Long customerId,
+            Long bookingId,
+            String bookingNumber,
+            Long bagId,
+            String bagCode
+    ) {}
+
+    public record AmendmentCreateRequest(
+            Long bookingId,
+            String requestedChange
+    ) {}
+
+    public record AmendmentDecideRequest(
+            boolean approved,
+            String decisionNotes
+    ) {}
+
+    public record AmendmentRequestView(
+            long id,
+            long bookingId,
+            String bookingNumber,
+            String requestedChange,
+            String status,
+            String requestedBy,
+            String decidedBy,
+            String decisionNotes,
+            String createdAt,
+            String decidedAt
     ) {}
 }

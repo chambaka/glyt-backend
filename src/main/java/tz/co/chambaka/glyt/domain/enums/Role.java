@@ -5,6 +5,8 @@ public enum Role {
     KIA_OFFICER,
     ZNZ_OFFICER,
     FINANCE_OFFICER,
+    CX_OFFICER,
     READONLY,
-    CUSTOMER
+    CUSTOMER,
+    PARTNER
 }

@@ -16,8 +16,15 @@ public class CodeGenerator {
     }
 
     public String next(String name, String prefix, int width) {
-        Counter counter = counters.lockByName(name)
-                .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Number sequence is not ready."));
+        Counter counter = counters.lockByName(name).orElse(null);
+        if (counter == null) {
+            Counter created = new Counter();
+            created.setName(name);
+            created.setValue(0);
+            counters.save(created);
+            counter = counters.lockByName(name)
+                    .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Number sequence is not ready."));
+        }
         counter.setValue(counter.getValue() + 1);
         return prefix + String.format("%0" + width + "d", counter.getValue());
     }

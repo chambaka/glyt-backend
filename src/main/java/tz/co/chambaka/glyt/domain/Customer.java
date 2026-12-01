@@ -49,6 +49,12 @@ public class Customer {
     @Column(name = "passport_number", nullable = false)
     private String passportNumber;
 
+    @Column(length = 40)
+    private String whatsapp;
+
+    @Column(length = 80)
+    private String countryOfResidence;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 

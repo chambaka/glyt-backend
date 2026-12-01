@@ -22,7 +22,6 @@ import tz.co.chambaka.glyt.repo.ServiceCatalogRepository;
 import tz.co.chambaka.glyt.repo.ServicePriceRepository;
 import tz.co.chambaka.glyt.repo.SupportTicketRepository;
 import tz.co.chambaka.glyt.web.ApiException;
-import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingInput;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerBookingRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.DeviceRegisterRequest;
@@ -52,6 +51,8 @@ public class CustomerPortalService {
     private final CodeGenerator codes;
     private final NotificationService notifications;
     private final CustomerBookingService bookingViews;
+    private final PartnerService partners;
+    private final CxService cx;
     private final ObjectMapper json;
 
     public CustomerPortalService(
@@ -66,6 +67,8 @@ public class CustomerPortalService {
             CodeGenerator codes,
             NotificationService notifications,
             CustomerBookingService bookingViews,
+            PartnerService partners,
+            CxService cx,
             ObjectMapper json
     ) {
         this.auth = auth;
@@ -79,6 +82,8 @@ public class CustomerPortalService {
         this.codes = codes;
         this.notifications = notifications;
         this.bookingViews = bookingViews;
+        this.partners = partners;
+        this.cx = cx;
         this.json = json;
     }
 
@@ -101,9 +106,17 @@ public class CustomerPortalService {
         quotation.setAmountMinor(total);
         quotation.setBagCount(request.bagCount());
         quotation.setExpiresAt(Instant.now().plus(48, ChronoUnit.HOURS));
+        Instant createdAt = Instant.now();
+        quotation.setCreatedAt(createdAt);
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("unitRateMinor", price.getAmountMinor());
             payload.put("unitAmountMinor", price.getAmountMinor());
+            payload.put("bagCount", request.bagCount());
+            payload.put("currency", price.getCurrency());
+            payload.put("totalAmountMinor", total);
+            payload.put("rateLabel", rateLabel(item));
+            payload.put("createdAt", createdAt.toString());
             payload.put("unit", price.getUnit());
             payload.put("serviceCode", item.getCode());
             quotation.setPayloadJson(json.writeValueAsString(payload));
@@ -145,31 +158,45 @@ public class CustomerPortalService {
         if (quotation.getExpiresAt() != null && quotation.getExpiresAt().isBefore(Instant.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Quotation has expired.");
         }
-        BookingInput input = new BookingInput(
-                customer.getId(),
-                request.quotationId(),
-                request.internationalArrivalFlight(),
-                request.kiaArrivalDate(),
-                request.zanzibarTravelDate(),
-                request.zanzibarDepartureDate(),
-                request.zanzibarFlight(),
-                request.tourOperator(),
-                request.bookingReference(),
-                request.zanzibarHotel(),
-                request.notes()
-        );
+        if (!Boolean.TRUE.equals(request.termsAccepted())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "You must accept the terms to create a booking.");
+        }
+        if (!Boolean.TRUE.equals(request.personalEffectsDeclared())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "You must declare that bags contain personal effects only.");
+        }
         Booking booking = new Booking();
         booking.setBookingNumber(codes.next("booking", "BK-", 6));
         booking.setCustomer(customer);
         booking.setQuotation(quotation);
         booking.setStatus("PENDING_PAYMENT");
-        booking.setInternationalArrivalFlight(Texts.required(input.internationalArrivalFlight(), "International arrival flight"));
-        BagTravelWindow.applyStayDates(booking, input.kiaArrivalDate(), input.zanzibarTravelDate(), input.zanzibarDepartureDate());
-        booking.setZanzibarFlight(Texts.optional(input.zanzibarFlight()));
-        booking.setTourOperator(Texts.optional(input.tourOperator()));
-        booking.setBookingReference(Texts.optional(input.bookingReference()));
-        booking.setZanzibarHotel(Texts.required(input.zanzibarHotel(), "Zanzibar hotel"));
-        booking.setNotes(Texts.optional(input.notes()));
+        booking.setInternationalArrivalFlight(Texts.required(request.internationalArrivalFlight(), "International arrival flight"));
+        BagTravelWindow.applyStayDates(booking, request.kiaArrivalDate(), request.zanzibarTravelDate(), request.zanzibarDepartureDate());
+        booking.setZanzibarFlight(Texts.optional(request.zanzibarFlight()));
+        booking.setTourOperator(Texts.optional(request.tourOperator()));
+        booking.setBookingReference(Texts.optional(request.bookingReference()));
+        booking.setZanzibarHotel(Texts.required(request.zanzibarHotel(), "Zanzibar hotel"));
+        booking.setNotes(Texts.optional(request.notes()));
+        String channel = Texts.optional(request.channel());
+        String resolvedReferral = partners.resolveReferralCodeIfKnown(request.referralCode());
+        // Referral retail stays INDIVIDUAL even when a partner code matched.
+        if (resolvedReferral != null && (channel == null || "INDIVIDUAL".equalsIgnoreCase(channel))) {
+            channel = "INDIVIDUAL";
+        }
+        CustomerBookingService.applyAcquisition(
+                booking,
+                channel,
+                request.acquisitionSource(),
+                resolvedReferral,
+                request.estimatedBagCount(),
+                request.estimatedWeightKgPerBag(),
+                request.countryOfResidence(),
+                request.termsAccepted(),
+                request.personalEffectsDeclared(),
+                "INDIVIDUAL"
+        );
+        if (booking.getCountryOfResidence() != null && (customer.getCountryOfResidence() == null || customer.getCountryOfResidence().isBlank())) {
+            customer.setCountryOfResidence(booking.getCountryOfResidence());
+        }
         bookings.save(booking);
         notifications.enqueue("EMAIL", account.getEmail(), "BOOKING_CREATED",
                 "{\"bookingNumber\":\"" + booking.getBookingNumber() + "\"}");
@@ -225,6 +252,7 @@ public class CustomerPortalService {
             ticket.setBag(bag);
         }
         tickets.save(ticket);
+        cx.openFromSupportTicket(ticket);
         notifications.enqueue("EMAIL", account.getEmail(), "SUPPORT_TICKET_CREATED",
                 "{\"ticketId\":" + ticket.getId() + "}");
         return toTicket(ticket);
@@ -276,6 +304,14 @@ public class CustomerPortalService {
         } catch (ApiException ex) {
             return null;
         }
+    }
+
+    private static String rateLabel(ServiceCatalogItem item) {
+        String code = item.getCode() == null ? "" : item.getCode().trim().toUpperCase();
+        if (!code.isEmpty()) {
+            return code;
+        }
+        return "RETAIL";
     }
 
     private QuotationView toQuote(Quotation quotation) {

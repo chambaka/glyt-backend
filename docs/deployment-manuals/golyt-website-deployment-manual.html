@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Website — Deployment Manual</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Repository · glyt-website</div>
+      <h1>Public website deployment manual</h1>
+      <p class="lede">
+        Vue + Vite SPA for travellers and partners: quote, book, CRDB/card pay, track, account, partner portal.
+        Served as static files behind Nginx with same-origin API proxy.
+      </p>
+      <ol class="cover-parts">
+        <li><b>01</b> What you deploy</li>
+        <li><b>02</b> Build</li>
+        <li><b>03</b> Nginx &amp; TLS</li>
+        <li><b>04</b> Smoke &amp; operations</li>
+      </ol>
+    </div>
+    <div class="cover-meta">
+      <div>Audience<br /><strong>Tech owner / web ops</strong></div>
+      <div>Typical host<br /><strong>golyt.co.tz</strong></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Contents</div>
+    <h2>Role</h2>
+    <p>
+      Public acquisition and booking engine UI. Channels: Individual, Partner (<code>#/partner</code>), Walk-in.
+      EN/SW i18n. No customer mobile app — this site is the traveller surface.
+    </p>
+    <div class="pill-row">
+      <span class="pill">Vue 3</span>
+      <span class="pill">Vite</span>
+      <span class="pill">Static dist</span>
+      <span class="pill">Nginx /api proxy</span>
+    </div>
+    <div class="callout">
+      API calls use relative <code>/api/...</code>. Production Nginx must proxy <code>/api/</code> (and <code>/track/</code>)
+      to the Spring Boot process. Do not hard-code localhost in the production build.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 01–02</div>
+    <h2>Prerequisites &amp; build</h2>
+    <ul>
+      <li>Node.js 20+ recommended</li>
+      <li>Running <code>glyt-backend</code> reachable from the web server (usually same VPS on <code>127.0.0.1:8070</code>)</li>
+      <li><code>APP_OPS_PUBLIC_BASE_URL</code> on the API must match this site’s HTTPS origin for tracking/share links</li>
+    </ul>
+    <h3>Local develop</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;">cd glyt-website
+npm install
+npm run dev
+# Vite proxies /api and /track → http://localhost:8070 (see vite.config.js)</pre>
+    <h3>Production build</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;">cd glyt-website
+npm ci
+npm run build
+# Output: dist/</pre>
+    <p>Deploy with an atomic <code>current</code> symlink (example path from repo nginx sample):</p>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;">sudo mkdir -p /var/www/golyt.co.tz
+rsync -a --delete dist/ /var/www/golyt.co.tz/releases/$(date +%Y%m%d%H%M)/
+ln -sfn /var/www/golyt.co.tz/releases/YYYYMMDDHHMM /var/www/golyt.co.tz/current</pre>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 03</div>
+    <h2>Nginx &amp; TLS</h2>
+    <p>Sample config in the website repo: <code>deploy/nginx/golyt.co.tz.conf</code>.</p>
+    <ol>
+      <li><code>sudo cp deploy/nginx/golyt.co.tz.conf /etc/nginx/sites-available/golyt.co.tz</code></li>
+      <li>Enable site; <code>nginx -t</code> &amp;&amp; reload</li>
+      <li><code>certbot --nginx -d golyt.co.tz -d www.golyt.co.tz</code></li>
+    </ol>
+    <h3>Critical locations</h3>
+    <table class="grid">
+      <thead><tr><th>Location</th><th>Behaviour</th></tr></thead>
+      <tbody>
+        <tr><td><code>/api/</code></td><td>Proxy to <code>http://127.0.0.1:8070</code>; clear <code>Origin</code> so Spring CORS does not block same-host SPA</td></tr>
+        <tr><td><code>/track/</code></td><td>Proxy tracking HTML/API paths to backend</td></tr>
+        <tr><td><code>/</code></td><td><code>try_files</code> → SPA <code>index.html</code></td></tr>
+        <tr><td><code>/assets/</code></td><td>Long-cache hashed Vite assets</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn">
+      <code>client_max_body_size</code> should allow uploads only if this vhost also proxies photo uploads;
+      otherwise keep modest (sample uses 12m).
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 04</div>
+    <h2>Smoke checklist</h2>
+    <ol>
+      <li>Home loads over HTTPS; EN/SW toggle works</li>
+      <li>Services/pricing load from <code>/api/v1/services</code></li>
+      <li>Channel selector → Individual book → register/login → quote → pay (sandbox or CRDB)</li>
+      <li>Partner portal <code>#/partner</code> login (seeded partner if enabled)</li>
+      <li>Track page: five BRD events after a real bag progresses</li>
+      <li>Walk-in deep link <code>#/book?channel=WALK_IN</code> and referral <code>?ref=CODE</code></li>
+    </ol>
+    <h3>Rollback</h3>
+    <p>Point <code>current</code> symlink back to the previous release directory and reload Nginx if needed.</p>
+    <div class="callout ok">
+      Depends on <strong>glyt-backend</strong> health. Deploy API first, then website.
+    </div>
+  </section>
+</body>
+</html>

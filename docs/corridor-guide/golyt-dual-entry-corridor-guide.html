@@ -808,26 +808,26 @@
         <div class="hint">Bag received at KIA (<code>RECEIVED_KIA</code> or later)</div>
       </li>
       <li>
-        <div class="label">2 · Payment completed</div>
-        <div class="hint">Shipment is <code>PAYMENT_COMPLETED</code> or <code>DISPATCHED</code> (Finance cargo gate)</div>
+        <div class="label">2 · Departed for Zanzibar</div>
+        <div class="hint">Manifest <strong>flight departure confirmed</strong> (not airline handover alone)</div>
       </li>
       <li>
-        <div class="label">3 · Departed to Zanzibar</div>
-        <div class="hint">Bag handed to airline (<code>HANDED_AIRLINE</code> or later)</div>
-      </li>
-      <li>
-        <div class="label">4 · Arrived in Zanzibar</div>
+        <div class="label">3 · Received in Zanzibar</div>
         <div class="hint">Bag received in Zanzibar (<code>RECEIVED_ZNZ</code> or later)</div>
       </li>
       <li>
-        <div class="label">5 · Delivered to hotel</div>
-        <div class="hint">Hotel delivery complete (<code>DELIVERED_HOTEL</code>)</div>
+        <div class="label">4 · In Transit to Hotel</div>
+        <div class="hint">En route to hotel (<code>IN_TRANSIT_HOTEL</code>)</div>
+      </li>
+      <li>
+        <div class="label">5 · Delivered at Hotel</div>
+        <div class="hint">Verified hotel POD (<code>DELIVERED_HOTEL</code>)</div>
       </li>
     </ul>
 
     <div class="callout">
-      <strong>Explain to travellers:</strong> “Payment completed” on the track page means GoLyt cargo payment is done
-      and the bag may fly — not a replay of the website service-fee charge.
+      <strong>Internal only:</strong> Finance shipment <code>PAYMENT_COMPLETED</code> gates airline dispatch — it is
+      <em>not</em> a public tracking event (BRD v2).
     </div>
 
     <h3>Roles</h3>

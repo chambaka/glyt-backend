@@ -1,5 +1,6 @@
 package tz.co.chambaka.glyt.payments;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.PaymentTransaction;
@@ -12,11 +13,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CardPaymentProviderTest {
 
     private final AppProperties properties = TestFixtures.appProperties();
-    private final CardPaymentProvider provider = new CardPaymentProvider(properties);
+    private final ObjectMapper json = new ObjectMapper();
+    private final CrdbLipaHapaClient crdb = new CrdbLipaHapaClient(properties, json);
+    private final CardPaymentProvider provider = new CardPaymentProvider(properties, crdb);
 
     private static PaymentTransaction tx(long id) {
         PaymentTransaction tx = new PaymentTransaction();
         tx.setId(id);
+        tx.setAmountMinor(25_000L);
+        tx.setCurrency("TZS");
         return tx;
     }
 
@@ -49,11 +54,57 @@ class CardPaymentProviderTest {
     void initiateUsesCardCheckoutBaseNotMobileBase() {
         AppProperties custom = new AppProperties(
                 properties.jwt(), properties.cors(), properties.storage(), properties.ops(), properties.seed(), properties.mail(),
-                new AppProperties.Payments(true, "s", "http://mm.example", "http://card.example", "CRDB_LIPA_HAPA", "", "", ""));
+                new AppProperties.Payments(true, "s", "http://mm.example", "http://card.example", "CRDB_LIPA_HAPA",
+                        "", "", "", "https://secureacceptance.cybersource.com/pay"));
 
-        InitiateResult result = new CardPaymentProvider(custom).initiate(tx(9));
+        InitiateResult result = new CardPaymentProvider(custom, new CrdbLipaHapaClient(custom, json)).initiate(tx(9));
 
         assertThat(result.checkoutUrl()).startsWith("http://card.example/complete?ref=CD-").endsWith("&paymentId=9");
+    }
+
+    @Test
+    void initiateLivePointsAtCrdbCheckoutUrlWithoutSandboxFlag() {
+        AppProperties live = new AppProperties(
+                properties.jwt(), properties.cors(), properties.storage(), properties.ops(), properties.seed(), properties.mail(),
+                new AppProperties.Payments(
+                        false,
+                        "whsec",
+                        "http://mm.example",
+                        "http://card.example",
+                        "CRDB_LIPA_HAPA",
+                        "merchant-1",
+                        "access-key-1",
+                        "profile-1",
+                        "https://pay.example.crdb/checkout"
+                ));
+        CardPaymentProvider liveProvider = new CardPaymentProvider(live, new CrdbLipaHapaClient(live, json));
+
+        InitiateResult result = liveProvider.initiate(tx(42));
+
+        assertThat(result.checkoutUrl()).isEqualTo("https://pay.example.crdb/checkout");
+        assertThat(result.providerPayloadJson())
+                .contains("\"sandbox\":false")
+                .contains("\"provider\":\"CRDB_LIPA_HAPA\"")
+                .contains("\"merchantId\":\"merchant-1\"")
+                .contains("\"access_key\":\"access-key-1\"")
+                .contains("\"profile_id\":\"profile-1\"")
+                .contains("\"transaction_type\":\"sale\"")
+                .contains("\"signature\":");
+        assertThat(result.providerPayloadJson()).doesNotContain("\"sandbox\":true");
+    }
+
+    @Test
+    void initiateFallsBackToSandboxWhenCredentialsBlankEvenIfSandboxFalse() {
+        AppProperties noCreds = new AppProperties(
+                properties.jwt(), properties.cors(), properties.storage(), properties.ops(), properties.seed(), properties.mail(),
+                new AppProperties.Payments(false, "s", "http://mm.example", "http://card.example", "CRDB_LIPA_HAPA",
+                        "", "", "", "https://pay.example.crdb/checkout"));
+
+        InitiateResult result = new CardPaymentProvider(noCreds, new CrdbLipaHapaClient(noCreds, json)).initiate(tx(3));
+
+        assertThat(result.checkoutUrl()).startsWith("http://card.example/complete?");
+        assertThat(result.checkoutUrl()).doesNotStartWith("https://pay.example.crdb/");
+        assertThat(result.providerPayloadJson()).contains("\"sandbox\":true");
     }
 
     @Test
@@ -63,7 +114,7 @@ class CardPaymentProviderTest {
         assertThat(result.externalRef()).matches("CDR-[0-9A-F]{12}");
         assertThat(result.providerPayloadJson())
                 .isEqualTo("{\"refundRef\":\"" + result.externalRef()
-                        + "\",\"amountMinor\":12500,\"provider\":\"CRDB_LIPA_HAPA\"}");
+                        + "\",\"amountMinor\":12500,\"provider\":\"CRDB_LIPA_HAPA\",\"intent\":true}");
     }
 
     @Test

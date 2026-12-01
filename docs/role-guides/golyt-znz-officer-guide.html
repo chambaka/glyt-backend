@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt ZNZ Officer Guide</title>
+  <style>
+    :root {
+      --navy: #002050;
+      --navy-soft: #0a3366;
+      --cyan: #00a8e8;
+      --cyan-deep: #0090c8;
+      --cyan-soft: #e6f7fd;
+      --mist: #f5fafc;
+      --text: #243a52;
+      --muted: #5a7188;
+      --line: rgba(0, 32, 80, 0.12);
+      --ok: #1f7a4d;
+      --warn: #b86a12;
+      --err: #b42318;
+      --radius: 14px;
+      --font: "Manrope", "Segoe UI", sans-serif;
+    }
+
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 10.5pt;
+      line-height: 1.5;
+      background: #fff;
+    }
+
+    h1, h2, h3 {
+      color: var(--navy);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.4em;
+    }
+
+    h1 { font-size: 28pt; line-height: 1.1; }
+    h2 { font-size: 18pt; }
+    h3 { font-size: 12.5pt; margin-top: 0.8em; }
+
+    p { margin: 0 0 0.8em; }
+    ul, ol { margin: 0 0 1em; padding-left: 1.2em; }
+    li { margin-bottom: 0.35em; }
+    strong { color: var(--navy); }
+    code {
+      background: var(--cyan-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+
+    .muted { color: var(--muted); }
+    .kicker {
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .cover {
+      height: 255mm;
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      border-radius: 18px;
+      background:
+        radial-gradient(900px 420px at 0% 0%, rgba(0, 168, 232, 0.28), transparent 55%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 55%, #001536 100%);
+      color: #fff;
+    }
+    .cover .logo-plate {
+      display: inline-flex;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      width: fit-content;
+    }
+    .cover .logo-plate img { height: 48px; display: block; }
+    .cover .route {
+      margin-top: 18px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(230, 247, 253, 0.72);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .cover h1 {
+      color: #fff;
+      font-size: 34pt;
+      margin-top: 28px;
+      max-width: 14ch;
+    }
+    .cover .lede {
+      max-width: 34rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5pt;
+    }
+    .cover-parts {
+      list-style: none;
+      padding: 0;
+      margin: 22px 0 0;
+      max-width: 34rem;
+    }
+    .cover-parts li {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.92rem;
+      margin: 0;
+    }
+    .cover-parts b { color: var(--cyan); margin-right: 8px; }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 18px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.92rem;
+    }
+
+    .toc {
+      page-break-after: always;
+      padding-top: 4px;
+    }
+    .page {
+      padding-top: 8px;
+      margin-bottom: 10px;
+    }
+    .page + .page {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 6px;
+    }
+
+    .part-divider {
+      min-height: 52mm;
+      page-break-before: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12mm 8mm;
+      margin: 0 0 12px;
+      border-radius: 18px;
+      background:
+        radial-gradient(700px 360px at 100% 0%, rgba(0, 168, 232, 0.22), transparent 60%),
+        linear-gradient(160deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #fff;
+    }
+    .part-divider .letter {
+      font-size: 56pt;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+    }
+    .part-divider h2 { color: #fff; font-size: 22pt; margin-top: 8px; }
+    .part-divider p { color: rgba(255, 255, 255, 0.82); max-width: 32rem; font-size: 11pt; margin-bottom: 0; }
+
+    .toc-card, .info-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, var(--mist));
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+    }
+    .toc-card h3, .info-card h3 {
+      margin-top: 0;
+      color: var(--cyan-deep);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+    }
+    .info-card h3.plain {
+      color: var(--navy);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 12pt;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-list li {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+    }
+    .toc-list li:last-child { border-bottom: none; }
+    .toc-list .num { color: var(--cyan-deep); font-weight: 700; display: inline-block; min-width: 2.2em; }
+
+    .shot {
+      margin: 12px auto 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(0, 32, 80, 0.08);
+      break-inside: avoid;
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot.narrow { width: 58%; }
+    .shot.medium { width: 72%; }
+    .shot.phone {
+      width: 34%;
+      max-width: 260px;
+      margin-left: auto;
+      margin-right: auto;
+      border-radius: 22px;
+    }
+    .caption {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin: 4px 0 10px;
+      text-align: center;
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--cyan-soft);
+      color: var(--navy);
+      border: 1px solid rgba(0, 168, 232, 0.28);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .callout {
+      border-left: 4px solid var(--cyan);
+      background: var(--cyan-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .callout.warn { border-left-color: var(--warn); background: rgba(184, 106, 18, 0.08); }
+    .callout.ok { border-left-color: var(--ok); background: rgba(31, 122, 77, 0.08); }
+    .callout.err { border-left-color: var(--err); background: rgba(180, 35, 24, 0.07); }
+
+    table.grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 0.92em;
+      break-inside: avoid;
+    }
+    table.grid th, table.grid td {
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.grid th { background: var(--navy); color: #fff; font-weight: 700; }
+    table.grid tr:nth-child(even) td { background: var(--mist); }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 12px 0 16px; }
+    .flow .step {
+      flex: 1 1 18%;
+      min-width: 28mm;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--cyan);
+      border-radius: 10px;
+      background: var(--mist);
+      padding: 8px 9px;
+      font-size: 0.86rem;
+      break-inside: avoid;
+    }
+    .flow .step b { display: block; color: var(--navy); margin-bottom: 2px; }
+    .flow .step .who { color: var(--cyan-deep); font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .steps-tight ol { margin-bottom: 0.6em; }
+    .steps-tight li { margin-bottom: 0.25em; }
+
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .screen-desc {
+      border: 1px dashed rgba(0, 168, 232, 0.45);
+      border-radius: 12px;
+      background: var(--mist);
+      padding: 12px 14px;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+    .screen-desc strong { color: var(--navy); }
+
+    ul.checklist { list-style: none; padding-left: 0; }
+    ul.checklist li::before { content: "☐ "; color: var(--cyan-deep); font-weight: 700; }
+
+    @media print {
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Part H · Flutter officer app · ZNZ_OFFICER</div>
+      <h1>ZNZ officer guide</h1>
+      <p class="lede">
+        Receive from the airline, store, move to hotel transit, capture hotel POD
+        (name, date, authority, photo), and raise exceptions for gaps.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> Sign-in and ZNZ menu</li>
+        <li><b>02</b> Receive from airline</li>
+        <li><b>03</b> Storage</li>
+        <li><b>04</b> Hotel transit and POD</li>
+        <li><b>05</b> Exceptions and legacy collection</li>
+        <li><b>06</b> Shift checklist</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>App</div><div>glyt-app · Flutter</div></div>
+      <div><div>Login (UAT)</div><div>znz@golyt.co.tz</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Role boundary</div>
+    <h2>What ZNZ owns</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>You do</h3>
+        <ul>
+          <li>Receive bags from the airline</li>
+          <li>Verify seal / condition photos</li>
+          <li>Assign storage slots</li>
+          <li>Mark en route to hotel</li>
+          <li>Complete hotel POD delivery</li>
+          <li>Raise exceptions</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>You do not</h3>
+        <ul>
+          <li>Create bookings or collect desk PSP</li>
+          <li>Seal bags at KIA</li>
+          <li>Finance Payment Completed</li>
+          <li>Airline handover at Kilimanjaro</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>End-state.</strong> Primary corridor finish is <code>DELIVERED_HOTEL</code>.
+      Hotel must be set on the booking before transit / delivery.
+    </div>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">01</div>
+    <h2>Sign in and menu</h2>
+    <p>Receiving, Storage, Hotel delivery, Collection, Exceptions.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part H · ZNZ app</div>
+    <h2>H1. Menu and receiving setup</h2>
+    <p>Sign in as <code>znz@golyt.co.tz</code>. Confirm Server URL. Menu: Receiving, Storage, Hotel delivery, Collection (legacy), Exceptions.</p>
+    <div class="shot phone"><img src="screenshots/app/app-01-login.png" alt="Login" /></div>
+    <p class="caption">Figure H0 — Login</p>
+    <div class="shot phone"><img src="screenshots/app/app-10-menu-znz.png" alt="ZNZ menu" /></div>
+    <p class="caption">Figure H1 — ZNZ menu</p>
+    <ol>
+      <li>Match work to inbound manifests / expected flights for the day.</li>
+      <li>Use Bags / Scan when a single bag must be opened quickly.</li>
+      <li>Keep Exceptions visible for seal breaks and missing pieces.</li>
+    </ol>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">02</div>
+    <h2>Receive and store</h2>
+    <p>Per-bag receipt, seal check, partial manifests, storage slots.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part H · ZNZ app</div>
+    <h2>H2. Receiving from airline</h2>
+    <ol>
+      <li>Open <strong>Receiving</strong> for manifests in <code>HANDED_OVER</code> (or open bag via Scan).</li>
+      <li>Receive <strong>per bag</strong>; verify seal. Capture <code>ZNZ_CONDITION</code> and <code>ZNZ_SEAL</code> photos as prompted.</li>
+      <li>Enter observed seal, intact / damaged flags, condition → status <code>RECEIVED_ZNZ</code>.</li>
+      <li>Flag missing bags — they stay outstanding with exception + photos (UAT-10).</li>
+      <li>Partial receipt is normal: do not force-close the whole manifest when one bag is missing.</li>
+    </ol>
+    <div class="shot phone"><img src="screenshots/app/app-06-bag.png" alt="Bag detail" /></div>
+    <p class="caption">Figure H2 — Bag detail during receive</p>
+    <div class="callout warn">
+      Never skip the seal check to “save time.” Mismatch must be recorded before hotel transit.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part H · ZNZ app</div>
+    <h2>H3. Storage</h2>
+    <div class="shot phone"><img src="screenshots/app/app-09-storage.png" alt="Storage" /></div>
+    <p class="caption">Figure H3 — Storage</p>
+    <ul>
+      <li>Assign a free slot → bag <code>STORED</code>.</li>
+      <li>Slots come from Facilities in the ops console (ADMIN maintains).</li>
+      <li>Slot frees when the bag moves to hotel transit.</li>
+      <li>Do not leave received bags without a known location during a busy inbound.</li>
+    </ul>
+  </section>
+
+  <section class="part-divider">
+    <div class="letter">03</div>
+    <h2>Hotel delivery and POD</h2>
+    <p>Transit, then complete POD fields before Delivered at Hotel.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part H · ZNZ app</div>
+    <h2>H4. Hotel delivery and POD</h2>
+    <div class="flow">
+      <div class="step"><span class="who">1</span><b>Received</b>Seal checked</div>
+      <div class="step"><span class="who">2</span><b>Transit</b>En route</div>
+      <div class="step"><span class="who">3</span><b>POD</b>Name · date · auth · photo</div>
+      <div class="step"><span class="who">4</span><b>Delivered</b>Hotel complete</div>
+    </div>
+    <div class="screen-desc">
+      <strong>Hotel delivery screen:</strong>
+      <ol style="margin-bottom:0">
+        <li>Confirm booking hotel name on the bag / booking screen. If blank, stop — ask KIA / Admin to update.</li>
+        <li>Mark bag <strong>en route</strong> → public event “In Transit to Hotel” / status <code>IN_TRANSIT_HOTEL</code>.</li>
+        <li>At the hotel, capture POD fields:
+          <ul>
+            <li>Hotel staff <strong>full name</strong></li>
+            <li>Handover <strong>date</strong> (<code>YYYY-MM-DD</code>)</li>
+            <li><strong>Authority verified</strong> checkbox</li>
+            <li>Photo stage <code>HOTEL_DELIVERY</code></li>
+          </ul>
+        </li>
+        <li>Only then mark <strong>Delivered at Hotel</strong> → <code>DELIVERED_HOTEL</code>.</li>
+      </ol>
+    </div>
+    <div class="callout err">
+      Failed delivery must <strong>not</strong> mark the bag delivered (UAT-12). Leave in transit or raise an exception;
+      retry POD with complete fields.
+    </div>
+    <div class="info-card">
+      <h3>Hotel delivery list</h3>
+      <p class="muted" style="margin:0">
+        Use <strong>Hotel delivery</strong> in the menu to see bags in ZNZ custody or already in transit —
+        work the queue by hotel / flight as needed.
+      </p>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part H · ZNZ app</div>
+    <h2>H5. Exceptions and legacy collection</h2>
+    <div class="shot phone"><img src="screenshots/app/app-11-exceptions.png" alt="Exceptions" /></div>
+    <p class="caption">Figure H4 — Exceptions</p>
+    <table class="grid">
+      <tr><th>Issue</th><th>Action</th></tr>
+      <tr><td>Seal mismatch / broken</td><td>Record on receive; open exception; do not hide in notes</td></tr>
+      <tr><td>Missing bag on manifest</td><td>Leave outstanding; exception + photos; partial receipt OK</td></tr>
+      <tr><td>Hotel missing</td><td>Escalate to KIA / Admin to update booking</td></tr>
+      <tr><td>Hotel refusal / ID mismatch</td><td>Do not mark delivered; exception; retry with complete POD</td></tr>
+      <tr><td>Wrong bag / misroute</td><td>Exception + stop hotel delivery until resolved</td></tr>
+    </table>
+    <p>
+      Open exceptions from the app for seal breaks, missing pieces, hotel refusal, or ID mismatch.
+      Ops Workload shows the same SLA clock.
+    </p>
+    <p class="muted">
+      Legacy <strong>Collection</strong> path (ready + ID check → <code>COLLECTED</code>) remains for desk pickup
+      where hotel delivery is not used.
+    </p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part H · ZNZ app</div>
+    <h2>H6. Shift checklist</h2>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Per bag</h3>
+        <ul class="checklist">
+          <li>Photos taken</li>
+          <li>Receive ZNZ done</li>
+          <li>Seal verified</li>
+          <li>Storage assigned if needed</li>
+          <li>Hotel confirmed</li>
+          <li>POD fields complete</li>
+          <li>Delivered (or exception)</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>End of shift</h3>
+        <ul class="checklist">
+          <li>No IN_TRANSIT_HOTEL left unexplained</li>
+          <li>Missing bags still outstanding with exceptions</li>
+          <li>Open exceptions assigned</li>
+          <li>Hotel deliveries confirmed or escalated</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note">
+      GoLyt ZNZ Officer Guide · Part H · BRD v2 ·
+      Source: docs/role-guides/golyt-znz-officer-guide.html
+    </p>
+  </section>
+</body>
+</html>

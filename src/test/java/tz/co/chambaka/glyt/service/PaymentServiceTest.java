@@ -19,6 +19,7 @@ import tz.co.chambaka.glyt.domain.PaymentTransaction;
 import tz.co.chambaka.glyt.domain.PaymentWebhookEvent;
 import tz.co.chambaka.glyt.domain.Quotation;
 import tz.co.chambaka.glyt.domain.enums.Role;
+import tz.co.chambaka.glyt.payments.CrdbLipaHapaClient;
 import tz.co.chambaka.glyt.payments.PaymentProvider;
 import tz.co.chambaka.glyt.payments.PaymentProviderRegistry;
 import tz.co.chambaka.glyt.repo.BookingRepository;
@@ -60,6 +61,7 @@ class PaymentServiceTest {
     @Mock QuotationRepository quotations;
     @Mock CustomerAccountRepository customerAccounts;
     @Mock CustomerAuthService customerAuth;
+    @Mock PartnerAuthService partnerAuth;
     @Mock PaymentProviderRegistry providers;
     @Mock CodeGenerator codes;
     @Mock NotificationService notifications;
@@ -76,7 +78,8 @@ class PaymentServiceTest {
     void setUp() {
         properties = TestFixtures.appProperties();
         service = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts, customerAuth,
-                providers, codes, notifications, staff, properties, new ObjectMapper());
+                partnerAuth, providers, codes, notifications, staff, properties, new ObjectMapper(), new CrdbLipaHapaClient(properties, new ObjectMapper()));
+        ServiceTestData.authenticate(new AuthUser(7L, "jane@example.com", "Jane", Role.CUSTOMER, null, 0, false));
         when(customerAccounts.findByCustomerId(anyLong())).thenReturn(Optional.empty());
 
         Customer customer = ServiceTestData.customer(1L);
@@ -350,7 +353,7 @@ class PaymentServiceTest {
         PaymentTransaction tx = tx("PENDING");
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
 
-        PaymentView view = service.handleWebhook("MOBILE_MONEY", hook("paid"), "test-webhook-secret");
+        PaymentView view = service.handleWebhook("MOBILE_MONEY", hook("paid"), "test-webhook-secret", null);
 
         assertThat(view.status()).isEqualTo("SUCCEEDED");
         assertThat(tx.getReceiptNumber()).isEqualTo("RC-000001");
@@ -368,8 +371,47 @@ class PaymentServiceTest {
         for (String alias : new String[]{"SUCCEEDED", "success"}) {
             PaymentTransaction tx = tx("PENDING");
             when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
-            assertThat(service.handleWebhook("MOBILE_MONEY", hook(alias), "test-webhook-secret").status()).isEqualTo("SUCCEEDED");
+            assertThat(service.handleWebhook("MOBILE_MONEY", hook(alias), "test-webhook-secret", null).status()).isEqualTo("SUCCEEDED");
         }
+    }
+
+    @Test
+    void webhookCardAcceptsCyberSourceDecisions() {
+        when(provider.code()).thenReturn("CARD");
+        when(providers.require("CARD")).thenReturn(provider);
+
+        PaymentTransaction acceptedTx = tx("PENDING");
+        acceptedTx.setProvider("CARD");
+        acceptedTx.setExternalRef("CD-REF");
+        when(payments.findByExternalRef("CD-REF")).thenReturn(Optional.of(acceptedTx));
+        assertThat(service.handleWebhook(
+                "CARD",
+                new PaymentWebhookRequest("evt-card-1", "CD-REF", "ACCEPT", null),
+                "test-webhook-secret",
+                null
+        ).status()).isEqualTo("SUCCEEDED");
+
+        PaymentTransaction reviewTx = tx("PENDING");
+        reviewTx.setProvider("CARD");
+        reviewTx.setExternalRef("CD-REF-2");
+        when(payments.findByExternalRef("CD-REF-2")).thenReturn(Optional.of(reviewTx));
+        assertThat(service.handleWebhook(
+                "CARD",
+                new PaymentWebhookRequest("evt-card-2", "CD-REF-2", "REVIEW", null),
+                "test-webhook-secret",
+                null
+        ).status()).isEqualTo("SUCCEEDED");
+
+        PaymentTransaction declineTx = tx("PENDING");
+        declineTx.setProvider("CARD");
+        declineTx.setExternalRef("CD-REF-3");
+        when(payments.findByExternalRef("CD-REF-3")).thenReturn(Optional.of(declineTx));
+        assertThat(service.handleWebhook(
+                "CARD",
+                new PaymentWebhookRequest("evt-card-3", "CD-REF-3", "DECLINE", "bank declined"),
+                "test-webhook-secret",
+                null
+        ).status()).isEqualTo("FAILED");
     }
 
     @Test
@@ -377,7 +419,7 @@ class PaymentServiceTest {
         for (String settled : new String[]{"SUCCEEDED", "REFUNDED", "PARTIALLY_REFUNDED"}) {
             PaymentTransaction tx = tx(settled);
             when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
-            assertThat(service.handleWebhook("MOBILE_MONEY", hook("SUCCEEDED"), "test-webhook-secret").status()).isEqualTo(settled);
+            assertThat(service.handleWebhook("MOBILE_MONEY", hook("SUCCEEDED"), "test-webhook-secret", null).status()).isEqualTo(settled);
             assertThat(tx.getReceiptNumber()).isNull();
         }
         verify(notifications, never()).enqueue(any(), any(), any(), any());
@@ -391,7 +433,7 @@ class PaymentServiceTest {
         booking.setStatus("OPEN");
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
 
-        service.handleWebhook("MOBILE_MONEY", hook("SUCCEEDED"), "test-webhook-secret");
+        service.handleWebhook("MOBILE_MONEY", hook("SUCCEEDED"), "test-webhook-secret", null);
 
         assertThat(tx.getReceiptNumber()).isEqualTo("RC-OLD");
         verify(codes, never()).next(anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt());
@@ -403,7 +445,7 @@ class PaymentServiceTest {
         PaymentTransaction tx = tx("PENDING");
         tx.setBooking(null);
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
-        assertThat(service.handleWebhook("MOBILE_MONEY", hook("SUCCEEDED"), "test-webhook-secret").bookingId()).isNull();
+        assertThat(service.handleWebhook("MOBILE_MONEY", hook("SUCCEEDED"), "test-webhook-secret", null).bookingId()).isNull();
     }
 
     @Test
@@ -411,7 +453,7 @@ class PaymentServiceTest {
         PaymentTransaction tx = tx("PENDING");
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
 
-        PaymentView view = service.handleWebhook("MOBILE_MONEY", hook("failed"), "test-webhook-secret");
+        PaymentView view = service.handleWebhook("MOBILE_MONEY", hook("failed"), "test-webhook-secret", null);
 
         assertThat(view.status()).isEqualTo("FAILED");
         assertThat(view.failureReason()).isEqualTo("declined");
@@ -421,41 +463,41 @@ class PaymentServiceTest {
     void webhookFailureDoesNotOverrideNonPendingPayment() {
         PaymentTransaction tx = tx("SUCCEEDED");
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
-        assertThat(service.handleWebhook("MOBILE_MONEY", hook("CANCELLED"), "test-webhook-secret").status()).isEqualTo("SUCCEEDED");
+        assertThat(service.handleWebhook("MOBILE_MONEY", hook("CANCELLED"), "test-webhook-secret", null).status()).isEqualTo("SUCCEEDED");
     }
 
     @Test
     void webhookRejectsUnsupportedOrMissingStatus() {
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("PENDING")));
-        api(() -> service.handleWebhook("MOBILE_MONEY", hook("weird"), "test-webhook-secret"), HttpStatus.BAD_REQUEST, "Unsupported webhook status");
-        api(() -> service.handleWebhook("MOBILE_MONEY", hook(null), "test-webhook-secret"), HttpStatus.BAD_REQUEST, "status is required");
+        api(() -> service.handleWebhook("MOBILE_MONEY", hook("weird"), "test-webhook-secret", null), HttpStatus.BAD_REQUEST, "Unsupported webhook status");
+        api(() -> service.handleWebhook("MOBILE_MONEY", hook(null), "test-webhook-secret", null), HttpStatus.BAD_REQUEST, "status is required");
     }
 
     @Test
     void webhookVerifiesSecret() {
-        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), null), HttpStatus.UNAUTHORIZED, "Invalid webhook secret");
-        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "wrong"), HttpStatus.UNAUTHORIZED, "Invalid webhook secret");
+        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), null, null), HttpStatus.UNAUTHORIZED, "Invalid webhook secret");
+        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "wrong", null), HttpStatus.UNAUTHORIZED, "Invalid webhook secret");
         verify(webhookEvents, never()).save(any());
     }
 
     @Test
     void webhookSkipsSecretCheckWhenNotConfigured() {
-        AppProperties open = ServiceTestData.withPayments(new AppProperties.Payments(true, " ", "a", "b", "CRDB_LIPA_HAPA", "", "", ""));
+        AppProperties open = ServiceTestData.withPayments(new AppProperties.Payments(true, " ", "a", "b", "CRDB_LIPA_HAPA", "", "", "", "https://secureacceptance.cybersource.com/pay"));
         PaymentService noSecret = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
-                customerAuth, providers, codes, notifications, staff, open, new ObjectMapper());
+                customerAuth, partnerAuth, providers, codes, notifications, staff, open, new ObjectMapper(), new CrdbLipaHapaClient(open, new ObjectMapper()));
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("PENDING")));
-        assertThat(noSecret.handleWebhook("MOBILE_MONEY", hook("PAID"), null).status()).isEqualTo("SUCCEEDED");
+        assertThat(noSecret.handleWebhook("MOBILE_MONEY", hook("PAID"), null, null).status()).isEqualTo("SUCCEEDED");
 
-        AppProperties nullSecret = ServiceTestData.withPayments(new AppProperties.Payments(true, null, "a", "b", "CRDB_LIPA_HAPA", "", "", ""));
+        AppProperties nullSecret = ServiceTestData.withPayments(new AppProperties.Payments(true, null, "a", "b", "CRDB_LIPA_HAPA", "", "", "", "https://secureacceptance.cybersource.com/pay"));
         PaymentService nullSecretService = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
-                customerAuth, providers, codes, notifications, staff, nullSecret, new ObjectMapper());
+                customerAuth, partnerAuth, providers, codes, notifications, staff, nullSecret, new ObjectMapper(), new CrdbLipaHapaClient(nullSecret, new ObjectMapper()));
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("PENDING")));
-        assertThat(nullSecretService.handleWebhook("MOBILE_MONEY", hook("PAID"), "anything").status()).isEqualTo("SUCCEEDED");
+        assertThat(nullSecretService.handleWebhook("MOBILE_MONEY", hook("PAID"), "anything", null).status()).isEqualTo("SUCCEEDED");
     }
 
     @Test
     void webhookRequiresEventId() {
-        api(() -> service.handleWebhook("MOBILE_MONEY", new PaymentWebhookRequest(" ", "MM-REF", "PAID", null), "test-webhook-secret"),
+        api(() -> service.handleWebhook("MOBILE_MONEY", new PaymentWebhookRequest(" ", "MM-REF", "PAID", null), "test-webhook-secret", null),
                 HttpStatus.BAD_REQUEST, "eventId is required");
     }
 
@@ -464,7 +506,7 @@ class PaymentServiceTest {
         when(webhookEvents.findByProviderAndEventId("MOBILE_MONEY", "evt-1")).thenReturn(Optional.of(new PaymentWebhookEvent()));
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("SUCCEEDED")));
 
-        assertThat(service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret").status()).isEqualTo("SUCCEEDED");
+        assertThat(service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret", null).status()).isEqualTo("SUCCEEDED");
         verify(webhookEvents, never()).save(any());
     }
 
@@ -472,16 +514,16 @@ class PaymentServiceTest {
     void webhookReplayFailsForUnknownOrMissingReference() {
         when(webhookEvents.findByProviderAndEventId("MOBILE_MONEY", "evt-1")).thenReturn(Optional.of(new PaymentWebhookEvent()));
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.empty());
-        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret"), HttpStatus.NOT_FOUND, "Payment was not found");
-        api(() -> service.handleWebhook("MOBILE_MONEY", new PaymentWebhookRequest("evt-1", " ", "PAID", null), "test-webhook-secret"),
+        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret", null), HttpStatus.NOT_FOUND, "Payment was not found");
+        api(() -> service.handleWebhook("MOBILE_MONEY", new PaymentWebhookRequest("evt-1", " ", "PAID", null), "test-webhook-secret", null),
                 HttpStatus.BAD_REQUEST, "externalRef is required");
     }
 
     @Test
     void webhookRejectsUnknownPaymentReference() {
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.empty());
-        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret"), HttpStatus.NOT_FOUND, "Payment was not found");
-        api(() -> service.handleWebhook("MOBILE_MONEY", new PaymentWebhookRequest("evt-2", null, "PAID", null), "test-webhook-secret"),
+        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret", null), HttpStatus.NOT_FOUND, "Payment was not found");
+        api(() -> service.handleWebhook("MOBILE_MONEY", new PaymentWebhookRequest("evt-2", null, "PAID", null), "test-webhook-secret", null),
                 HttpStatus.BAD_REQUEST, "externalRef is required");
     }
 
@@ -490,7 +532,7 @@ class PaymentServiceTest {
         PaymentTransaction tx = tx("PENDING");
         tx.setProvider("CARD");
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx));
-        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret"), HttpStatus.BAD_REQUEST, "Provider mismatch");
+        api(() -> service.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret", null), HttpStatus.BAD_REQUEST, "Provider mismatch");
     }
 
     @Test
@@ -498,10 +540,11 @@ class PaymentServiceTest {
         ObjectMapper broken = org.mockito.Mockito.mock(ObjectMapper.class);
         when(broken.writeValueAsString(any())).thenThrow(new IllegalStateException("boom"));
         PaymentService brokenJson = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
-                customerAuth, providers, codes, notifications, staff, properties, broken);
+                customerAuth, partnerAuth, providers, codes, notifications, staff, properties, broken,
+                new CrdbLipaHapaClient(properties, new ObjectMapper()));
         when(payments.findByExternalRef("MM-REF")).thenReturn(Optional.of(tx("PENDING")));
 
-        brokenJson.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret");
+        brokenJson.handleWebhook("MOBILE_MONEY", hook("PAID"), "test-webhook-secret", null);
 
         ArgumentCaptor<PaymentWebhookEvent> event = ArgumentCaptor.forClass(PaymentWebhookEvent.class);
         verify(webhookEvents).save(event.capture());
@@ -532,9 +575,9 @@ class PaymentServiceTest {
 
     @Test
     void sandboxCompleteRejectsWhenDisabledMissingOrMismatched() {
-        AppProperties disabled = ServiceTestData.withPayments(new AppProperties.Payments(false, "s", "a", "b", "CRDB_LIPA_HAPA", "", "", ""));
+        AppProperties disabled = ServiceTestData.withPayments(new AppProperties.Payments(false, "s", "a", "b", "CRDB_LIPA_HAPA", "", "", "", "https://secureacceptance.cybersource.com/pay"));
         PaymentService prod = new PaymentService(payments, webhookEvents, bookings, quotations, customerAccounts,
-                customerAuth, providers, codes, notifications, staff, disabled, new ObjectMapper());
+                customerAuth, partnerAuth, providers, codes, notifications, staff, disabled, new ObjectMapper(), new CrdbLipaHapaClient(disabled, new ObjectMapper()));
         api(() -> prod.sandboxComplete(11L, null), HttpStatus.FORBIDDEN, "disabled");
 
         when(payments.findById(404L)).thenReturn(Optional.empty());

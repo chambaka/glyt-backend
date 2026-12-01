@@ -5,9 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Bag;
-import tz.co.chambaka.glyt.domain.Shipment;
+import tz.co.chambaka.glyt.domain.Manifest;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
-import tz.co.chambaka.glyt.domain.enums.ShipmentStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PickupView;
@@ -18,6 +17,10 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+/**
+ * BRD v2 public five events (Finance Payment Completed is internal only):
+ * Collected → Departed → Received in Zanzibar → In Transit to Hotel → Delivered at Hotel.
+ */
 @Service
 public class PublicTrackService {
 
@@ -38,16 +41,19 @@ public class PublicTrackService {
                 .filter(found -> token != null && token.equals(found.trackingValue()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "This tracking link is not valid."));
         int rank = bag.getStatus().rank();
-        boolean paymentDone = paymentCompleted(bag.getShipment());
+        boolean collected = rank >= BagStatus.RECEIVED_KIA.rank();
+        boolean departed = departed(bag);
+        boolean receivedZnz = rank >= BagStatus.RECEIVED_ZNZ.rank();
+        boolean inTransit = rank >= BagStatus.IN_TRANSIT_HOTEL.rank();
         boolean delivered = bag.getStatus() == BagStatus.DELIVERED_HOTEL
                 || bag.getStatus() == BagStatus.COLLECTED
                 || rank >= BagStatus.DELIVERED_HOTEL.rank();
         List<TimelineStep> timeline = List.of(
-                step("Collected at Kilimanjaro", rank >= BagStatus.RECEIVED_KIA.rank()),
-                step("Payment completed", paymentDone),
-                step("Departed to Zanzibar", rank >= BagStatus.HANDED_AIRLINE.rank()),
-                step("Arrived in Zanzibar", rank >= BagStatus.RECEIVED_ZNZ.rank()),
-                step("Delivered to hotel", delivered)
+                step("Collected at Kilimanjaro", collected),
+                step("Departed for Zanzibar", departed),
+                step("Received in Zanzibar", receivedZnz),
+                step("In Transit to Hotel", inTransit),
+                step("Delivered at Hotel", delivered)
         );
         var ops = properties.ops();
         return new PublicTrack(
@@ -59,12 +65,16 @@ public class PublicTrackService {
         );
     }
 
-    private static boolean paymentCompleted(Shipment shipment) {
-        if (shipment == null) {
-            return false;
+    /**
+     * Departure is confirmed on the manifest, or implied once the bag has been received in Zanzibar.
+     * Airline handover alone does not complete the public Departed event.
+     */
+    private static boolean departed(Bag bag) {
+        if (bag.getStatus().rank() >= BagStatus.RECEIVED_ZNZ.rank()) {
+            return true;
         }
-        return shipment.getStatus() == ShipmentStatus.PAYMENT_COMPLETED
-                || shipment.getStatus() == ShipmentStatus.DISPATCHED;
+        Manifest manifest = bag.getManifest();
+        return manifest != null && manifest.getDepartedAt() != null;
     }
 
     private TimelineStep step(String label, boolean done) {

@@ -51,6 +51,7 @@ public class DataSeeder implements CommandLineRunner {
         user("John Mrema", "kia@golyt.co.tz", "+255700000002", Role.KIA_OFFICER, kia);
         user("Fatma Ali", "znz@golyt.co.tz", "+255700000003", Role.ZNZ_OFFICER, znz);
         user("Neema Finance", "finance@golyt.co.tz", "+255700000005", Role.FINANCE_OFFICER, null);
+        user("Sara CX", "cx@golyt.co.tz", "+255700000006", Role.CX_OFFICER, null);
         user("Peter Mgaya", "board@golyt.co.tz", "+255700000004", Role.READONLY, null);
         for (String row : new String[]{"A", "B"}) {
             for (int i = 1; i <= 6; i++) {
@@ -65,6 +66,7 @@ public class DataSeeder implements CommandLineRunner {
         counter("booking");
         counter("receipt");
         counter("shipment");
+        counter("case");
     }
 
     private Location place(String code, String name, String type) {

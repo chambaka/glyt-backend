@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Backend — Deployment Manual</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Repository · glyt-backend</div>
+      <h1>Backend API deployment manual</h1>
+      <p class="lede">
+        Spring Boot API, MySQL, Nginx edge, Cloudflare R2 photos, CRDB Lipa Hapa payments,
+        and Compose backups for the KIA–Zanzibar corridor.
+      </p>
+      <ol class="cover-parts">
+        <li><b>01</b> Role in the platform</li>
+        <li><b>02</b> Prerequisites &amp; layout</li>
+        <li><b>03</b> Database, R2, build &amp; systemd</li>
+        <li><b>04</b> Environment, Nginx, smoke &amp; rollback</li>
+      </ol>
+    </div>
+    <div class="cover-meta">
+      <div>Audience<br /><strong>Tech owner / DevOps</strong></div>
+      <div>Version<br /><strong>BRD v2 · Dec 2026</strong></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Contents</div>
+    <h2>What this manual covers</h2>
+    <p>
+      Deploy <code>glyt-backend</code> so officers (Flutter), the public website, and the admin console
+      all talk to one booking engine on HTTPS. Customers do not install an app — they use the website and tracking links.
+    </p>
+    <div class="pill-row">
+      <span class="pill">Java 21</span>
+      <span class="pill">MySQL</span>
+      <span class="pill">Nginx</span>
+      <span class="pill">R2 photos</span>
+      <span class="pill">CRDB cards</span>
+    </div>
+    <div class="callout warn">
+      Do not commit production secrets. Override <code>application.yml</code> with environment variables or an
+      <code>EnvironmentFile</code> outside git.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 01</div>
+    <h2>Role in the platform</h2>
+    <table class="grid">
+      <thead><tr><th>Surface</th><th>Talks to backend</th></tr></thead>
+      <tbody>
+        <tr><td>glyt-website</td><td>Same-origin <code>/api</code> via Nginx → API (e.g. <code>127.0.0.1:8070</code>)</td></tr>
+        <tr><td>glyt-admin-ui</td><td>Same-origin <code>/api</code> (or <code>VITE_API_URL</code> at build time)</td></tr>
+        <tr><td>glyt-app</td><td>HTTPS origin set as Server URL on the device</td></tr>
+      </tbody>
+    </table>
+    <h3>Network (typical VPS)</h3>
+    <table class="grid">
+      <thead><tr><th>Port</th><th>Service</th><th>Exposure</th></tr></thead>
+      <tbody>
+        <tr><td>443</td><td>Nginx (site + admin + API proxy)</td><td>Public</td></tr>
+        <tr><td>8070 / 8080</td><td>Spring Boot jar</td><td>Localhost only</td></tr>
+        <tr><td>3306</td><td>MySQL container <code>mysql</code></td><td>Localhost only</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">Compose may publish Nginx on 8443 in pilot; production should use 443 with a real certificate.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 02</div>
+    <h2>Prerequisites &amp; server layout</h2>
+    <ul>
+      <li>Java 21 (<code>JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64</code> on the build host)</li>
+      <li>Docker + Compose; existing MySQL container named <code>mysql</code></li>
+      <li>DNS for public hostnames; Certbot or other TLS</li>
+      <li>Cloudflare R2 bucket + API token for bag photos</li>
+      <li>CRDB Lipa Hapa merchant pack when leaving payment sandbox</li>
+    </ul>
+    <h3>Suggested install path (systemd unit)</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9.5pt;overflow:auto;">/opt/apps/golyt/
+  golyt.jar
+  lib/
+  application.yml          # optional overlay
+  logs/
+deploy/golyt.service → /etc/systemd/system/golyt.service</pre>
+    <div class="callout">
+      Clock / JDBC timezone: <code>Africa/Dar_es_Salaam</code>. API stores instants in UTC.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 03</div>
+    <h2>Database, object storage, build</h2>
+    <h3>MySQL</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9pt;">docker exec -i mysql mysql -uroot -p &lt;&lt;'SQL'
+CREATE DATABASE IF NOT EXISTS golyt CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'golyt'@'%' IDENTIFIED BY 'replace-me';
+GRANT ALL PRIVILEGES ON golyt.* TO 'golyt'@'%';
+FLUSH PRIVILEGES;
+SQL</pre>
+    <p>Hibernate <code>ddl-auto=update</code> — no Flyway. Backups: <code>./scripts/backup.sh</code> or Compose <code>backup</code> service.</p>
+    <h3>Cloudflare R2</h3>
+    <p>Set <code>APP_STORAGE_TYPE=r2</code>, endpoint, bucket, access key, secret, region <code>auto</code>.</p>
+    <h3>Build &amp; run</h3>
+    <pre style="background:#f5fafc;padding:12px;border-radius:10px;font-size:9pt;">cd glyt-backend
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn -DskipTests package
+# jar: target/golyt-0.1.0-SNAPSHOT.jar
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now golyt
+curl -sS http://127.0.0.1:8070/actuator/health</pre>
+    <p>Only <code>/actuator/health</code> is exposed. Keep Swagger off the public internet.</p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 04</div>
+    <h2>Environment, payments, smoke</h2>
+    <table class="grid">
+      <thead><tr><th>Variable</th><th>Production</th></tr></thead>
+      <tbody>
+        <tr><td><code>APP_JWT_SECRET</code></td><td>≥ 32 random bytes</td></tr>
+        <tr><td><code>SPRING_DATASOURCE_*</code></td><td>Strong password; local JDBC URL</td></tr>
+        <tr><td><code>APP_SEED_ENABLED</code></td><td><code>true</code> first empty boot only, then <code>false</code></td></tr>
+        <tr><td><code>APP_MAIL_EXPOSE_RESET_TOKEN</code></td><td><code>false</code></td></tr>
+        <tr><td><code>APP_OPS_PUBLIC_BASE_URL</code></td><td>Public HTTPS origin (no trailing slash)</td></tr>
+        <tr><td><code>APP_PAYMENTS_SANDBOX</code></td><td><code>false</code> when CRDB live</td></tr>
+        <tr><td><code>CRDB_MERCHANT_ID</code> / <code>ACCESS_KEY</code> / <code>PROFILE_ID</code></td><td>From CRDB Lipa Hapa pack</td></tr>
+        <tr><td><code>CRDB_CHECKOUT_URL</code></td><td>Optional Secure Acceptance host</td></tr>
+      </tbody>
+    </table>
+    <h3>After first start</h3>
+    <ol>
+      <li>Health through Nginx</li>
+      <li>Change all seeded passwords (lead, kia, znz, finance, board, cx, partner)</li>
+      <li><code>APP_SEED_ENABLED=false</code> and restart</li>
+      <li>Smoke: quote/book/pay, bag photo, tracking link, backup dump</li>
+    </ol>
+    <div class="callout ok">
+      Full checklist: <code>docs/cutover.md</code> · narrative: <code>docs/production.md</code>
+    </div>
+    <h3>Rollback</h3>
+    <ul>
+      <li>Keep previous jar tagged</li>
+      <li>Restore MySQL dump into empty DB, then start API</li>
+      <li>R2 photos are not in the SQL dump</li>
+    </ul>
+  </section>
+</body>
+</html>

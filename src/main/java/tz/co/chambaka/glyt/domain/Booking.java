@@ -38,6 +38,10 @@ public class Booking {
     @JoinColumn(name = "quotation_id")
     private Quotation quotation;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "partner_id")
+    private Partner partner;
+
     @Column(nullable = false)
     private String status = "OPEN";
 
@@ -60,6 +64,34 @@ public class Booking {
 
     @Column(length = 2000)
     private String notes;
+
+    /** INDIVIDUAL | PARTNER | WALK_IN */
+    @Column(nullable = false, length = 40)
+    private String channel = "INDIVIDUAL";
+
+    @Column(length = 120)
+    private String acquisitionSource;
+
+    @Column(length = 80)
+    private String referralCode;
+
+    private Integer estimatedBagCount;
+
+    private Double estimatedWeightKgPerBag;
+
+    @Column(length = 80)
+    private String countryOfResidence;
+
+    private Instant termsAcceptedAt;
+
+    @Column(nullable = false)
+    private boolean personalEffectsDeclared = false;
+
+    @Column(nullable = false)
+    private boolean amendmentApproved = false;
+
+    @Column(length = 500)
+    private String intakeHoldReason;
 
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
