@@ -461,7 +461,7 @@
       <tr>
         <td><strong>Partner portal</strong><br /><span class="muted">website <code>#/partner</code></span></td>
         <td>Approved partners</td>
-        <td>Register/login, wholesale rate, book for travellers, partner pays; no second charge at KIA.</td>
+        <td>Register/login, book at Configuration wholesale rate, partner pays; no second charge at KIA.</td>
       </tr>
       <tr>
         <td><strong>Ops console</strong><br /><span class="muted">glyt-admin-ui :5180</span></td>
@@ -628,7 +628,7 @@
       <tr><td><code>partner@golyt.co.tz</code></td><td>PARTNER (approved)</td><td>Website partner portal</td></tr>
     </table>
     <div class="callout ok">
-      Seeded partner demo: wholesale <strong>USD 70.00</strong> per bag; configured retail <strong>USD 89.00</strong> per bag
+      Demo rates under Configuration → Pricing: wholesale <strong>USD 70.00</strong> / retail <strong>USD 89.00</strong> per bag
       (KIA–Zanzibar hotel transfer). Referral code on the demo partner: <code>GOLYT-REF</code>.
     </div>
     <p class="footer-note">Officers opening the ops console see a rejection message directing them to the phone app. Console-only roles cannot use the Flutter custody menus.</p>
@@ -760,14 +760,14 @@
     </div>
     <ol>
       <li>Partner completes self-registration (or Admin creates them under Partners).</li>
-      <li>Admin sets status <strong>APPROVED</strong>, wholesale rate, currency, and referral code if needed.</li>
+      <li>Admin sets status <strong>APPROVED</strong> (optional referral code). Wholesale fee comes from <strong>Configuration → Pricing</strong>, not a per-partner rate.</li>
       <li>Partner signs in at <code>#/partner</code>.</li>
     </ol>
 
     <h2>C2. Book for travellers at wholesale</h2>
     <ol>
       <li>Create booking for the traveller’s trip details and bag count.</li>
-      <li>Quote uses the partner’s <strong>contracted wholesale rate</strong> (demo USD 70), channel forced to <code>PARTNER</code>.</li>
+      <li>Quote uses the global <strong>Configuration wholesale rate</strong> (demo USD 70), channel forced to <code>PARTNER</code>.</li>
       <li>Partner initiates PSP payment (Card/CRDB preferred or mobile money) for the booking.</li>
       <li>On success, booking is <code>OPEN</code> — same as retail paid bookings.</li>
     </ol>
@@ -910,16 +910,14 @@
     <div class="shot medium"><img src="screenshots/ops/guide-10-facilities.png" alt="Facilities" /></div>
     <p class="caption">Figure D12 — Facilities</p>
 
-    <h2>D14. Retail pricing (configuration)</h2>
-    <p>Retail and wholesale fees are edited under <strong>Configuration → Pricing</strong>
-      (defaults <strong>USD 89.00</strong> retail / <strong>USD 70.00</strong> wholesale per bag).
-      Officers and partners quote by bag count only.</p>
-
-    <h2>D15. Configuration</h2>
-    <div class="screen-desc">
-      <strong>Screen:</strong> Airlines and Flights configuration used by manifests and departure confirmation.
-      ADMIN writes; other console roles typically read. Keep flight codes aligned with real KIA→ZNZ schedules used in pilot.
-    </div>
+    <h2>D14. Configuration (Pricing · Airlines · Flights)</h2>
+    <p>One <strong>Configuration</strong> page holds corridor pricing plus airlines/flights.</p>
+    <ul>
+      <li><strong>Pricing</strong> — DB-backed retail and wholesale per bag (defaults <strong>USD 89.00</strong> / <strong>USD 70.00</strong>).
+        Website and walk-in quotes use retail; partner portal uses wholesale. Officers and partners quote by bag count only — there is no service catalog.</li>
+      <li><strong>Airlines / Flights</strong> — used by manifests and departure confirmation. Keep flight codes aligned with real KIA→ZNZ schedules.</li>
+    </ul>
+    <p>ADMIN writes; other console roles typically read.</p>
   </section>
 
   <section class="page">
@@ -927,8 +925,9 @@
     <h2>D16. Partners</h2>
     <div class="screen-desc">
       <strong>Screen (ADMIN only — no dedicated screenshot yet):</strong> Partners list with status
-      (<code>PENDING</code> / <code>APPROVED</code> / <code>DISABLED</code>), legal name, contact, wholesale rate, currency,
-      referral code, active flag. Approve registrants, set contracted rate (demo 7000 minor = USD 70.00), disable bad actors.
+      (<code>PENDING</code> / <code>APPROVED</code> / <code>DISABLED</code>), legal name, contact, email,
+      referral code. Approve or disable registrants. Wholesale booking fee is global under
+      <strong>Configuration → Pricing</strong> (demo 7000 minor = USD 70.00) — not set per partner.
       Partners then use website <code>#/partner</code>.
     </div>
 
@@ -1217,7 +1216,8 @@
       <tr><td>Customer angry / privacy / case</td><td>CX desk</td></tr>
       <tr><td>Missing bag after flight</td><td>ZNZ + Exceptions (CRITICAL if VIP/safety)</td></tr>
       <tr><td>Refund request</td><td>ADMIN only</td></tr>
-      <tr><td>Partner rate / approval</td><td>ADMIN — Partners</td></tr>
+      <tr><td>Partner approval</td><td>ADMIN — Partners</td></tr>
+      <tr><td>Retail / wholesale amounts</td><td>ADMIN — Configuration → Pricing</td></tr>
       <tr><td>Board / KPI question</td><td>READONLY + Reports; lead interprets</td></tr>
     </table>
 
@@ -1252,7 +1252,7 @@
       <tr><td>Why can’t I seal an extra bag?</td><td>Intake hold — Admin amendment required.</td></tr>
       <tr><td>Can CX mark a booking paid?</td><td>No. Traveller/partner/desk PSP only.</td></tr>
       <tr><td>Is Payment Completed on Track?</td><td>No. Internal Finance only.</td></tr>
-      <tr><td>Retail vs partner price?</td><td>USD 89 retail; demo wholesale USD 70 via partner portal.</td></tr>
+      <tr><td>Retail vs partner price?</td><td>Configuration → Pricing (defaults USD 89 retail / USD 70 wholesale). Partner portal uses wholesale after APPROVED login.</td></tr>
       <tr><td>Where do travellers book?</td><td>Public website (or KIA desk / partner portal).</td></tr>
     </table>
 

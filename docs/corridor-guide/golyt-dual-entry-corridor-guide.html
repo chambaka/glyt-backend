@@ -344,6 +344,7 @@
         <li><b>03</b> Entry B — KIA hub walk-up booking</li>
         <li><b>04</b> Shared ops — seal, Finance, flight, hotel delivery</li>
         <li><b>05</b> Public track, roles, and hard gates</li>
+        <li><b>+</b> Partner portal — Configuration wholesale (no second charge at KIA)</li>
       </ul>
     </div>
     <div class="cover-meta">
@@ -399,6 +400,12 @@
       hotel transit → hotel delivery. Public tracking shows the same five events.
     </div>
 
+    <div class="callout">
+      <strong>Pricing.</strong> There is no service catalog. Quotes are <strong>bag count × rates</strong> under
+      Ops → <strong>Configuration → Pricing</strong> (defaults USD 89 retail / USD 70 wholesale).
+      Website Individual / Walk-in and KIA desk use retail; the partner portal uses wholesale after Admin APPROVED.
+    </div>
+
     <table class="grid">
       <thead>
         <tr>
@@ -411,17 +418,22 @@
         <tr>
           <td>Public website</td>
           <td>Traveller</td>
-          <td>Quote, book, pay service fee, track, account</td>
+          <td>Bag-count retail quote, book, pay service fee, track, account</td>
+        </tr>
+        <tr>
+          <td>Partner portal (<code>#/partner</code>)</td>
+          <td>Approved partners</td>
+          <td>Wholesale bag-count book + pay; traveller not charged again at KIA</td>
         </tr>
         <tr>
           <td>Officer phone app</td>
           <td>KIA / ZNZ officers</td>
-          <td>Desk booking (KIA), intake, seal, shipment, ZNZ/hotel actions</td>
+          <td>Desk bag-count retail quote (KIA), intake, seal, shipment, ZNZ/hotel actions</td>
         </tr>
         <tr>
           <td>Ops console</td>
           <td>Admin, Finance, leads</td>
-          <td>Shipments, docs, Payment Completed, monitoring, users</td>
+          <td>Configuration Pricing, Partners approve, Shipments, Payment Completed, users</td>
         </tr>
       </tbody>
     </table>
@@ -441,9 +453,10 @@
     <h2>Two payments, one bag corridor</h2>
     <p>
       GoLyt separates the <strong>traveller service fee</strong> from the <strong>cargo / airline payment</strong>
-      that Finance completes before bags leave KIA. Website travellers and KIA walk-ups both pay the service fee through the PSP
-      (website checkout or officer-initiated Card via CRDB / Mobile money at the desk). Bookings stay
-      <code>PENDING_PAYMENT</code> until that fee succeeds. Every bag still waits for Finance
+      that Finance completes before bags leave KIA. Website travellers and KIA walk-ups both pay the retail service fee through the PSP
+      (website checkout or officer-initiated Card via CRDB / Mobile money at the desk). Approved partners pay wholesale
+      via <code>#/partner</code>. Fee amounts come from <strong>Configuration → Pricing</strong> (bag count × rate — no catalog).
+      Bookings stay <code>PENDING_PAYMENT</code> until that fee succeeds. Every bag still waits for Finance
       <strong>Payment Completed</strong> before airline handover.
     </p>
 
@@ -526,8 +539,8 @@
         </tr>
         <tr>
           <td>Quotation</td>
-          <td>Required</td>
-          <td>Required (staff bag-count retail quote)</td>
+          <td>Bag count × Configuration retail</td>
+          <td>Bag count × Configuration retail (staff quote)</td>
         </tr>
         <tr>
           <td>Zanzibar hotel</td>
@@ -566,7 +579,7 @@
     <h3>Traveller steps</h3>
     <ol>
       <li><strong>Account</strong> — register / sign in on the public website.</li>
-      <li><strong>Quote</strong> — choose the KIA→ZNZ transfer service and bag count. Quote expires in 48 hours.</li>
+      <li><strong>Quote</strong> — enter bag count for the KIA→ZNZ hotel transfer (amount = bags × Configuration retail, default USD 89). Quote expires in 48 hours. There is no service catalog picker.</li>
       <li><strong>Travel details</strong> — international arrival flight, KIA arrival date, Zanzibar travel / departure dates, Zanzibar flight if known.</li>
       <li><strong>Hotel (required)</strong> — select or enter the Zanzibar hotel. Website booking cannot proceed without it.</li>
       <li><strong>Create booking</strong> — status <code>PENDING_PAYMENT</code>. Bags cannot be registered yet.</li>
@@ -589,11 +602,17 @@
     </ol>
 
     <div class="flow">
-      <div class="step web"><span class="n">1</span><b>Quote</b>Service + bags</div>
+      <div class="step web"><span class="n">1</span><b>Quote</b>Bags × retail</div>
       <div class="step web"><span class="n">2</span><b>Book</b>Hotel + flights</div>
       <div class="step web"><span class="n">3</span><b>Pay PSP</b>Service fee</div>
       <div class="step shared"><span class="n">4</span><b>OPEN</b>Ready for KIA</div>
       <div class="step shared"><span class="n">5</span><b>Intake</b>Part 4 →</div>
+    </div>
+
+    <div class="callout">
+      <strong>Partner-paid travellers.</strong> If the booking was created on the partner portal, it is already
+      wholesale-priced and (once paid) <code>OPEN</code>. Intake as for Entry A — do <strong>not</strong> collect another fee.
+      Public <code>?ref=</code> referral links stay retail; only portal login unlocks wholesale.
     </div>
 
     <div class="callout warn">
@@ -630,7 +649,7 @@
     <ol>
       <li><strong>Identify the passenger</strong> — passport number + nationality. Search existing customers before creating a new one.</li>
       <li><strong>Create / update customer</strong> — full name, phone, email, passport, nationality.</li>
-      <li><strong>Price the trip</strong> — enter bag count (staff quotation uses Configuration retail rate).</li>
+      <li><strong>Price the trip</strong> — enter bag count only (staff quotation = bags × Configuration retail; no catalog).</li>
       <li><strong>Create booking</strong> — flights, stay dates, <strong>Zanzibar hotel required</strong>. Status starts <code>PENDING_PAYMENT</code>.</li>
       <li><strong>Collect service fee</strong> — Card (CRDB Lipa Hapa) preferred, or Mobile money, via staff PSP initiate. No cash / mark-paid path.</li>
       <li><strong>Confirm OPEN</strong> — after PSP success, bags can be registered.</li>
@@ -639,7 +658,7 @@
 
     <div class="flow">
       <div class="step kia"><span class="n">1</span><b>Customer</b>Find or create</div>
-      <div class="step kia"><span class="n">2</span><b>Quote</b>Service + bags</div>
+      <div class="step kia"><span class="n">2</span><b>Quote</b>Bags × retail</div>
       <div class="step kia"><span class="n">3</span><b>Book</b>Hotel + flights</div>
       <div class="step kia"><span class="n">4</span><b>Desk PSP</b>MM / Card</div>
       <div class="step shared"><span class="n">5</span><b>OPEN</b>Ready</div>
@@ -865,7 +884,7 @@
         </tr>
         <tr>
           <td>ADMIN</td>
-          <td colspan="3">All of the above + users, refunds, overrides</td>
+          <td colspan="3">All of the above + Configuration Pricing, Partners approve, users, refunds, overrides</td>
         </tr>
       </tbody>
     </table>
@@ -940,7 +959,11 @@
         </tr>
         <tr>
           <td>No booking, bags at KIA</td>
-          <td>Entry B: quote → desk booking → staff PSP → OPEN → intake.</td>
+          <td>Entry B: bag-count retail quote → desk booking → staff PSP → OPEN → intake.</td>
+        </tr>
+        <tr>
+          <td>Partner-paid OPEN booking</td>
+          <td>Intake only — no second service fee. Wholesale already paid on portal.</td>
         </tr>
         <tr>
           <td>Bags sealed but Finance unpaid</td>

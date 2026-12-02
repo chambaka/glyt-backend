@@ -18,9 +18,9 @@ Use with `docs/production.md`. Sign each block. Do not skip backups.
 - [ ] Final pilot data export / backup of MySQL and photo storage
 - [ ] Confirm Nginx proxies to host API; only HTTPS public
 - [ ] CRDB Lipa Hapa merchant credentials live (`CRDB_MERCHANT_ID` / `CRDB_ACCESS_KEY` / `CRDB_PROFILE_ID` / optional `CRDB_CHECKOUT_URL`); set `APP_PAYMENTS_SANDBOX=false` (or confirm sandbox stay for soft launch)
-- [ ] Partner wholesale rates approved; demo partner password changed
+- [ ] Partners approved (or DISABLED as needed); demo partner password changed
 - [ ] CX officer account active (`cx@golyt.co.tz` or production equivalent)
-- [ ] Configuration → Pricing shows USD $89 retail / USD $70 wholesale (or Admin-approved amounts)
+- [ ] Configuration → Pricing shows USD $89 retail / USD $70 wholesale (or Admin-approved amounts) — global rates, not per partner
 - [ ] Website build pointed at production API base URL (channel selector + partner portal)
 - [ ] Admin UI production build deployed behind HTTPS (Partners, CX desk, revenue queue)
 - [ ] Freeze non-essential schema changes

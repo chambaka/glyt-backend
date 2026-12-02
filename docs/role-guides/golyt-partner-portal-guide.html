@@ -351,7 +351,7 @@
     <h2>Wholesale booking for your travellers</h2>
     <p>
       The partner portal is on the same public website at route <code>#/partner</code>. After Admin approves your
-      organisation, you book at your <strong>contracted wholesale rate</strong> (demo: USD 70.00 per bag vs retail USD 89.00).
+      organisation, you book at the global <strong>Configuration wholesale rate</strong> (demo: USD 70.00 per bag vs retail USD 89.00).
       You pay the GoLyt service fee once via PSP. Travellers arrive at KIA with an <code>OPEN</code> booking —
       officers must not collect another fee.
     </p>
@@ -406,14 +406,14 @@
     <ol>
       <li>Open the GoLyt website and navigate to <code>#/partner</code>.</li>
       <li>Complete self-registration: legal name, country, contact person, email, password.</li>
-      <li>Status is <code>PENDING</code> until an Admin sets you to <strong>APPROVED</strong>, wholesale rate, currency, and referral code if needed.</li>
+      <li>Status is <code>PENDING</code> until an Admin sets you to <strong>APPROVED</strong> (optional referral code). Wholesale fee is under Ops → Configuration → Pricing.</li>
       <li>Alternatively, Admin creates the partner under Ops → Partners and shares credentials.</li>
       <li>Sign in at <code>#/partner</code> with email/password.</li>
     </ol>
     <table class="grid">
       <tr><th>Partner status</th><th>Meaning</th><th>What you can do</th></tr>
       <tr><td><code>PENDING</code></td><td>Registration received</td><td>Wait for Admin approval</td></tr>
-      <tr><td><code>APPROVED</code></td><td>Active contracted partner</td><td>Login, book, pay at wholesale</td></tr>
+      <tr><td><code>APPROVED</code></td><td>Active wholesale partner</td><td>Login, book, pay at Configuration wholesale</td></tr>
       <tr><td><code>DISABLED</code></td><td>Deactivated by Admin</td><td>Cannot book — contact GoLyt</td></tr>
     </table>
     <div class="callout">
@@ -438,14 +438,14 @@
     <ol>
       <li>Sign in at <code>#/partner</code>.</li>
       <li>Create a booking for the traveller’s trip: bag count, travel dates / flights as prompted, <strong>Zanzibar hotel</strong>.</li>
-      <li>Review the quote — it uses your <strong>contracted wholesale rate</strong> (demo USD 70), not retail USD 89.</li>
+      <li>Review the quote — bag count × <strong>Configuration wholesale rate</strong> (demo USD 70), not retail USD 89.</li>
       <li>Channel is forced to <code>PARTNER</code> for reporting and KIA desk behaviour.</li>
       <li>Accept terms and create the booking → <code>PENDING_PAYMENT</code>.</li>
       <li>Initiate PSP payment (next section).</li>
     </ol>
     <div class="screen-desc">
-      <strong>Screen (text callout):</strong> Partner booking form mirrors traveller Book fields but prices from the
-      partner’s wholesale contract. Confirm hotel spelling carefully — ZNZ delivery uses this field.
+      <strong>Screen (text callout):</strong> Partner booking form mirrors traveller Book fields but prices from
+      Configuration wholesale (global). Confirm hotel spelling carefully — ZNZ delivery uses this field.
     </div>
     <div class="callout warn">
       Public Book with a referral code is still <strong>retail</strong>. Only bookings created while logged into

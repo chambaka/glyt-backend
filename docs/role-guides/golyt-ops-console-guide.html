@@ -575,16 +575,14 @@
     <div class="shot medium"><img src="screenshots/ops/guide-10-facilities.png" alt="Facilities" /></div>
     <p class="caption">Figure D12 — Facilities</p>
 
-    <h2>D14. Retail pricing (configuration)</h2>
-    <p>Retail and wholesale fees are edited under <strong>Configuration → Pricing</strong>
-      (defaults <strong>USD 89.00</strong> retail / <strong>USD 70.00</strong> wholesale per bag).
-      Officers and partners quote by bag count only.</p>
-
-    <h2>D15. Configuration</h2>
-    <div class="screen-desc">
-      <strong>Screen:</strong> Airlines and Flights configuration used by manifests and departure confirmation.
-      ADMIN writes; other console roles typically read. Keep flight codes aligned with real KIA→ZNZ schedules used in pilot.
-    </div>
+    <h2>D14. Configuration (Pricing · Airlines · Flights)</h2>
+    <p>One <strong>Configuration</strong> page holds corridor pricing plus airlines/flights.</p>
+    <ul>
+      <li><strong>Pricing</strong> — DB-backed retail and wholesale per bag (defaults <strong>USD 89.00</strong> / <strong>USD 70.00</strong>).
+        Website and walk-in quotes use retail; partner portal uses wholesale. Officers and partners quote by bag count only — there is no service catalog.</li>
+      <li><strong>Airlines / Flights</strong> — used by manifests and departure confirmation. Keep flight codes aligned with real KIA→ZNZ schedules.</li>
+    </ul>
+    <p>ADMIN writes; other console roles typically read.</p>
   </section>
 
   <section class="part-divider">
@@ -598,15 +596,16 @@
     <h2>D16. Partners</h2>
     <div class="screen-desc">
       <strong>Screen (ADMIN only — no dedicated screenshot yet):</strong> Partners list with status
-      (<code>PENDING</code> / <code>APPROVED</code> / <code>DISABLED</code>), legal name, contact, wholesale rate, currency,
-      referral code, active flag. Approve registrants, set contracted rate (demo 7000 minor = USD 70.00), disable bad actors.
+      (<code>PENDING</code> / <code>APPROVED</code> / <code>DISABLED</code>), legal name, contact, email,
+      referral code. Approve or disable registrants. Wholesale booking fee is global under
+      <strong>Configuration → Pricing</strong> (demo 7000 minor = USD 70.00) — not set per partner.
       Partners then use website <code>#/partner</code>.
     </div>
     <ol>
       <li>Open Partners (ADMIN).</li>
       <li>Review <code>PENDING</code> registrations.</li>
-      <li>Set wholesale rate and currency; optional referral code.</li>
-      <li>Set status <strong>APPROVED</strong> (or DISABLED to cut off booking).</li>
+      <li>Confirm retail/wholesale amounts under Configuration → Pricing if needed.</li>
+      <li>Set status <strong>APPROVED</strong> (or DISABLED to cut off booking). Optional referral code on the partner record.</li>
     </ol>
 
     <h2>D17. CX desk</h2>

@@ -8,7 +8,7 @@ A single, print-ready A4 guide that covers the whole GoLyt BRD v2 platform as bu
 | ---- | ----- |
 | A | Platform overview — four surfaces, dual entry, two payment models, public five events, booking statuses, custody ranks, seeded users |
 | B | Public website (traveller) — channel selector, quote → pay Card(CRDB)/MM, track, account, cancel, support, referral / walk-in |
-| C | Partner portal — register/login, wholesale rate, partner pays, no second charge at KIA |
+| C | Partner portal — register/login, Configuration wholesale, partner pays, no second charge at KIA |
 | D | Ops console — who can login; every major menu (Dashboard through Users, incl. Shipments, Partners, CX desk, Revenue queue) |
 | E | Finance officer day — SUBMITTED → four docs → Payment Completed; Revenue queue vs customer CRDB fee |
 | F | CX Officer — Search 360 (masking), cases, interactions, queues, amendment requests; hard limits |
