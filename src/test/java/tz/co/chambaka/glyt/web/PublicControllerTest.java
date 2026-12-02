@@ -9,9 +9,11 @@ import org.springframework.http.HttpStatus;
 import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
+import tz.co.chambaka.glyt.service.KnownTourOperatorService;
 import tz.co.chambaka.glyt.service.PublicTrackService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PickupView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PublicTrack;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.TimelineStep;
@@ -31,6 +33,8 @@ class PublicControllerTest {
     KnownFlightService flights;
     @Mock
     KnownHotelService hotels;
+    @Mock
+    KnownTourOperatorService tourOperators;
     @InjectMocks
     PublicController controller;
 
@@ -108,5 +112,14 @@ class PublicControllerTest {
         );
         when(hotels.listPublic()).thenReturn(rows);
         assertThat(controller.hotels()).isSameAs(rows);
+    }
+
+    @Test
+    void tourOperatorsListsPublicCatalog() {
+        List<KnownTourOperatorView> rows = List.of(
+                new KnownTourOperatorView(1, "Roy Safaris", "Arusha", "Roy Safaris — Arusha", true, 10)
+        );
+        when(tourOperators.listPublic()).thenReturn(rows);
+        assertThat(controller.tourOperators()).isSameAs(rows);
     }
 }

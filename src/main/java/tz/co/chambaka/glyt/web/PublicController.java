@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
 import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
+import tz.co.chambaka.glyt.service.KnownTourOperatorService;
 import tz.co.chambaka.glyt.service.PublicTrackService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PublicTrack;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.TimelineStep;
 
@@ -24,11 +26,18 @@ public class PublicController {
     private final PublicTrackService tracking;
     private final KnownFlightService flights;
     private final KnownHotelService hotels;
+    private final KnownTourOperatorService tourOperators;
 
-    public PublicController(PublicTrackService tracking, KnownFlightService flights, KnownHotelService hotels) {
+    public PublicController(
+            PublicTrackService tracking,
+            KnownFlightService flights,
+            KnownHotelService hotels,
+            KnownTourOperatorService tourOperators
+    ) {
         this.tracking = tracking;
         this.flights = flights;
         this.hotels = hotels;
+        this.tourOperators = tourOperators;
     }
 
     @GetMapping("/api/v1/public/track/{code}/{token}")
@@ -50,6 +59,11 @@ public class PublicController {
     @GetMapping("/api/v1/public/hotels")
     public List<KnownHotelView> hotels() {
         return hotels.listPublic();
+    }
+
+    @GetMapping("/api/v1/public/tour-operators")
+    public List<KnownTourOperatorView> tourOperators() {
+        return tourOperators.listPublic();
     }
 
     @GetMapping(value = "/track/{code}/{token}", produces = MediaType.TEXT_HTML_VALUE)

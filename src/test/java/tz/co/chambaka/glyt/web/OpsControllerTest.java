@@ -15,6 +15,7 @@ import tz.co.chambaka.glyt.service.DashboardService;
 import tz.co.chambaka.glyt.service.ExceptionService;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
+import tz.co.chambaka.glyt.service.KnownTourOperatorService;
 import tz.co.chambaka.glyt.service.NotificationService;
 import tz.co.chambaka.glyt.service.PortalDepthService;
 import tz.co.chambaka.glyt.service.PricingSettingsService;
@@ -30,6 +31,9 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelEnsure;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorEnsure;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AuditView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.DashboardView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionRequest;
@@ -88,6 +92,8 @@ class OpsControllerTest {
     KnownFlightService flights;
     @Mock
     KnownHotelService hotels;
+    @Mock
+    KnownTourOperatorService tourOperators;
     @Mock
     PricingSettingsService pricing;
     @InjectMocks
@@ -254,6 +260,29 @@ class OpsControllerTest {
         assertThat(controller.ensureHotel(ensure)).isSameAs(one);
         assertThat(controller.deleteHotel(9L).message()).containsIgnoringCase("deleted");
         verify(hotels).delete(9L);
+    }
+
+    // ---- tour operators ----
+
+    @Test
+    void tourOperatorConfigAndEnsureDelegate() {
+        List<KnownTourOperatorView> rows = List.of(
+                new KnownTourOperatorView(1, "Roy Safaris", "Arusha", "Roy Safaris — Arusha", true, 10)
+        );
+        KnownTourOperatorWrite write = new KnownTourOperatorWrite("Roy Safaris", "Arusha", true, 10);
+        KnownTourOperatorView one = rows.getFirst();
+        KnownTourOperatorEnsure ensure = new KnownTourOperatorEnsure("Custom Tours", null);
+        when(tourOperators.list(true)).thenReturn(rows);
+        when(tourOperators.create(write)).thenReturn(one);
+        when(tourOperators.update(9L, write)).thenReturn(one);
+        when(tourOperators.ensure(ensure)).thenReturn(one);
+
+        assertThat(controller.listTourOperators(true)).isSameAs(rows);
+        assertThat(controller.createTourOperator(write)).isSameAs(one);
+        assertThat(controller.updateTourOperator(9L, write)).isSameAs(one);
+        assertThat(controller.ensureTourOperator(ensure)).isSameAs(one);
+        assertThat(controller.deleteTourOperator(9L).message()).containsIgnoringCase("deleted");
+        verify(tourOperators).delete(9L);
     }
 
     // ---- support inbox / audits ----

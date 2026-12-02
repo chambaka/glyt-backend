@@ -604,6 +604,28 @@ public final class GlytDtos {
             String area
     ) {}
 
+    public record KnownTourOperatorView(
+            long id,
+            String name,
+            String area,
+            String label,
+            boolean active,
+            int sortOrder
+    ) {}
+
+    public record KnownTourOperatorWrite(
+            String name,
+            String area,
+            Boolean active,
+            Integer sortOrder
+    ) {}
+
+    /** Create-or-return a tour operator for booking dropdowns. */
+    public record KnownTourOperatorEnsure(
+            String name,
+            String area
+    ) {}
+
     public record CreateShipmentRequest(List<Long> bagIds, String notes) {}
 
     public record ShipmentBagBrief(

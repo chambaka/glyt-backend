@@ -20,6 +20,7 @@ import tz.co.chambaka.glyt.service.DashboardService;
 import tz.co.chambaka.glyt.service.ExceptionService;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
+import tz.co.chambaka.glyt.service.KnownTourOperatorService;
 import tz.co.chambaka.glyt.service.NotificationService;
 import tz.co.chambaka.glyt.service.PortalDepthService;
 import tz.co.chambaka.glyt.service.PricingSettingsService;
@@ -35,6 +36,9 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelEnsure;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorEnsure;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AuditView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.DashboardView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionRequest;
@@ -75,6 +79,7 @@ public class OpsController {
     private final AirlineService airlines;
     private final KnownFlightService flights;
     private final KnownHotelService hotels;
+    private final KnownTourOperatorService tourOperators;
     private final PricingSettingsService pricing;
 
     public OpsController(
@@ -89,6 +94,7 @@ public class OpsController {
             AirlineService airlines,
             KnownFlightService flights,
             KnownHotelService hotels,
+            KnownTourOperatorService tourOperators,
             PricingSettingsService pricing
     ) {
         this.dashboard = dashboard;
@@ -102,6 +108,7 @@ public class OpsController {
         this.airlines = airlines;
         this.flights = flights;
         this.hotels = hotels;
+        this.tourOperators = tourOperators;
         this.pricing = pricing;
     }
 
@@ -258,6 +265,36 @@ public class OpsController {
     @PostMapping("/hotels")
     public KnownHotelView ensureHotel(@RequestBody KnownHotelEnsure request) {
         return hotels.ensure(request);
+    }
+
+    @GetMapping("/config/tour-operators")
+    public List<KnownTourOperatorView> listTourOperators(@RequestParam(required = false) Boolean active) {
+        return tourOperators.list(active);
+    }
+
+    @PostMapping("/config/tour-operators")
+    public KnownTourOperatorView createTourOperator(@RequestBody KnownTourOperatorWrite request) {
+        return tourOperators.create(request);
+    }
+
+    @PatchMapping("/config/tour-operators/{id}")
+    public KnownTourOperatorView updateTourOperator(
+            @PathVariable Long id,
+            @RequestBody KnownTourOperatorWrite request
+    ) {
+        return tourOperators.update(id, request);
+    }
+
+    @DeleteMapping("/config/tour-operators/{id}")
+    public MessageResponse deleteTourOperator(@PathVariable Long id) {
+        tourOperators.delete(id);
+        return new MessageResponse("Tour operator deleted.", null);
+    }
+
+    /** Create-or-return a known tour operator (customers and staff). */
+    @PostMapping("/tour-operators")
+    public KnownTourOperatorView ensureTourOperator(@RequestBody KnownTourOperatorEnsure request) {
+        return tourOperators.ensure(request);
     }
 
     @GetMapping("/support/inbox")
