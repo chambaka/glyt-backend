@@ -46,7 +46,7 @@ Overdue rows highlight on Workload and Exceptions. Resolve with clear notes; do 
 
 ## Payments reminder
 
-Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN` — website (Individual / Walk-in), Partner portal, and KIA desk. Most travellers pay by **card** via **CRDB Bank Lipa Hapa**; mobile money remains available. Desk officers create a bag-count retail quote, then collect Card (prefer) / Mobile money via staff PSP initiate; bags stay blocked until `OPEN`. Extra bags or overweight need Admin **intake amendment** before receive. After airline handover, KIA must **confirm flight departure** (public Departed event). Hotel delivery requires hotel staff full name + date. CX desk owns cases; CX cannot mark paid or move custody. Refunds are ADMIN-only and are audited.
+Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN` — website (Individual), Partner portal, and KIA desk (Walk-in). Most travellers pay by **card** via **CRDB Bank Lipa Hapa**; mobile money remains available. Desk officers create a bag-count retail quote, then collect Card (prefer) / Mobile money via staff PSP initiate; bags stay blocked until `OPEN`. Extra bags or overweight need Admin **intake amendment** before receive. After airline handover, KIA must **confirm flight departure** (public Departed event). Hotel delivery requires hotel staff full name + date. CX desk owns cases; CX cannot mark paid or move custody. Refunds are ADMIN-only and are audited.
 
 ## Password & access hygiene
 

@@ -229,6 +229,19 @@ class CustomerPortalServiceTest {
     }
 
     @Test
+    void createBookingIgnoresClientWalkInOrPartnerChannel() {
+        when(quotations.findById(4L)).thenReturn(Optional.of(quotation(account, Instant.now().plusSeconds(60))));
+        when(bookingViews.getBooking(5L)).thenReturn(org.mockito.Mockito.mock(BookingView.class));
+
+        service.createBooking(bookingRequest(4L, "KQ", "2026-03-01", "2026-03-02", "2026-03-04", null, null, null, "Hotel", null,
+                "WALK_IN", null, null, null, null, null, true, true));
+
+        ArgumentCaptor<Booking> saved = ArgumentCaptor.forClass(Booking.class);
+        verify(bookings).save(saved.capture());
+        assertThat(saved.getValue().getChannel()).isEqualTo("INDIVIDUAL");
+    }
+
+    @Test
     void createBookingRejectsInvalidStates() {
         account.setCustomer(null);
         api(() -> service.createBooking(bookingRequest(4L)), HttpStatus.BAD_REQUEST, "profile is incomplete");

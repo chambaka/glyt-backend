@@ -172,15 +172,11 @@ public class CustomerPortalService {
         booking.setBookingReference(Texts.optional(request.bookingReference()));
         booking.setZanzibarHotel(Texts.required(request.zanzibarHotel(), "Zanzibar hotel"));
         booking.setNotes(Texts.optional(request.notes()));
-        String channel = Texts.optional(request.channel());
         String resolvedReferral = partners.resolveReferralCodeIfKnown(request.referralCode());
-        // Referral retail stays INDIVIDUAL even when a partner code matched.
-        if (resolvedReferral != null && (channel == null || "INDIVIDUAL".equalsIgnoreCase(channel))) {
-            channel = "INDIVIDUAL";
-        }
+        // Public website is always retail Individual. WALK_IN = KIA desk; PARTNER = partner portal.
         CustomerBookingService.applyAcquisition(
                 booking,
-                channel,
+                "INDIVIDUAL",
                 request.acquisitionSource(),
                 resolvedReferral,
                 request.estimatedBagCount(),

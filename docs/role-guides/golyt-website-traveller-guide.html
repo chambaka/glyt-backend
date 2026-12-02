@@ -333,7 +333,7 @@
       <ul class="cover-parts">
         <li><b>01</b> What GoLyt is and what you need</li>
         <li><b>02</b> Browse — home, how it works, services, pricing</li>
-        <li><b>03</b> Channels — Individual, Partner, Walk-in, referral</li>
+        <li><b>03</b> Paths — website Individual, partner portal, KIA walk-in, referral</li>
         <li><b>04</b> Book, quote, and pay (CRDB / mobile money)</li>
         <li><b>05</b> Track five events and share</li>
         <li><b>06</b> Account, cancel, and support</li>
@@ -396,7 +396,7 @@
         <li><span class="num">3</span> Book and pay</li>
         <li><span class="num">4</span> Track five events</li>
         <li><span class="num">5</span> Account and support</li>
-        <li><span class="num">6</span> Walk-in, referral, FAQ</li>
+        <li><span class="num">6</span> Referral, desk walk-in note, FAQ</li>
       </ul>
     </div>
   </section>
@@ -459,32 +459,26 @@
 
   <section class="part-divider">
     <div class="letter">02</div>
-    <h2>Channels</h2>
-    <p>Individual, Partner info, Walk-in, and referral — how each path starts a booking.</p>
+    <h2>Booking paths</h2>
+    <p>Website Book is Individual only. Partners and walk-ins use their own surfaces.</p>
   </section>
 
   <section class="page">
-    <div class="kicker">Part B · Channels</div>
-    <h2>Channel selector</h2>
+    <div class="kicker">Part B · Paths</div>
+    <h2>Where bookings start</h2>
     <div class="pill-row">
       <span class="pill">Individual</span>
-      <span class="pill">Partner</span>
-      <span class="pill">Walk-in</span>
+      <span class="pill">Partner portal</span>
+      <span class="pill">KIA walk-in</span>
       <span class="pill">Referral</span>
     </div>
     <table class="grid">
       <tr><th>Entry</th><th>How</th><th>Channel</th><th>Who pays</th></tr>
       <tr>
-        <td><strong>Individual</strong></td>
-        <td>Home → Book, or <code>#/book?channel=INDIVIDUAL</code></td>
+        <td><strong>Website</strong></td>
+        <td>Home → Book (<code>#/book</code>)</td>
         <td><code>INDIVIDUAL</code></td>
         <td>You (Card/CRDB or mobile money)</td>
-      </tr>
-      <tr>
-        <td><strong>Walk-in link</strong></td>
-        <td><code>#/book?channel=WALK_IN</code> (desk QR / promo)</td>
-        <td><code>WALK_IN</code></td>
-        <td>You</td>
       </tr>
       <tr>
         <td><strong>Partner portal</strong></td>
@@ -495,24 +489,15 @@
       <tr>
         <td><strong>KIA desk</strong></td>
         <td>Officer creates booking on the phone app</td>
-        <td>Default <code>WALK_IN</code></td>
+        <td><code>WALK_IN</code></td>
         <td>You at the desk</td>
       </tr>
     </table>
     <div class="callout">
-      <strong>Referral links</strong> use <code>?ref=CODE</code> (demo: <code>GOLYT-REF</code>). Referral stores
-      attribution on a <em>retail</em> booking — it does <strong>not</strong> unlock partner wholesale pricing.
+      <strong>Referral links</strong> use <code>#/book?ref=CODE</code> (demo: <code>GOLYT-REF</code>). Referral stores
+      attribution on a retail <code>INDIVIDUAL</code> booking — it does <strong>not</strong> unlock wholesale.
+      There is no website Walk-in channel picker; walk-ups are booked at the KIA desk.
     </div>
-    <table class="grid">
-      <tr><th>Link pattern</th><th>Effect</th></tr>
-      <tr><td><code>?ref=GOLYT-REF</code> (or other approved code)</td><td>Stores referral on retail booking; no wholesale rate</td></tr>
-      <tr><td><code>?channel=WALK_IN</code> on book URL</td><td>Sets acquisition channel Walk-in</td></tr>
-      <tr><td><code>?channel=INDIVIDUAL</code></td><td>Default retail traveller path</td></tr>
-    </table>
-    <p class="muted">
-      The Book page Partner option is a retail CTA / info path for travellers. Wholesale booking happens only
-      when an approved partner logs into <code>#/partner</code>.
-    </p>
   </section>
 
   <section class="part-divider">
@@ -526,8 +511,8 @@
     <h2>Create your booking</h2>
     <ol>
       <li><strong>Sign in or register</strong> on Account if needed (name, email, phone, passport, nationality, password).</li>
-      <li>Open <strong>Book</strong>. Choose channel: Individual, Partner (info), or arrive via walk-in / referral link.</li>
-      <li>Complete the <strong>quote</strong>: service, bag count, travel dates / flight context as prompted.</li>
+      <li>Open <strong>Book</strong> (<code>#/book</code>). Channel is always <code>INDIVIDUAL</code>.</li>
+      <li>Complete the <strong>quote</strong>: bag count, travel dates / flight context as prompted.</li>
       <li>Enter <strong>travel and hotel</strong> destination details — hotel name is used later for ZNZ delivery.</li>
       <li>Accept <strong>terms</strong>.</li>
       <li>Submit to create a booking in <code>PENDING_PAYMENT</code>.</li>

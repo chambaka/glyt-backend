@@ -32,7 +32,7 @@
     <div class="kicker">Contents</div>
     <h2>Role</h2>
     <p>
-      Public acquisition and booking engine UI. Channels: Individual, Partner (<code>#/partner</code>), Walk-in.
+      Public acquisition and booking engine UI. Traveller Book is Individual; partners use <code>#/partner</code>; walk-ins use the KIA desk app.
       EN/SW i18n. No customer mobile app — this site is the traveller surface.
     </p>
     <div class="pill-row">
@@ -105,7 +105,7 @@ ln -sfn /var/www/golyt.co.tz/releases/YYYYMMDDHHMM /var/www/golyt.co.tz/current<
       <li>Channel selector → Individual book → register/login → quote → pay (sandbox or CRDB)</li>
       <li>Partner portal <code>#/partner</code> login (seeded partner if enabled)</li>
       <li>Track page: five BRD events after a real bag progresses</li>
-      <li>Walk-in deep link <code>#/book?channel=WALK_IN</code> and referral <code>?ref=CODE</code></li>
+      <li>Referral <code>#/book?ref=CODE</code>; partner portal <code>#/partner</code>; desk walk-in via officer app</li>
     </ol>
     <h3>Rollback</h3>
     <p>Point <code>current</code> symlink back to the previous release directory and reload Nginx if needed.</p>

@@ -77,6 +77,9 @@ export SPRING_DATASOURCE_PASSWORD='replace-me'
 ```
 
 Hibernate creates and updates tables on startup (`spring.jpa.hibernate.ddl-auto=update`). There is no Flyway.
+`ddl-auto=update` does **not** drop columns. After catalog pricing was removed, if quote create fails with
+`Field 'service_id' doesn't have a default value`, run `scripts/drop-catalog-service-id.sql` (or redeploy —
+`CatalogSchemaCleanup` drops the leftover column on startup).
 
 ### Cloudflare R2 (production photos)
 

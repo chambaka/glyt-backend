@@ -8,7 +8,7 @@ Run against a seeded pilot database. Demo passwords: `Golyt#2026`. Mark each ste
 | --- | --- | --- |
 | UAT-01 | Individual website journey | Channel `INDIVIDUAL`; quote → `PENDING_PAYMENT` → CRDB/sandbox pay → `OPEN` |
 | UAT-02 | Partner wholesale | Login `partner@golyt.co.tz`; quote at Configuration wholesale; partner pays; traveller not charged again at KIA |
-| UAT-03 | Walk-in / referral | `#/book?channel=WALK_IN`; `?ref=GOLYT-REF` stores referral on retail booking without wholesale rate |
+| UAT-03 | Desk walk-in / referral | KIA app creates `WALK_IN`; `#/book?ref=GOLYT-REF` stores referral on retail `INDIVIDUAL` without wholesale |
 
 ## Payments (UAT-04)
 

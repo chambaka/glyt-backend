@@ -21,7 +21,7 @@ Use with `docs/production.md`. Sign each block. Do not skip backups.
 - [ ] Partners approved (or DISABLED as needed); demo partner password changed
 - [ ] CX officer account active (`cx@golyt.co.tz` or production equivalent)
 - [ ] Configuration → Pricing shows USD $89 retail / USD $70 wholesale (or Admin-approved amounts) — global rates, not per partner
-- [ ] Website build pointed at production API base URL (channel selector + partner portal)
+- [ ] Website build pointed at production API base URL (Book + partner portal)
 - [ ] Admin UI production build deployed behind HTTPS (Partners, CX desk, revenue queue)
 - [ ] Freeze non-essential schema changes
 
@@ -34,7 +34,7 @@ Use with `docs/production.md`. Sign each block. Do not skip backups.
 5. [ ] Set `APP_MAIL_EXPOSE_RESET_TOKEN=false`
 6. [ ] Smoke: login, workload, quote/book/pay, confirm-departure after handover, hotel POD fields, CX case, partner book, sales CSV, revenue queue, audit CSV
 7. [ ] Officer app login at KIA and ZNZ (departure confirm + hotel POD)
-8. [ ] Website EN/SW channel selector + track five BRD events
+8. [ ] Website EN/SW Book (Individual) + track five BRD events; partner portal login
 9. [ ] Resume bookings; monitor Workload / CX overdue for 2 hours
 
 ## Rollback

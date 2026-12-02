@@ -484,20 +484,14 @@
   <section class="page">
     <div class="kicker">Part A · Overview</div>
     <h2>A3. Dual entry: website vs KIA desk (+ Partner)</h2>
-    <p>Bookings can start in three acquisition paths. All end in the same booking and bag records.</p>
+    <p>Bookings start on three surfaces. Public Book is always <code>INDIVIDUAL</code>; walk-in is desk-only.</p>
     <table class="grid">
       <tr><th>Entry</th><th>How</th><th>Channel</th><th>Who pays</th></tr>
       <tr>
         <td><strong>Website — Individual</strong></td>
-        <td>Home → Book; or <code>#/book?channel=INDIVIDUAL</code></td>
+        <td>Home → Book (<code>#/book</code>)</td>
         <td><code>INDIVIDUAL</code></td>
         <td>Traveller (Card/CRDB preferred, or mobile money)</td>
-      </tr>
-      <tr>
-        <td><strong>Website — Walk-in</strong></td>
-        <td><code>#/book?channel=WALK_IN</code> (desk QR / promo link)</td>
-        <td><code>WALK_IN</code></td>
-        <td>Traveller</td>
       </tr>
       <tr>
         <td><strong>Partner portal</strong></td>
@@ -506,9 +500,9 @@
         <td>Partner at wholesale rate; traveller not charged again at KIA</td>
       </tr>
       <tr>
-        <td><strong>KIA desk</strong></td>
+        <td><strong>KIA desk — Walk-in</strong></td>
         <td>Flutter app → Customers / Bookings</td>
-        <td>Default <code>WALK_IN</code></td>
+        <td><code>WALK_IN</code></td>
         <td>Traveller at desk (Card then MM options)</td>
       </tr>
     </table>
@@ -673,11 +667,11 @@
     <div class="pill-row">
       <span class="pill">Individual</span>
       <span class="pill">Partner</span>
-      <span class="pill">Walk-in</span>
+      <span class="pill">Referral</span>
     </div>
     <p><strong>Actionable traveller path:</strong></p>
     <ol>
-      <li>Open Book. Choose channel: <strong>Individual</strong>, <strong>Partner</strong> (retail CTA / info — wholesale login is Part C), or arrive via walk-in link.</li>
+      <li>Open <strong>Book</strong> (<code>#/book</code>). Channel is always <code>INDIVIDUAL</code>. Partners use <code>#/partner</code>; walk-ups use the KIA desk app.</li>
       <li>Complete the <strong>quote</strong>: bag count, travel dates / flight context as prompted.</li>
       <li>Enter <strong>travel and hotel</strong> destination details (hotel name/address used later for ZNZ delivery).</li>
       <li>Accept <strong>terms</strong>.</li>
@@ -730,12 +724,11 @@
       <li>Jump to Track for live five-event status.</li>
     </ul>
 
-    <h2>B9. Referral and walk-in deep links</h2>
+    <h2>B9. Referral deep links</h2>
     <table class="grid">
       <tr><th>Link pattern</th><th>Effect</th></tr>
-      <tr><td><code>?ref=GOLYT-REF</code> (or other approved code)</td><td>Stores referral on retail booking; <strong>no</strong> wholesale rate</td></tr>
-      <tr><td><code>?channel=WALK_IN</code> on book URL</td><td>Sets acquisition channel Walk-in</td></tr>
-      <tr><td><code>?channel=INDIVIDUAL</code></td><td>Default retail traveller path</td></tr>
+      <tr><td><code>#/book?ref=GOLYT-REF</code> (or other approved code)</td><td>Stores referral on retail <code>INDIVIDUAL</code> booking; <strong>no</strong> wholesale rate</td></tr>
+      <tr><td><code>#/partner</code></td><td>Partner wholesale portal (approved login)</td></tr>
     </table>
 
     <h2>B10. FAQs</h2>

@@ -2,8 +2,8 @@
 
 Print-ready A4 guide for the full bag journey with **two ingestion points**:
 
-1. **Website** — channel (Individual / Walk-in) → bag-count retail quote → `PENDING_PAYMENT` → traveller PSP (card via CRDB preferred) → `OPEN` → KIA intake
-2. **KIA hub** — staff bag-count retail quote → desk booking `PENDING_PAYMENT` → staff PSP (same providers) → `OPEN` → intake
+1. **Website** — Individual Book → bag-count retail quote → `PENDING_PAYMENT` → traveller PSP (card via CRDB preferred) → `OPEN` → KIA intake
+2. **KIA hub** — staff bag-count retail quote → desk booking `WALK_IN` / `PENDING_PAYMENT` → staff PSP (same providers) → `OPEN` → intake
 3. **Partner portal** — approved partner books at Configuration wholesale (no second charge at KIA)
 
 Retail and wholesale amounts live under Ops → **Configuration → Pricing** (no service catalog; not per-partner rates).
