@@ -85,7 +85,7 @@ public class CatalogSchemaCleanup implements CommandLineRunner {
         );
         for (var row : keys) {
             Object name = row.get("name");
-            if (name == null) {
+            if (name == null || String.valueOf(name).isBlank()) {
                 continue;
             }
             jdbc.execute("ALTER TABLE `" + table + "` DROP FOREIGN KEY `" + name + "`");
