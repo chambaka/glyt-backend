@@ -14,9 +14,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
+import tz.co.chambaka.glyt.domain.CustomerPasswordResetToken;
 import tz.co.chambaka.glyt.domain.CustomerRefreshToken;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.CustomerAccountRepository;
+import tz.co.chambaka.glyt.repo.CustomerPasswordResetTokenRepository;
 import tz.co.chambaka.glyt.repo.CustomerRefreshTokenRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
 import tz.co.chambaka.glyt.security.AuthUser;
@@ -37,6 +39,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -50,6 +53,7 @@ class CustomerAuthServiceTest {
 
     @Mock CustomerAccountRepository accounts;
     @Mock CustomerRefreshTokenRepository refreshTokens;
+    @Mock CustomerPasswordResetTokenRepository resetTokens;
     @Mock CustomerRepository customers;
     @Mock PasswordEncoder passwords;
     @Mock CodeGenerator codes;
@@ -64,7 +68,9 @@ class CustomerAuthServiceTest {
     void setUp() {
         properties = TestFixtures.appProperties();
         jwt = new JwtService(properties);
-        service = new CustomerAuthService(accounts, refreshTokens, customers, passwords, jwt, properties, codes, notifications);
+        service = new CustomerAuthService(
+                accounts, refreshTokens, resetTokens, customers, passwords, jwt, properties, codes, notifications
+        );
         Customer customer = ServiceTestData.customer(5L);
         account = new CustomerAccount();
         account.setId(7L);
@@ -323,5 +329,60 @@ class CustomerAuthServiceTest {
     void requireAccountRequiresAuthentication() {
         api(service::requireAccount, HttpStatus.UNAUTHORIZED, "Sign in");
         verify(accounts, never()).findById(any());
+    }
+
+    // ---- forgot / reset (email) ----
+
+    @Test
+    void forgotQueuesEmailAndExposesTokenInDev() {
+        when(accounts.findByEmailIgnoreCase("jane@example.com")).thenReturn(Optional.of(account));
+        when(resetTokens.save(any(CustomerPasswordResetToken.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var body = service.forgot(" jane@example.com ");
+
+        assertThat(body.message()).containsIgnoringCase("password reset code");
+        assertThat(body.resetToken()).isNotBlank();
+        verify(resetTokens).deleteByAccountId(7L);
+        verify(notifications).enqueue(eq("EMAIL"), eq("jane@example.com"), eq("PASSWORD_RESET"),
+                contains(body.resetToken()));
+    }
+
+    @Test
+    void forgotReturnsGenericWhenUnknown() {
+        when(accounts.findByEmailIgnoreCase("missing@example.com")).thenReturn(Optional.empty());
+        assertThat(service.forgot("missing@example.com").resetToken()).isNull();
+        verify(notifications, never()).enqueue(anyString(), anyString(), anyString(), anyString());
+        verify(resetTokens, never()).save(any());
+    }
+
+    @Test
+    void resetAppliesPasswordAndRevokesSessions() {
+        CustomerPasswordResetToken stored = new CustomerPasswordResetToken();
+        stored.setAccount(account);
+        stored.setTokenHash(sha("ABC12"));
+        stored.setExpiresAt(Instant.now().plusSeconds(600));
+        when(resetTokens.findByTokenHash(sha("ABC12"))).thenReturn(Optional.of(stored));
+
+        var body = service.reset("abc12", GOOD_PASSWORD);
+
+        assertThat(body.message()).containsIgnoringCase("Password updated");
+        assertThat(stored.getUsedAt()).isNotNull();
+        assertThat(account.getTokenVersion()).isEqualTo(3);
+        verify(passwords).encode(GOOD_PASSWORD);
+        verify(refreshTokens).deleteByAccountId(7L);
+        verify(notifications).enqueue(eq("EMAIL"), eq("jane@example.com"), eq("PASSWORD_CHANGED"), anyString());
+    }
+
+    @Test
+    void resetRejectsInvalidOrExpiredCodes() {
+        when(resetTokens.findByTokenHash(anyString())).thenReturn(Optional.empty());
+        api(() -> service.reset("NOPE1", GOOD_PASSWORD), HttpStatus.BAD_REQUEST, "not valid");
+
+        CustomerPasswordResetToken expired = new CustomerPasswordResetToken();
+        expired.setAccount(account);
+        expired.setTokenHash(sha("OLD12"));
+        expired.setExpiresAt(Instant.now().minusSeconds(1));
+        when(resetTokens.findByTokenHash(sha("OLD12"))).thenReturn(Optional.of(expired));
+        api(() -> service.reset("OLD12", GOOD_PASSWORD), HttpStatus.BAD_REQUEST, "not valid");
     }
 }

@@ -10,8 +10,11 @@ import tz.co.chambaka.glyt.service.CustomerAuthService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerAuthResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerProfileView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerRegisterRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ForgotRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LoginRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.MessageResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.RefreshRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ResetRequest;
 
 import java.util.Map;
 
@@ -77,5 +80,19 @@ class CustomerAuthControllerTest {
         CustomerProfileView profile = mock(CustomerProfileView.class);
         when(auth.me()).thenReturn(profile);
         assertThat(controller.me()).isSameAs(profile);
+    }
+
+    @Test
+    void forgotDelegates() {
+        MessageResponse body = new MessageResponse("sent", null);
+        when(auth.forgot("a@b.co")).thenReturn(body);
+        assertThat(controller.forgot(new ForgotRequest("a@b.co"))).isSameAs(body);
+    }
+
+    @Test
+    void resetDelegates() {
+        MessageResponse body = new MessageResponse("ok", null);
+        when(auth.reset("ABC12", "Str0ng!Passw0rd")).thenReturn(body);
+        assertThat(controller.reset(new ResetRequest("ABC12", "Str0ng!Passw0rd"))).isSameAs(body);
     }
 }

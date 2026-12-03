@@ -1,15 +1,20 @@
 package tz.co.chambaka.glyt.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
+import tz.co.chambaka.glyt.domain.CustomerPasswordResetToken;
 import tz.co.chambaka.glyt.domain.CustomerRefreshToken;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.CustomerAccountRepository;
+import tz.co.chambaka.glyt.repo.CustomerPasswordResetTokenRepository;
 import tz.co.chambaka.glyt.repo.CustomerRefreshTokenRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
 import tz.co.chambaka.glyt.security.AuthUser;
@@ -19,19 +24,26 @@ import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerAuthResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerProfileView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CustomerRegisterRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.MessageResponse;
 
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 
 @Service
 public class CustomerAuthService {
 
+    private static final Logger log = LoggerFactory.getLogger(CustomerAuthService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String OTP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final String GENERIC =
+            "If that email is registered, a password reset code was sent.";
 
     private final CustomerAccountRepository accounts;
     private final CustomerRefreshTokenRepository refreshTokens;
+    private final CustomerPasswordResetTokenRepository resetTokens;
     private final CustomerRepository customers;
     private final PasswordEncoder passwords;
     private final JwtService jwt;
@@ -42,6 +54,7 @@ public class CustomerAuthService {
     public CustomerAuthService(
             CustomerAccountRepository accounts,
             CustomerRefreshTokenRepository refreshTokens,
+            CustomerPasswordResetTokenRepository resetTokens,
             CustomerRepository customers,
             PasswordEncoder passwords,
             JwtService jwt,
@@ -51,6 +64,7 @@ public class CustomerAuthService {
     ) {
         this.accounts = accounts;
         this.refreshTokens = refreshTokens;
+        this.resetTokens = resetTokens;
         this.customers = customers;
         this.passwords = passwords;
         this.jwt = jwt;
@@ -140,6 +154,32 @@ public class CustomerAuthService {
         refreshTokens.findByTokenHash(hash(rawToken.trim())).ifPresent(token -> token.setRevokedAt(Instant.now()));
     }
 
+    @Transactional
+    public MessageResponse forgot(String email) {
+        String token = accounts.findByEmailIgnoreCase(email == null ? "" : email.trim())
+                .filter(CustomerAccount::isActive)
+                .map(this::issueEmailReset)
+                .orElse(null);
+        return new MessageResponse(GENERIC, properties.mail().exposeResetToken() ? token : null);
+    }
+
+    @Transactional
+    public MessageResponse reset(String rawToken, String password) {
+        CustomerPasswordResetToken stored = resetTokens
+                .findByTokenHash(hash(normalizeOtp(Texts.required(rawToken, "Reset code"))))
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "This reset code is not valid."));
+        if (stored.getUsedAt() != null || stored.getExpiresAt().isBefore(Instant.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "This reset code is not valid.");
+        }
+        CustomerAccount account = stored.getAccount();
+        account.setPasswordHash(passwords.encode(Texts.password(password, account.getEmail(), account.getFullName())));
+        account.setTokenVersion(account.getTokenVersion() + 1);
+        stored.setUsedAt(Instant.now());
+        refreshTokens.deleteByAccountId(account.getId());
+        notifyPasswordChanged(account);
+        return new MessageResponse("Password updated. Sign in with the new password.", null);
+    }
+
     @Transactional(readOnly = true)
     public CustomerProfileView me() {
         return toProfile(requireAccount());
@@ -152,6 +192,42 @@ public class CustomerAuthService {
         }
         return accounts.findById(principal.id())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Sign in to continue."));
+    }
+
+    private String issueEmailReset(CustomerAccount account) {
+        resetTokens.deleteByAccountId(account.getId());
+        String raw = generateOtp(5);
+        CustomerPasswordResetToken token = new CustomerPasswordResetToken();
+        token.setAccount(account);
+        token.setTokenHash(hash(raw));
+        token.setExpiresAt(Instant.now().plus(10, ChronoUnit.MINUTES));
+        resetTokens.save(token);
+
+        notifications.enqueue(
+                "EMAIL",
+                account.getEmail(),
+                "PASSWORD_RESET",
+                "{\"code\":\"" + raw + "\",\"name\":\"" + escape(account.getFullName()) + "\"}"
+        );
+        if (properties.mail().exposeResetToken()) {
+            log.info("Customer password reset email for {} code={}", account.getEmail(), raw);
+        } else {
+            log.info("Customer password reset email for {}", account.getEmail());
+        }
+        return raw;
+    }
+
+    private void notifyPasswordChanged(CustomerAccount account) {
+        String desk = properties.ops().pickupPhone();
+        String hint = StringUtils.hasText(desk)
+                ? "If you did not do this, contact GoLyt on " + desk + "."
+                : "If you did not do this, contact GoLyt support.";
+        notifications.enqueue(
+                "EMAIL",
+                account.getEmail(),
+                "PASSWORD_CHANGED",
+                "{\"name\":\"" + escape(account.getFullName()) + "\",\"hint\":\"" + escape(hint) + "\"}"
+        );
     }
 
     private CustomerAuthResponse issue(CustomerAccount account) {
@@ -198,6 +274,18 @@ public class CustomerAuthService {
         } catch (Exception ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+    private static String generateOtp(int length) {
+        StringBuilder sb = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            sb.append(OTP_ALPHABET.charAt(RANDOM.nextInt(OTP_ALPHABET.length())));
+        }
+        return sb.toString();
+    }
+
+    private static String normalizeOtp(String raw) {
+        return raw.trim().toUpperCase().replaceAll("[^A-Z0-9]", "");
     }
 
     private static String escape(String value) {

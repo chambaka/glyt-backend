@@ -51,7 +51,7 @@ class AuthServiceTest {
     @Mock RefreshTokenRepository refreshTokens;
     @Mock PasswordResetTokenRepository resetTokens;
     @Mock PasswordEncoder passwords;
-    @Mock SmsGatewayClient sms;
+    @Mock NotificationService notifications;
 
     private AppProperties properties;
     private JwtService jwt;
@@ -62,7 +62,7 @@ class AuthServiceTest {
     void setUp() {
         properties = TestFixtures.appProperties();
         jwt = new JwtService(properties);
-        service = new AuthService(users, refreshTokens, resetTokens, passwords, jwt, properties, sms);
+        service = new AuthService(users, refreshTokens, resetTokens, passwords, jwt, properties, notifications);
         user = TestFixtures.staff(Role.KIA_OFFICER, "KIA");
         when(passwords.encode(anyString())).thenReturn("ENCODED");
     }
@@ -74,7 +74,7 @@ class AuthServiceTest {
 
     private void rebuild(AppProperties props) {
         properties = props;
-        service = new AuthService(users, refreshTokens, resetTokens, passwords, new JwtService(props), props, sms);
+        service = new AuthService(users, refreshTokens, resetTokens, passwords, new JwtService(props), props, notifications);
     }
 
     private static void assertApi(Runnable action, HttpStatus status, String message) {
@@ -265,7 +265,7 @@ class AuthServiceTest {
     // ---- change password ----
 
     @Test
-    void changePasswordSucceedsAndSendsSms() {
+    void changePasswordSucceedsAndSendsEmail() {
         ServiceTestData.authenticate(user);
         when(users.findById(10L)).thenReturn(Optional.of(user));
         when(passwords.matches("old", "$2a$10$hashed")).thenReturn(true);
@@ -278,12 +278,11 @@ class AuthServiceTest {
         assertThat(user.getTokenVersion()).isEqualTo(2);
         assertThat(response.token()).isNotBlank();
         verify(refreshTokens).deleteByUserId(10L);
-        verify(sms).queueSms(eq("+255712345678"), contains("+255 777 000 111"), eq("GoLyt password changed"),
-                eq("GOLYT_PASSWORD_CHANGED"), contains("golyt-pwd-changed-10-"));
+        verify(notifications).enqueue(eq("EMAIL"), eq(user.getEmail()), eq("PASSWORD_CHANGED"), contains("+255 777 000 111"));
     }
 
     @Test
-    void changePasswordSmsFallsBackWhenDeskPhoneBlank() {
+    void changePasswordEmailFallsBackWhenDeskPhoneBlank() {
         AppProperties.Ops base = TestFixtures.appProperties().ops();
         rebuild(ServiceTestData.withOps(new AppProperties.Ops(base.overweightKg(), base.uncollectedDays(),
                 base.publicBaseUrl(), base.pickupName(), base.pickupPlace(), base.pickupHours(), "", "")));
@@ -293,19 +292,8 @@ class AuthServiceTest {
 
         service.changePassword("old", GOOD_PASSWORD);
 
-        verify(sms).queueSms(anyString(), contains("contact your operations lead"), anyString(), anyString(), anyString());
-    }
-
-    @Test
-    void changePasswordSkipsSmsWithoutPhone() {
-        user.setPhone(null);
-        ServiceTestData.authenticate(user);
-        when(users.findById(10L)).thenReturn(Optional.of(user));
-        when(passwords.matches(anyString(), anyString())).thenReturn(true);
-
-        service.changePassword("old", GOOD_PASSWORD);
-
-        verify(sms, never()).queueSms(any(), any(), any(), any(), any());
+        verify(notifications).enqueue(eq("EMAIL"), eq(user.getEmail()), eq("PASSWORD_CHANGED"),
+                contains("contact your operations lead"));
     }
 
     @Test
@@ -337,21 +325,20 @@ class AuthServiceTest {
     // ---- forgot ----
 
     @Test
-    void forgotIssuesSmsCodeAndExposesTokenWhenConfigured() {
+    void forgotIssuesEmailCodeAndExposesTokenWhenConfigured() {
         when(users.findByEmailIgnoreCase("test@golyt.co.tz")).thenReturn(Optional.of(user));
-        when(sms.queueSms(any(), any(), any(), any(), any())).thenReturn(true);
 
         MessageResponse response = service.forgot(" test@golyt.co.tz ");
 
-        assertThat(response.message()).contains("SMS reset code");
+        assertThat(response.message()).contains("password reset code");
         assertThat(response.resetToken()).hasSize(5);
         verify(resetTokens).deleteByUserId(10L);
         ArgumentCaptor<PasswordResetToken> saved = ArgumentCaptor.forClass(PasswordResetToken.class);
         verify(resetTokens).save(saved.capture());
         assertThat(saved.getValue().getTokenHash()).isEqualTo(AuthService.hash(response.resetToken()));
         assertThat(saved.getValue().getExpiresAt()).isAfter(Instant.now().plusSeconds(9 * 60));
-        verify(sms).queueSms(eq("+255712345678"), contains(response.resetToken()), eq("GoLyt password reset"),
-                eq("GOLYT_PASSWORD_RESET"), contains("golyt-reset-10-"));
+        verify(notifications).enqueue(eq("EMAIL"), eq(user.getEmail()), eq("PASSWORD_RESET"),
+                contains(response.resetToken()));
     }
 
     @Test
@@ -363,7 +350,7 @@ class AuthServiceTest {
 
         assertThat(response.resetToken()).isNull();
         verify(resetTokens).save(any(PasswordResetToken.class));
-        verify(sms).queueSms(any(), any(), any(), any(), any());
+        verify(notifications).enqueue(eq("EMAIL"), eq(user.getEmail()), eq("PASSWORD_RESET"), anyString());
     }
 
     @Test
@@ -381,15 +368,7 @@ class AuthServiceTest {
         user.setActive(false);
         when(users.findByEmailIgnoreCase("test@golyt.co.tz")).thenReturn(Optional.of(user));
         assertThat(service.forgot("test@golyt.co.tz").resetToken()).isNull();
-        verify(sms, never()).queueSms(any(), any(), any(), any(), any());
-    }
-
-    @Test
-    void forgotSkipsUsersWithoutPhone() {
-        user.setPhone("not a phone");
-        when(users.findByEmailIgnoreCase("test@golyt.co.tz")).thenReturn(Optional.of(user));
-        assertThat(service.forgot("test@golyt.co.tz").resetToken()).isNull();
-        verify(resetTokens, never()).save(any());
+        verify(notifications, never()).enqueue(any(), any(), any(), any());
     }
 
     // ---- reset ----
@@ -413,7 +392,7 @@ class AuthServiceTest {
         assertThat(user.getTokenVersion()).isEqualTo(2);
         assertThat(token.getUsedAt()).isNotNull();
         verify(refreshTokens).deleteByUserId(10L);
-        verify(sms).queueSms(any(), contains("password was changed"), any(), eq("GOLYT_PASSWORD_CHANGED"), any());
+        verify(notifications).enqueue(eq("EMAIL"), eq(user.getEmail()), eq("PASSWORD_CHANGED"), anyString());
     }
 
     @Test

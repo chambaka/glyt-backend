@@ -9,11 +9,14 @@ import tz.co.chambaka.glyt.service.PartnerAuthService;
 import tz.co.chambaka.glyt.service.PartnerService;
 import tz.co.chambaka.glyt.service.PartnerService.PartnerBookingRequestAdapter;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ForgotRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LoginRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.MessageResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAuthResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerBookingRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ResetRequest;
 
 import java.util.List;
 
@@ -37,6 +40,16 @@ public class PartnerPortalController {
     @PostMapping("/login")
     public PartnerAuthResponse login(@RequestBody LoginRequest request) {
         return auth.login(request.email(), request.password());
+    }
+
+    @PostMapping("/forgot-password")
+    public MessageResponse forgot(@RequestBody ForgotRequest request) {
+        return auth.forgot(request.email());
+    }
+
+    @PostMapping("/reset-password")
+    public MessageResponse reset(@RequestBody ResetRequest request) {
+        return auth.reset(request.token(), request.password());
     }
 
     @GetMapping("/me")

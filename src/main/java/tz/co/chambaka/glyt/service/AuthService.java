@@ -35,9 +35,7 @@ public class AuthService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String OTP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String GENERIC =
-            "If that email is registered with a phone number, an SMS reset code was sent.";
-    private static final String RESET_SMS_TAG = "GOLYT_PASSWORD_RESET";
-    private static final String CHANGED_SMS_TAG = "GOLYT_PASSWORD_CHANGED";
+            "If that email is registered, a password reset code was sent.";
 
     private final UserAccountRepository users;
     private final RefreshTokenRepository refreshTokens;
@@ -45,7 +43,7 @@ public class AuthService {
     private final PasswordEncoder passwords;
     private final JwtService jwt;
     private final AppProperties properties;
-    private final SmsGatewayClient sms;
+    private final NotificationService notifications;
 
     public AuthService(
             UserAccountRepository users,
@@ -54,7 +52,7 @@ public class AuthService {
             PasswordEncoder passwords,
             JwtService jwt,
             AppProperties properties,
-            SmsGatewayClient sms
+            NotificationService notifications
     ) {
         this.users = users;
         this.refreshTokens = refreshTokens;
@@ -62,7 +60,7 @@ public class AuthService {
         this.passwords = passwords;
         this.jwt = jwt;
         this.properties = properties;
-        this.sms = sms;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -131,7 +129,7 @@ public class AuthService {
         user.setMustChangePassword(false);
         user.setTokenVersion(user.getTokenVersion() + 1);
         refreshTokens.deleteByUserId(user.getId());
-        queuePasswordChangedSms(user);
+        notifyPasswordChanged(user);
         return issue(user);
     }
 
@@ -139,7 +137,7 @@ public class AuthService {
     public MessageResponse forgot(String email) {
         String token = users.findByEmailIgnoreCase(email == null ? "" : email.trim())
                 .filter(UserAccount::isActive)
-                .map(this::issueSmsReset)
+                .map(this::issueEmailReset)
                 .orElse(null);
         return new MessageResponse(GENERIC, properties.mail().exposeResetToken() ? token : null);
     }
@@ -159,7 +157,7 @@ public class AuthService {
         user.setTokenVersion(user.getTokenVersion() + 1);
         stored.setUsedAt(Instant.now());
         refreshTokens.deleteByUserId(user.getId());
-        queuePasswordChangedSms(user);
+        notifyPasswordChanged(user);
         return new MessageResponse("Password updated. Sign in with the new password.", null);
     }
 
@@ -168,13 +166,7 @@ public class AuthService {
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Sign in to continue.")));
     }
 
-    private String issueSmsReset(UserAccount user) {
-        String phone = PhoneNumbers.normalize(user.getPhone());
-        if (phone == null) {
-            log.info("Password reset skipped for {} — no phone on file", user.getEmail());
-            return null;
-        }
-
+    private String issueEmailReset(UserAccount user) {
         resetTokens.deleteByUserId(user.getId());
         String raw = generateOtp(5);
         PasswordResetToken token = new PasswordResetToken();
@@ -183,40 +175,35 @@ public class AuthService {
         token.setExpiresAt(Instant.now().plus(10, ChronoUnit.MINUTES));
         resetTokens.save(token);
 
-        String body = "GoLyt: Tokeni Ya kubadilisha Neno la siri ni: " + raw
-                + " (valid 10 minutes). If you did not request this, ignore the message.";
-        boolean queued = sms.queueSms(
-                phone,
-                body,
-                "GoLyt password reset",
-                RESET_SMS_TAG,
-                "golyt-reset-" + user.getId() + "-" + System.currentTimeMillis()
+        notifications.enqueue(
+                "EMAIL",
+                user.getEmail(),
+                "PASSWORD_RESET",
+                "{\"code\":\"" + raw + "\",\"name\":\"" + escape(user.getFullName()) + "\"}"
         );
         if (properties.mail().exposeResetToken()) {
-            log.info("Password reset SMS for {} phone={} queued={} code={}", user.getEmail(), phone, queued, raw);
+            log.info("Password reset email for {} code={}", user.getEmail(), raw);
         } else {
-            log.info("Password reset SMS for {} phone={} queued={}", user.getEmail(), phone, queued);
+            log.info("Password reset email for {}", user.getEmail());
         }
         return raw;
     }
 
-    private void queuePasswordChangedSms(UserAccount user) {
-        String phone = PhoneNumbers.normalize(user.getPhone());
-        if (phone == null) {
-            return;
-        }
+    private void notifyPasswordChanged(UserAccount user) {
         String desk = properties.ops().pickupPhone();
-        String body = "GoLyt: Your password was changed successfully."
-                + (StringUtils.hasText(desk)
-                ? " If you did not do this, contact operations on " + desk + "."
-                : " If you did not do this, contact your operations lead.");
-        sms.queueSms(
-                phone,
-                body,
-                "GoLyt password changed",
-                CHANGED_SMS_TAG,
-                "golyt-pwd-changed-" + user.getId() + "-" + System.currentTimeMillis()
+        String hint = StringUtils.hasText(desk)
+                ? "If you did not do this, contact operations on " + desk + "."
+                : "If you did not do this, contact your operations lead.";
+        notifications.enqueue(
+                "EMAIL",
+                user.getEmail(),
+                "PASSWORD_CHANGED",
+                "{\"name\":\"" + escape(user.getFullName()) + "\",\"hint\":\"" + escape(hint) + "\"}"
         );
+    }
+
+    private static String escape(String value) {
+        return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private LoginResponse issue(UserAccount user) {

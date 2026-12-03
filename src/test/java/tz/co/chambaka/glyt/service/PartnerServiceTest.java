@@ -20,6 +20,7 @@ import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
+import tz.co.chambaka.glyt.repo.PartnerPasswordResetTokenRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
 import tz.co.chambaka.glyt.security.AuthUser;
@@ -45,6 +46,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -72,7 +74,14 @@ class PartnerServiceTest {
     @BeforeEach
     void setUp() {
         JwtService jwt = new JwtService(TestFixtures.appProperties());
-        auth = new PartnerAuthService(partners, passwords, jwt);
+        auth = new PartnerAuthService(
+                partners,
+                mock(PartnerPasswordResetTokenRepository.class),
+                passwords,
+                jwt,
+                TestFixtures.appProperties(),
+                mock(NotificationService.class)
+        );
         service = new PartnerService(
                 partners, bookings, customers, quotations, pricing, auth, bookingViews, codes, passwords, staff, new ObjectMapper()
         );
