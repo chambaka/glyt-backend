@@ -77,6 +77,8 @@ app:
     crdb-checkout-url: https://secureacceptance.cybersource.com/pay
 
 logging:
+  file:
+    name: ${java.io.tmpdir}/golyt-test.log
   level:
     root: WARN
     tz.co.chambaka.glyt: INFO

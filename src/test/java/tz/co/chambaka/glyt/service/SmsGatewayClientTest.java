@@ -257,4 +257,47 @@ class SmsGatewayClientTest {
         assertThat(noCreds.queueEmail("a@b.com", "Hi", "Body", null, null)).isFalse();
         assertThat(calls.get()).isZero();
     }
+
+    @Test
+    void queueEmailSendsOptionalSmtpCredentialFields() throws Exception {
+        SmsGatewayClient client = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "", "mailtrap", null,
+                new NotificationServiceProperties.EmailCredentials(
+                        "api", "secret", "smtp.example.com", "587", "true")));
+        assertThat(client.queueEmail("a@b.com", "Hi", "Body", null, null)).isTrue();
+        JsonNode creds = sentJson().path("credentials");
+        assertThat(creds.path("username").asText()).isEqualTo("api");
+        assertThat(creds.path("password").asText()).isEqualTo("secret");
+        assertThat(creds.path("host").asText()).isEqualTo("smtp.example.com");
+        assertThat(creds.path("port").asInt()).isEqualTo(587);
+        assertThat(creds.path("startTls").asBoolean()).isTrue();
+    }
+
+    @Test
+    void queueEmailIgnoresInvalidPort() throws Exception {
+        SmsGatewayClient client = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "", "mailtrap", null,
+                new NotificationServiceProperties.EmailCredentials("api", "secret", "", "nope", "")));
+        assertThat(client.queueEmail("a@b.com", "Hi", "Body", null, null)).isTrue();
+        assertThat(sentJson().path("credentials").has("port")).isFalse();
+    }
+
+    @Test
+    void queueSmsIncludesOptionalApiUrl() throws Exception {
+        SmsGatewayClient client = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "beem", "",
+                new NotificationServiceProperties.SmsCredentials("k", "s", "https://sms.example/send"),
+                null));
+        assertThat(client.queueSms("+255712345678", "hello", null, null, null)).isTrue();
+        assertThat(sentJson().path("credentials").path("apiUrl").asText()).isEqualTo("https://sms.example/send");
+    }
+
+    @Test
+    void queueEmailUsesLogPlaceholderWhenLogEmailAndEmptyCreds() throws Exception {
+        SmsGatewayClient client = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "", "log-email", null,
+                new NotificationServiceProperties.EmailCredentials("", "", "", "", "")));
+        assertThat(client.queueEmail("a@b.com", "Hi", "Body", null, null)).isTrue();
+        assertThat(sentJson().path("credentials").path("password").asText()).isEqualTo("log");
+    }
 }
