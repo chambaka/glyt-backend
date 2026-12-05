@@ -435,44 +435,45 @@
 
   <section class="part-divider">
     <div class="letter">03</div>
-    <h2>Hotel delivery and POD</h2>
+    <h2>Hotel delivery, DRIVER, and POD</h2>
     <p>Transit, then complete POD fields before Delivered at Hotel.</p>
   </section>
 
   <section class="page">
     <div class="kicker">Part H · ZNZ app</div>
-    <h2>H4. Hotel delivery and POD</h2>
+    <h2>H4. Hotel delivery, DRIVER assign, and POD</h2>
     <div class="flow">
-      <div class="step"><span class="who">1</span><b>Received</b>Seal checked</div>
-      <div class="step"><span class="who">2</span><b>Transit</b>En route</div>
-      <div class="step"><span class="who">3</span><b>POD</b>Name · date · auth · photo</div>
-      <div class="step"><span class="who">4</span><b>Delivered</b>Hotel complete</div>
+      <div class="step"><span class="who">1</span><b>Assign</b>DRIVER</div>
+      <div class="step"><span class="who">2</span><b>Transit</b>Start (geofence)</div>
+      <div class="step"><span class="who">3</span><b>POD</b>Name · date · photo</div>
+      <div class="step"><span class="who">4</span><b>Delivered</b>Hotel geofence</div>
     </div>
     <div class="screen-desc">
       <strong>Hotel delivery screen:</strong>
       <ol style="margin-bottom:0">
         <li>Confirm booking hotel name on the bag / booking screen. If blank, stop — ask KIA / Admin to update.</li>
-        <li>Mark bag <strong>en route</strong> → public event “In Transit to Hotel” / status <code>IN_TRANSIT_HOTEL</code>.</li>
-        <li>At the hotel, capture POD fields:
+        <li>ZNZ officer or Admin: <strong>Assign driver</strong> (seeded local: <code>driver@golyt.co.tz</code>, role <code>DRIVER</code>).</li>
+        <li>Driver signs in, opens assigned delivery, <strong>Start transit</strong> inside the ZNZ geofence → <code>IN_TRANSIT_HOTEL</code>.</li>
+        <li>At the hotel (inside the booked hotel geofence), capture POD fields:
           <ul>
             <li>Hotel staff <strong>full name</strong></li>
             <li>Handover <strong>date</strong> (<code>YYYY-MM-DD</code>)</li>
             <li><strong>Authority verified</strong> checkbox</li>
-            <li>Photo stage <code>HOTEL_DELIVERY</code></li>
+            <li>Delivery photo</li>
           </ul>
         </li>
-        <li>Only then mark <strong>Delivered at Hotel</strong> → <code>DELIVERED_HOTEL</code>.</li>
+        <li>Complete delivery → <code>DELIVERED_HOTEL</code>. GPS must validate against the hotel center configured for that booking.</li>
       </ol>
     </div>
     <div class="callout err">
-      Failed delivery must <strong>not</strong> mark the bag delivered (UAT-12). Leave in transit or raise an exception;
-      retry POD with complete fields.
+      Failed delivery (<strong>Fail</strong> with reason) must <strong>not</strong> mark the bag delivered (UAT-12).
+      It opens <code>FAILED_HOTEL_DELIVERY</code>; retry after resolving the issue. Admin may override geofence with a non-blank reason when needed.
     </div>
     <div class="info-card">
       <h3>Hotel delivery list</h3>
       <p class="muted" style="margin:0">
-        Use <strong>Hotel delivery</strong> in the menu to see bags in ZNZ custody or already in transit —
-        work the queue by hotel / flight as needed.
+        Use <strong>Hotel delivery</strong> in the menu to assign drivers and see bags in ZNZ custody or already in transit.
+        See also backend <code>docs/driver-custody.md</code> for geofence radii and API details.
       </p>
     </div>
   </section>
@@ -527,7 +528,7 @@
       </div>
     </div>
     <p class="footer-note">
-      GoLyt ZNZ Officer Guide · Part H · BRD v2 ·
+      GoLyt ZNZ Officer Guide · Part H · BRD V3 ·
       Source: docs/role-guides/golyt-znz-officer-guide.html
     </p>
   </section>

@@ -4,13 +4,13 @@ Print-ready A4 guide for the full bag journey with **two ingestion points**:
 
 1. **Website** — Individual Book → bag-count retail quote → `PENDING_PAYMENT` → traveller PSP (card via CRDB preferred) → `OPEN` → KIA intake
 2. **KIA hub** — staff bag-count retail quote → desk booking `WALK_IN` / `PENDING_PAYMENT` → staff PSP (same providers) → `OPEN` → intake
-3. **Partner portal** — approved partner books at Configuration wholesale (no second charge at KIA)
+3. **Partner portal** — approved Business Partner books at partner rate (default USD 75.65) (no second charge at KIA)
 
-Retail and wholesale amounts live under Ops → **Configuration → Pricing** (no service catalog; not per-partner rates).
+Retail, Business Partner, walk-in, and excess amounts live under Ops → **Configuration → Pricing** (no service catalog; Admin can assign per-partner rates).
 
 All paths share seal → Finance shipment (4 docs + Payment Completed, internal) → airline handover → **confirm departure** → ZNZ → hotel POD.
 
-**Public track (BRD v2):** Collected → Departed → Received in Zanzibar → In Transit to Hotel → Delivered at Hotel. Finance Payment Completed is not a public event.
+**Public track (BRD V3):** Collected → Departed → Received in Zanzibar → In Transit to Hotel → Delivered at Hotel. Finance Payment Completed is not a public event.
 
 Traveller service fees: majority **credit/debit card** through **CRDB Bank Lipa Hapa**; mobile money secondary.
 

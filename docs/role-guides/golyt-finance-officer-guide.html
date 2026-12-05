@@ -437,16 +437,18 @@
       <tr><td>Invoice</td><td><code>INVOICE</code></td><td>Airline/cargo invoice for the sector</td></tr>
       <tr><td>AWB</td><td><code>AWB</code></td><td>Air waybill KIA → ZNZ</td></tr>
       <tr><td>GoLyt proof</td><td><code>PAYMENT_PROOF</code></td><td>Bank/MM proof that GoLyt paid cargo</td></tr>
-      <tr><td>Cargo receipt</td><td><code>LPO</code></td><td>Local purchase order / cargo booking authority</td></tr>
+      <tr><td>Airline payment receipt</td><td><code>AIRLINE_PAYMENT_RECEIPT</code></td><td>Cargo company payment acknowledgement</td></tr>
+      <tr><td>LPO <em>(optional)</em></td><td><code>LPO</code></td><td>Local purchase order when the airline requires it</td></tr>
     </table>
     <ol>
-      <li>Open the shipment detail. Check the <strong>Missing</strong> list for any of the four types.</li>
+      <li>Open the shipment detail. Check the <strong>Missing</strong> list for any of the four required types.</li>
       <li>For each type: choose type, pick PDF or image, Upload. Replacing a type overwrites the previous file.</li>
-      <li>All four must be present before the payment button enables.</li>
+      <li>All four required types must be present before the payment button enables. Upload <code>LPO</code> only when needed.</li>
     </ol>
     <div class="callout warn">
-      <strong>Mark Payment Completed</strong> stays disabled until all four uploads are present.
-      Missing any one document blocks the button by design (UAT-08).
+      <strong>Mark Payment Completed</strong> stays disabled until the four required uploads are present
+      (<code>INVOICE</code>, <code>AWB</code>, <code>PAYMENT_PROOF</code>, <code>AIRLINE_PAYMENT_RECEIPT</code>).
+      Missing any one of those blocks the button by design (UAT-08).
     </div>
   </section>
 
@@ -505,7 +507,8 @@
         <ul class="checklist">
           <li>Opened shipment detail</li>
           <li>Bag count and weight make sense</li>
-          <li>LPO uploaded</li>
+          <li>Airline payment receipt uploaded</li>
+          <li>LPO uploaded (optional)</li>
           <li>AWB uploaded</li>
           <li>INVOICE uploaded</li>
           <li>PAYMENT_PROOF uploaded</li>
@@ -546,7 +549,7 @@
       Do not invent a second shipment to bypass Payment Completed.
     </div>
     <p class="footer-note">
-      GoLyt Finance Officer Guide · Part E · BRD v2 ·
+      GoLyt Finance Officer Guide · Part E · BRD V3 ·
       Source: docs/role-guides/golyt-finance-officer-guide.html
     </p>
   </section>

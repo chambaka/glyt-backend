@@ -40,14 +40,14 @@ Overdue rows highlight on Workload and Exceptions. Resolve with clear notes; do 
 - **Exceptions / Support** — triage
 - **Payments** — status, refunds (ADMIN), reconcile CSV
 - **Facilities** — locations and storage slots (ADMIN edits)
-- **Pricing** — retail + wholesale under Ops → Configuration (DB-backed)
+- **Pricing** — retail + Business Partner + walk-in + excess under Ops → Configuration (DB-backed)
 - **Reports / Audits** — CSV exports
 - **Users** — ADMIN only
 
 ## Payments reminder
 
-Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN` — website (Individual), Partner portal, and KIA desk (Walk-in). Most travellers pay by **card** via **CRDB Bank Lipa Hapa**; mobile money remains available. Desk officers create a bag-count retail quote, then collect Card (prefer) / Mobile money via staff PSP initiate; bags stay blocked until `OPEN`. Extra bags or overweight need Admin **intake amendment** before receive. After airline handover, KIA must **confirm flight departure** (public Departed event). Hotel delivery requires hotel staff full name + date. CX desk owns cases; CX cannot mark paid or move custody. Refunds are ADMIN-only and are audited.
+Bookings stay `PENDING_PAYMENT` until payment succeeds, then become `OPEN` — website (Individual), Partner portal, and KIA desk (Walk-in). Most travellers pay by **card** via **CRDB Bank Lipa Hapa**; mobile money remains available. Desk officers create a bag-count retail quote, then collect Card (prefer) / Mobile money via staff PSP initiate; bags stay blocked until `OPEN`. Extra bags or overweight create an intake top-up quotation ($4/kg excess / extra bag); staff collect payment or Admin waives. After airline handover, KIA must **confirm flight departure** (public Departed event). Hotel delivery requires hotel staff full name + date. CX desk owns cases; CX cannot mark paid or move custody. Refunds are ADMIN-only and are audited.
 
 ## Password & access hygiene
 
-Change seeded passwords on first login. Never share accounts. Sign out on shared desks. Forgot-password links come from API logs when mail is not configured — hand the link to the staff member in person or via a secure channel.
+Change seeded passwords on first login. Never share accounts. Sign out on shared desks. Forgot-password uses an email code. In local/dev the code may appear in the success dialog or API logs when expose-reset-token is enabled.

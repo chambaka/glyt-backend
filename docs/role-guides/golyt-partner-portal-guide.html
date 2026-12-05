@@ -328,12 +328,12 @@
       <h1>Partner portal guide</h1>
       <p class="lede">
         Approved travel partners register, sign in at <code style="background:rgba(255,255,255,0.15);color:#fff">#/partner</code>,
-        book travellers at wholesale rates, pay once, and send guests to KIA without a second charge.
+        book travellers at the partner rate, pay once, and send guests to KIA without a second charge.
       </p>
       <ul class="cover-parts">
-        <li><b>01</b> Who partners are and wholesale vs retail</li>
+        <li><b>01</b> Who partners are and Business Partner vs retail</li>
         <li><b>02</b> Register, Admin approval, and login</li>
-        <li><b>03</b> Book for travellers at wholesale</li>
+        <li><b>03</b> Book for travellers at the partner rate</li>
         <li><b>04</b> Pay (CRDB / mobile money)</li>
         <li><b>05</b> No second charge at KIA</li>
         <li><b>06</b> Referral codes vs portal booking</li>
@@ -348,10 +348,10 @@
 
   <section class="toc">
     <div class="kicker">Before you start</div>
-    <h2>Wholesale booking for your travellers</h2>
+    <h2>Business Partner booking for your travellers</h2>
     <p>
       The partner portal is on the same public website at route <code>#/partner</code>. After Admin approves your
-      organisation, you book at the global <strong>Configuration wholesale rate</strong> (demo: USD 70.00 per bag vs retail USD 89.00).
+      organisation, you book at the Business Partner rate — Configuration default or Admin-assigned per-partner rate (demo USD 75.65 per bag vs retail USD 89.00).
       You pay the GoLyt service fee once via PSP. Travellers arrive at KIA with an <code>OPEN</code> booking —
       officers must not collect another fee.
     </p>
@@ -362,7 +362,7 @@
           <li>Self-register (or wait for Admin create)</li>
           <li>Sign in after APPROVED</li>
           <li>Create bookings for travellers</li>
-          <li>Pay wholesale via Card/CRDB or mobile money</li>
+          <li>Pay the partner rate via Card/CRDB or mobile money</li>
           <li>Share booking / tracking guidance with guests</li>
         </ul>
       </div>
@@ -372,7 +372,7 @@
           <li>Use the ops console or officer app</li>
           <li>Mark bags received or sealed</li>
           <li>Upload Finance cargo documents</li>
-          <li>Unlock wholesale via public referral alone</li>
+          <li>Unlock partner pricing via public referral alone</li>
         </ul>
       </div>
     </div>
@@ -380,7 +380,7 @@
       <h3>Contents</h3>
       <ul class="toc-list">
         <li><span class="num">1</span> Register and login</li>
-        <li><span class="num">2</span> Book and pay at wholesale</li>
+        <li><span class="num">2</span> Book and pay at the partner rate</li>
         <li><span class="num">3</span> KIA arrival — no second charge</li>
         <li><span class="num">4</span> Referral vs portal</li>
         <li><span class="num">5</span> Checklist and FAQ</li>
@@ -406,14 +406,14 @@
     <ol>
       <li>Open the GoLyt website and navigate to <code>#/partner</code>.</li>
       <li>Complete self-registration: legal name, country, contact person, email, password.</li>
-      <li>Status is <code>PENDING</code> until an Admin sets you to <strong>APPROVED</strong> (optional referral code). Wholesale fee is under Ops → Configuration → Pricing.</li>
+      <li>Status is <code>PENDING</code> until an Admin sets you to <strong>APPROVED</strong> (optional referral code). Business Partner rate is under Ops → Configuration → Pricing.</li>
       <li>Alternatively, Admin creates the partner under Ops → Partners and shares credentials.</li>
       <li>Sign in at <code>#/partner</code> with email/password.</li>
     </ol>
     <table class="grid">
       <tr><th>Partner status</th><th>Meaning</th><th>What you can do</th></tr>
       <tr><td><code>PENDING</code></td><td>Registration received</td><td>Wait for Admin approval</td></tr>
-      <tr><td><code>APPROVED</code></td><td>Active wholesale partner</td><td>Login, book, pay at Configuration wholesale</td></tr>
+      <tr><td><code>APPROVED</code></td><td>Active Business Partner</td><td>Login, book, pay at Business Partner pricing</td></tr>
       <tr><td><code>DISABLED</code></td><td>Deactivated by Admin</td><td>Cannot book — contact GoLyt</td></tr>
     </table>
     <div class="callout">
@@ -424,32 +424,32 @@
   <section class="part-divider">
     <div class="letter">02</div>
     <h2>Book and pay</h2>
-    <p>Wholesale quote, channel PARTNER, PSP payment → OPEN.</p>
+    <p>Partner-rate quote, channel PARTNER, PSP payment → OPEN.</p>
   </section>
 
   <section class="page">
     <div class="kicker">Part C · Booking</div>
-    <h2>C2. Book for travellers at wholesale</h2>
+    <h2>C2. Book for travellers at the partner rate</h2>
     <div class="pill-row">
-      <span class="pill">Wholesale</span>
+      <span class="pill">Partner rate</span>
       <span class="pill">Channel PARTNER</span>
-      <span class="pill">Demo USD 70</span>
+      <span class="pill">Demo USD 75.65</span>
     </div>
     <ol>
-      <li>Sign in at <code>#/partner</code>.</li>
+      <li>Sign in at <code>#/partner</code>. The portal dashboard shows your organisation, assigned rate, and recent bookings.</li>
       <li>Create a booking for the traveller’s trip: bag count, travel dates / flights as prompted, <strong>Zanzibar hotel</strong>.</li>
-      <li>Review the quote — bag count × <strong>Configuration wholesale rate</strong> (demo USD 70), not retail USD 89.</li>
+      <li>Review the quote — bag count × <strong>Business Partner rate</strong> (demo USD 75.65, or your Admin-assigned rate), not retail USD 89.</li>
       <li>Channel is forced to <code>PARTNER</code> for reporting and KIA desk behaviour.</li>
       <li>Accept terms and create the booking → <code>PENDING_PAYMENT</code>.</li>
-      <li>Initiate PSP payment (next section).</li>
+      <li>Initiate PSP payment (next section). After pay, track status from the dashboard.</li>
     </ol>
     <div class="screen-desc">
       <strong>Screen (text callout):</strong> Partner booking form mirrors traveller Book fields but prices from
-      Configuration wholesale (global). Confirm hotel spelling carefully — ZNZ delivery uses this field.
+      Business Partner pricing (Configuration default or per-partner override). Confirm hotel spelling carefully — ZNZ delivery uses this field.
     </div>
     <div class="callout warn">
       Public Book with a referral code is still <strong>retail</strong>. Only bookings created while logged into
-      the partner portal receive wholesale pricing.
+      the partner portal receive Business Partner pricing.
     </div>
   </section>
 
@@ -464,7 +464,7 @@
       <li>If payment fails, retry on the same booking — do not create a duplicate for the same trip.</li>
     </ol>
     <div class="callout">
-      This PSP payment is the GoLyt <em>service fee</em> at wholesale. It is separate from Finance cargo
+      This PSP payment is the GoLyt <em>service fee</em> at the partner rate. It is separate from Finance cargo
       Payment Completed (airline documents), which GoLyt Finance handles after KIA seals bags.
     </div>
     <h3>What to tell the traveller</h3>
@@ -478,7 +478,7 @@
   <section class="part-divider">
     <div class="letter">03</div>
     <h2>At KIA and reporting</h2>
-    <p>No second charge; wholesale cost stays off traveller-facing CX views.</p>
+    <p>No second charge; partner cost stays off traveller-facing CX views.</p>
   </section>
 
   <section class="page">
@@ -491,7 +491,7 @@
     <ul>
       <li>If officers cannot find the booking, share the booking code / traveller phone / passport used at booking.</li>
       <li>If status is still <code>PENDING_PAYMENT</code>, complete partner Pay before intake — unpaid bookings block bags.</li>
-      <li>CX search must not expose wholesale cost in traveller-facing privacy scenarios.</li>
+      <li>CX search must not expose partner cost in traveller-facing privacy scenarios.</li>
       <li>Sales-by-channel reports attribute volume to <code>PARTNER</code>.</li>
     </ul>
     <h2>C5. Referral codes vs portal</h2>
@@ -499,7 +499,7 @@
       <tr><th>Path</th><th>Rate</th><th>Channel</th><th>Who pays</th></tr>
       <tr>
         <td>Partner portal login → book</td>
-        <td>Wholesale (demo USD 70)</td>
+        <td>Partner rate (demo USD 75.65)</td>
         <td><code>PARTNER</code></td>
         <td>Partner</td>
       </tr>
@@ -512,7 +512,7 @@
       <tr>
         <td>Book page “Partner” retail CTA</td>
         <td>Retail info path</td>
-        <td>Not wholesale</td>
+        <td>Not partner rate</td>
         <td>Traveller unless they use portal</td>
       </tr>
     </table>
@@ -531,7 +531,7 @@
         <ul class="checklist">
           <li>Signed in at #/partner</li>
           <li>Hotel and bag count correct</li>
-          <li>Wholesale quote checked</li>
+          <li>Partner-rate quote checked</li>
           <li>Payment succeeded → OPEN</li>
           <li>Booking ref shared with traveller</li>
         </ul>
@@ -547,7 +547,7 @@
       </div>
     </div>
     <p class="footer-note">
-      GoLyt Partner Portal Guide · Part C · BRD v2 ·
+      GoLyt Partner Portal Guide · Part C · BRD V3 ·
       Source: docs/role-guides/golyt-partner-portal-guide.html
     </p>
   </section>

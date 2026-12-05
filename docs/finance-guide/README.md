@@ -7,7 +7,7 @@ Print-ready A4 guide for Finance officers working the cargo payment gate.
 - What Finance owns (cargo docs + Payment Completed) vs traveller PSP
 - Shipment statuses (`DRAFT` → `SUBMITTED` → `PAYMENT_COMPLETED` → `DISPATCHED`)
 - Ops console Shipments workflow
-- Required documents: `LPO`, `AWB`, `INVOICE`, `PAYMENT_PROOF`
+- Required documents: `INVOICE`, `AWB`, `PAYMENT_PROOF`, `AIRLINE_PAYMENT_RECEIPT` (LPO optional)
 - Roles, alerts, troubleshooting
 
 ## Files

@@ -1,6 +1,6 @@
 # GoLyt Platform User Guide
 
-A single, print-ready A4 guide that covers the whole GoLyt BRD v2 platform as built.
+A single, print-ready A4 guide that covers the whole GoLyt BRD V3 platform as built.
 
 ## Contents
 
@@ -8,12 +8,12 @@ A single, print-ready A4 guide that covers the whole GoLyt BRD v2 platform as bu
 | ---- | ----- |
 | A | Platform overview — four surfaces, dual entry, two payment models, public five events, booking statuses, custody ranks, seeded users |
 | B | Public website (traveller) — Book (Individual), quote → pay Card(CRDB)/MM, track, account, cancel, support, referral |
-| C | Partner portal — register/login, Configuration wholesale, partner pays, no second charge at KIA |
+| C | Business Partner portal — register/login, partner rate (default USD 75.65), dashboard, partner pays, no second charge at KIA |
 | D | Ops console — who can login; every major menu (Dashboard through Users, incl. Shipments, Partners, CX desk, Revenue queue) |
 | E | Finance officer day — SUBMITTED → four docs → Payment Completed; Revenue queue vs customer CRDB fee |
 | F | CX Officer — Search 360 (masking), cases, interactions, queues, amendment requests; hard limits |
-| G | Flutter officer app — KIA desk pay, intake/seal, shipments, manifests, confirm flight departure |
-| H | Flutter officer app — ZNZ receive, storage, hotel POD, exceptions |
+| G | Flutter officer app — KIA desk pay, intake/seal, top-up for extra/overweight, shipments, manifests, confirm flight departure |
+| H | Flutter officer app — ZNZ receive, storage, DRIVER assign + geofence hotel POD, exceptions |
 | I | Daily tips & FAQ — unpaid blocks bags, handover ≠ Departed, partial delivery, who to call |
 
 ## Files
@@ -65,7 +65,7 @@ For the dedicated **all-channel onboarding → ZNZ hotel POD** execution guide, 
 - Officer app screenshots: run `flutter run -d chrome --web-port=5199 --dart-define=BACKEND_URL=http://127.0.0.1:8070`
   from `glyt-app`, sign in as `kia@golyt.co.tz` / `znz@golyt.co.tz`, capture phone-width views into
   `screenshots/app/app-NN-*.png`.
-- Priority recaptures for BRD v2 gaps: Partners, CX desk, Shipments (four docs), Revenue queue, hotel POD.
+- Priority recaptures for BRD V3 gaps: Pricing (4 rates), Partners + per-partner rate, CX desk, Shipments (INVOICE/AWB/PAYMENT_PROOF/AIRLINE_PAYMENT_RECEIPT), Revenue queue, DRIVER hotel POD.
 
 ## Known screenshot note
 

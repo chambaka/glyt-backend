@@ -51,7 +51,7 @@ Run against a seeded pilot database. Demo passwords: `Golyt#2026`. Mark each ste
 | # | Scenario | Expected |
 | --- | --- | --- |
 | UAT-15 | Sales CSV + revenue queue + backup | Reports → Sales by channel; Payments → Revenue queue; backup restore documented |
-| UAT-CX-01 | Partner booking privacy | CX search does not expose wholesale cost to traveller view |
+| UAT-CX-01 | Partner booking privacy | CX search does not expose partner cost to traveller view |
 | UAT-CX-02 | Pending payment | CX views status; cannot change paid |
 | UAT-CX-03 | Two bags different events | 360 view accurate per bag |
 | UAT-CX-04 | Case lifecycle | Create → assign → interact → resolve → reopen with audit |

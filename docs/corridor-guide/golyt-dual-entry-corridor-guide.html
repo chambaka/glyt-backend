@@ -344,7 +344,7 @@
         <li><b>03</b> Entry B — KIA hub walk-up booking</li>
         <li><b>04</b> Shared ops — seal, Finance, flight, hotel delivery</li>
         <li><b>05</b> Public track, roles, and hard gates</li>
-        <li><b>+</b> Partner portal — Configuration wholesale (no second charge at KIA)</li>
+        <li><b>+</b> Partner portal — Business Partner pricing (no second charge at KIA)</li>
       </ul>
     </div>
     <div class="cover-meta">
@@ -401,9 +401,10 @@
     </div>
 
     <div class="callout">
-      <strong>Pricing.</strong> There is no service catalog. Quotes are <strong>bag count × rates</strong> under
-      Ops → <strong>Configuration → Pricing</strong> (defaults USD 89 retail / USD 70 wholesale).
-      Website Book is always Individual retail; KIA desk uses Walk-in retail; the partner portal uses wholesale after Admin APPROVED.
+      <strong>Pricing.</strong> There is no service catalog. Quotes are <strong>bag count × channel rate</strong> under
+      Ops → <strong>Configuration → Pricing</strong> (defaults USD 89 retail / USD 75.65 Business Partner / USD 89 walk-in / USD 4 excess per kg above 20 kg).
+      Website Book is Individual retail (+ excess when estimated kg entered); KIA desk uses walk-in (+ excess);
+      the partner portal uses the Business Partner rate after Admin APPROVED (optional per-partner override).
     </div>
 
     <table class="grid">
@@ -418,17 +419,17 @@
         <tr>
           <td>Public website</td>
           <td>Traveller</td>
-          <td>Bag-count retail quote, book, pay service fee, track, account</td>
+          <td>Bag-count retail quote (+ optional estimated kg / excess), book, pay service fee, track, account</td>
         </tr>
         <tr>
           <td>Partner portal (<code>#/partner</code>)</td>
           <td>Approved partners</td>
-          <td>Wholesale bag-count book + pay; traveller not charged again at KIA</td>
+          <td>Partner-rate bag-count book + pay; traveller not charged again at KIA</td>
         </tr>
         <tr>
           <td>Officer phone app</td>
           <td>KIA / ZNZ officers</td>
-          <td>Desk bag-count retail quote (KIA), intake, seal, shipment, ZNZ/hotel actions</td>
+          <td>Desk walk-in quote (KIA), intake + top-up if overweight/extra bags, seal, shipment, ZNZ/hotel/DRIVER actions</td>
         </tr>
         <tr>
           <td>Ops console</td>
@@ -454,7 +455,7 @@
     <p>
       GoLyt separates the <strong>traveller service fee</strong> from the <strong>cargo / airline payment</strong>
       that Finance completes before bags leave KIA. Website travellers and KIA walk-ups both pay the retail service fee through the PSP
-      (website checkout or officer-initiated Card via CRDB / Mobile money at the desk). Approved partners pay wholesale
+      (website checkout or officer-initiated Card via CRDB / Mobile money at the desk). Approved partners pay the Business Partner rate
       via <code>#/partner</code>. Fee amounts come from <strong>Configuration → Pricing</strong> (bag count × rate — no catalog).
       Bookings stay <code>PENDING_PAYMENT</code> until that fee succeeds. Every bag still waits for Finance
       <strong>Payment Completed</strong> before airline handover.
@@ -579,7 +580,9 @@
     <h3>Traveller steps</h3>
     <ol>
       <li><strong>Account</strong> — register / sign in on the public website.</li>
-      <li><strong>Quote</strong> — enter bag count for the KIA→ZNZ hotel transfer (amount = bags × Configuration retail, default USD 89). Quote expires in 48 hours. There is no service catalog picker.</li>
+      <li><strong>Quote</strong> — enter bag count (and optional estimated kg) for the KIA→ZNZ hotel transfer.
+        Amount = bags × Configuration retail (default USD 89) plus excess at USD 4/kg above 20 kg when weight is entered.
+        Quote expires in 48 hours. There is no service catalog picker.</li>
       <li><strong>Travel details</strong> — international arrival flight, KIA arrival date, Zanzibar travel / departure dates, Zanzibar flight if known.</li>
       <li><strong>Hotel (required)</strong> — select or enter the Zanzibar hotel. Website booking cannot proceed without it.</li>
       <li><strong>Create booking</strong> — status <code>PENDING_PAYMENT</code>. Bags cannot be registered yet.</li>
@@ -611,8 +614,8 @@
 
     <div class="callout">
       <strong>Partner-paid travellers.</strong> If the booking was created on the partner portal, it is already
-      wholesale-priced and (once paid) <code>OPEN</code>. Intake as for Entry A — do <strong>not</strong> collect another fee.
-      Public <code>?ref=</code> referral links stay retail; only portal login unlocks wholesale.
+      partner-priced and (once paid) <code>OPEN</code>. Intake as for Entry A — do <strong>not</strong> collect another fee.
+      Public <code>?ref=</code> referral links stay retail; only portal login unlocks the partner rate.
     </div>
 
     <div class="callout warn">
@@ -720,7 +723,7 @@
       <li><strong>KIA</strong> creates a shipment with one or more received / sealed bags → status <code>DRAFT</code>.</li>
       <li><strong>Submit</strong> to Finance → <code>SUBMITTED</code>.</li>
       <li><strong>Finance</strong> uploads all four required documents:
-        <code>LPO</code>, <code>AWB</code>, <code>INVOICE</code>, <code>PAYMENT_PROOF</code>.</li>
+        <code>INVOICE</code>, <code>AWB</code>, <code>PAYMENT_PROOF</code>, <code>AIRLINE_PAYMENT_RECEIPT</code> (LPO optional).</li>
       <li><strong>Mark Payment Completed</strong> → <code>PAYMENT_COMPLETED</code>. Gate opens for airline dispatch.</li>
       <li>If bag count / weight changes after submit, Finance is notified; keep documents aligned with totals.</li>
     </ol>
@@ -846,7 +849,7 @@
 
     <div class="callout">
       <strong>Internal only:</strong> Finance shipment <code>PAYMENT_COMPLETED</code> gates airline dispatch — it is
-      <em>not</em> a public tracking event (BRD v2).
+      <em>not</em> a public tracking event (BRD V3).
     </div>
 
     <h3>Roles</h3>
@@ -911,7 +914,8 @@
         <ul class="checklist">
           <li>Bags sealed with photos</li>
           <li>Shipment submitted</li>
-          <li>LPO uploaded</li>
+          <li>Airline payment receipt uploaded</li>
+          <li>LPO uploaded (optional)</li>
           <li>AWB uploaded</li>
           <li>INVOICE uploaded</li>
           <li>PAYMENT_PROOF uploaded</li>
@@ -963,7 +967,7 @@
         </tr>
         <tr>
           <td>Partner-paid OPEN booking</td>
-          <td>Intake only — no second service fee. Wholesale already paid on portal.</td>
+          <td>Intake only — no second service fee. Partner rate already paid on portal.</td>
         </tr>
         <tr>
           <td>Bags sealed but Finance unpaid</td>

@@ -409,13 +409,13 @@
     <p class="caption">Figure D1 — Ops console login</p>
     <ol>
       <li>Open ops console (local: http://localhost:5180). Sign in with a console role email.</li>
-      <li><strong>Forgot password</strong>: request SMS code, enter code, set a new password
+      <li><strong>Forgot password</strong>: request email code, enter code, set a new password
         (≥10 chars, upper/lower/number/special <code>!@#$%^&amp;*</code>).</li>
       <li><strong>Change password</strong>: forced when <code>mustChangePassword</code> is set (new users).
         Demo seeds usually skip the force flag — still change before production.</li>
     </ol>
-    <div class="shot narrow"><img src="screenshots/ops/guide-01b-forgot-sms.png" alt="Forgot password SMS" /></div>
-    <p class="caption">Figure D2 — Forgot password (SMS)</p>
+    <div class="shot narrow"><img src="screenshots/ops/guide-01b-forgot-sms.png" alt="Forgot password email" /></div>
+    <p class="caption">Figure D2 — Forgot password (email)</p>
     <div class="shot narrow"><img src="screenshots/ops/guide-01c-change-password.png" alt="Change password" /></div>
     <p class="caption">Figure D3 — Change password</p>
   </section>
@@ -476,7 +476,7 @@
   <section class="part-divider">
     <div class="letter">04</div>
     <h2>Bags, Customers, Bookings</h2>
-    <p>Corridor lists and intake amendment approval.</p>
+    <p>Corridor lists, intake top-up oversight, and amendment waiver.</p>
   </section>
 
   <section class="page">
@@ -496,18 +496,19 @@
 
   <section class="page">
     <div class="kicker">Part D · Ops console</div>
-    <h2>D9. Bookings (incl. intake amendment approve)</h2>
+    <h2>D9. Bookings (incl. intake top-up / amendment)</h2>
     <div class="shot medium"><img src="screenshots/ops/guide-07-bookings.png" alt="Bookings" /></div>
     <p class="caption">Figure D9 — Bookings</p>
     <ol>
       <li>Filter by status / channel. Open a booking for bag list and payment state.</li>
-      <li>When KIA intake is held for extra bags or overweight, Admin opens the booking and chooses
-        <strong>Approve intake amendment</strong>.</li>
+      <li>When KIA intake is held for extra bags or overweight, an intake top-up quotation is created;
+        collect payment at the desk, or Admin opens the booking and chooses
+        <strong>Approve intake amendment</strong> to waive.</li>
       <li>Only after approval can officers continue receive/seal for the amended quote.</li>
       <li>Refunds (if any) are ADMIN-only from Payments — not from this screen’s amendment control.</li>
     </ol>
     <div class="callout warn">
-      Overweight threshold for intake hold: <strong>20 kg</strong> unless Admin approves an intake amendment.
+      Overweight threshold for intake hold: <strong>20 kg</strong>. Clear with top-up payment or Admin intake amendment waiver.
       Extra bags beyond the paid quote also hold until amendment.
     </div>
   </section>
@@ -546,7 +547,7 @@
       <strong>Screen (map to Finance day):</strong> Shipments list with status filters
       (<code>DRAFT</code>, <code>SUBMITTED</code>, <code>PAYMENT_COMPLETED</code>, <code>DISPATCHED</code>, <code>CANCELLED</code>).
       Open a <code>SUBMITTED</code> shipment → upload <strong>Invoice</strong>, <strong>AWB</strong>,
-      <strong>GoLyt payment proof</strong>, <strong>cargo receipt (LPO)</strong> → enable
+      <strong>GoLyt payment proof</strong>, <strong>airline payment receipt</strong> → enable
       <strong>Mark Payment Completed</strong>.
     </div>
     <div class="callout warn">
@@ -578,8 +579,8 @@
     <h2>D14. Configuration (Pricing · Airlines · Flights)</h2>
     <p>One <strong>Configuration</strong> page holds corridor pricing plus airlines/flights.</p>
     <ul>
-      <li><strong>Pricing</strong> — DB-backed retail and wholesale per bag (defaults <strong>USD 89.00</strong> / <strong>USD 70.00</strong>).
-        Website and walk-in quotes use retail; partner portal uses wholesale. Officers and partners quote by bag count only — there is no service catalog.</li>
+      <li><strong>Pricing</strong> — DB-backed retail, Business Partner, walk-in, and excess-per-kg (defaults <strong>USD 89.00</strong> retail / <strong>USD 75.65</strong> Business Partner).
+        Website uses retail (+ $4/kg excess when weight entered); KIA desk uses walk-in (+ excess); partner portal uses the Business Partner rate (or per-partner override). Quotes use bag count plus optional estimated kg. There is no service catalog.</li>
       <li><strong>Airlines / Flights</strong> — used by manifests and departure confirmation. Keep flight codes aligned with real KIA→ZNZ schedules.</li>
     </ul>
     <p>ADMIN writes; other console roles typically read.</p>
@@ -588,7 +589,7 @@
   <section class="part-divider">
     <div class="letter">07</div>
     <h2>Partners, CX desk, Reports</h2>
-    <p>Wholesale partners, customer 360, and CSV exports.</p>
+    <p>Business Partners, customer 360, and CSV exports.</p>
   </section>
 
   <section class="page">
@@ -597,14 +598,14 @@
     <div class="screen-desc">
       <strong>Screen (ADMIN only — no dedicated screenshot yet):</strong> Partners list with status
       (<code>PENDING</code> / <code>APPROVED</code> / <code>DISABLED</code>), legal name, contact, email,
-      referral code. Approve or disable registrants. Wholesale booking fee is global under
-      <strong>Configuration → Pricing</strong> (demo 7000 minor = USD 70.00) — not set per partner.
+      referral code. Approve or disable registrants. Default Business Partner rate is under
+      <strong>Configuration → Pricing</strong> (demo 7565 minor = USD 75.65); Admin may also assign a per-partner rate on the Partners form.
       Partners then use website <code>#/partner</code>.
     </div>
     <ol>
       <li>Open Partners (ADMIN).</li>
       <li>Review <code>PENDING</code> registrations.</li>
-      <li>Confirm retail/wholesale amounts under Configuration → Pricing if needed.</li>
+      <li>Confirm retail / Business Partner / walk-in / excess amounts under Configuration → Pricing if needed.</li>
       <li>Set status <strong>APPROVED</strong> (or DISABLED to cut off booking). Optional referral code on the partner record.</li>
     </ol>
 
@@ -643,16 +644,16 @@
     <p class="caption">Figure D15 — Audits</p>
 
     <h2>D20. Users</h2>
-    <p>ADMIN-only user management: create staff, set role, location (KIA/ZNZ for officers), reset via SMS where configured.</p>
+    <p>ADMIN-only user management: create staff, set role, location (KIA/ZNZ for officers), reset via email code where configured.</p>
     <div class="shot medium"><img src="screenshots/ops/guide-14-users.png" alt="Users" /></div>
     <p class="caption">Figure D16 — Users</p>
     <div class="shot narrow"><img src="screenshots/ops/guide-15-users-add-dialog.png" alt="Add user" /></div>
     <p class="caption">Figure D17 — Add user dialog</p>
     <div class="callout">
-      New users should receive a temporary password or SMS reset and be forced to change password on first login in production.
+      New users should receive a temporary password or email reset and be forced to change password on first login in production.
     </div>
     <p class="footer-note">
-      GoLyt Ops Console Guide · Part D · BRD v2 ·
+      GoLyt Ops Console Guide · Part D · BRD V3 ·
       Source: docs/role-guides/golyt-ops-console-guide.html
     </p>
   </section>

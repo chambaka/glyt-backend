@@ -20,7 +20,7 @@
         <li><b>01</b> Channel map and hard gates</li>
         <li><b>02</b> Website (individual) + referral</li>
         <li><b>03</b> KIA walk-in desk</li>
-        <li><b>04</b> Partner portal (wholesale)</li>
+        <li><b>04</b> Business Partner portal</li>
         <li><b>05</b> Shared KIA corridor</li>
         <li><b>06</b> ZNZ last leg and hotel POD</li>
         <li><b>07</b> Customer track + master checklists</li>
@@ -67,7 +67,7 @@
         <p class="muted">Approved agency books.</p>
         <ul>
           <li>Channel <code>PARTNER</code></li>
-          <li>Wholesale (demo USD 70)</li>
+          <li>Partner rate (demo USD 75.65)</li>
           <li>Portal <code>#/partner</code></li>
           <li>Partner pays PSP</li>
         </ul>
@@ -130,14 +130,14 @@
         <tr>
           <td>Agency / tour partner already booked</td>
           <td>Channel C — partner booking</td>
-          <td>Partner (wholesale)</td>
+          <td>Business Partner</td>
           <td>Collect another fee from traveller</td>
         </tr>
         <tr>
           <td>Public Book with referral URL <code>?ref=CODE</code></td>
           <td>Still Channel A retail (attribution only)</td>
           <td>Traveller</td>
-          <td>Treat it as a wholesale / partner-paid booking</td>
+          <td>Treat it as a partner-rate / partner-paid booking</td>
         </tr>
       </tbody>
     </table>
@@ -146,7 +146,7 @@
     <ol>
       <li>Customer identity (name, passport/nationality, phone, email).</li>
       <li>Trip: international arrival into KIA, stay / ZNZ flight if known.</li>
-      <li>Bag count × Configuration retail or wholesale rate.</li>
+      <li>Bag count × Configuration retail, walk-in, or Business Partner rate (+ excess where applicable).</li>
       <li><strong>Zanzibar hotel</strong> name (delivery destination).</li>
       <li>Terms / personal-effects declaration as prompted.</li>
       <li>Successful PSP payment → status <code>OPEN</code>.</li>
@@ -289,7 +289,7 @@
   <section class="part-divider">
     <div class="letter">04</div>
     <h2>Partner onboarding</h2>
-    <p>Channel PARTNER — approved agency books at wholesale; traveller must not be charged again.</p>
+    <p>Channel PARTNER — approved agency books at the partner rate; traveller must not be charged again.</p>
   </section>
 
   <section class="page">
@@ -297,7 +297,7 @@
     <h2>Partner portal — step-by-step execution</h2>
     <div class="pill-row">
       <span class="pill partner">PARTNER</span>
-      <span class="pill">Wholesale demo USD 70</span>
+      <span class="pill">Partner-rate demo USD 75.65</span>
       <span class="pill alt">#/partner</span>
     </div>
 
@@ -306,7 +306,7 @@
       <h3>C0. Partner ready (once)</h3>
       <ol>
         <li>Partner self-registers at <code>#/partner</code> → status <code>PENDING</code>, <em>or</em> Admin creates under Ops → Partners.</li>
-        <li>Admin sets <strong>APPROVED</strong> and optional referral code. Wholesale fee is global under Configuration → Pricing.</li>
+        <li>Admin sets <strong>APPROVED</strong> and optional referral code. Default Business Partner rate is under Configuration → Pricing.</li>
         <li>Partner signs in with email/password (demo: <code>partner@golyt.co.tz</code>).</li>
       </ol>
     </div>
@@ -316,7 +316,7 @@
       <ol>
         <li>Sign in at <code>#/partner</code>.</li>
         <li>Create booking: traveller trip details, bag count, <strong>Zanzibar hotel</strong>.</li>
-        <li>Confirm wholesale quote (not retail USD 89).</li>
+        <li>Confirm Business Partner quote (default USD 75.65, not retail USD 89).</li>
         <li>Channel forced to <code>PARTNER</code> → create → <code>PENDING_PAYMENT</code>.</li>
       </ol>
     </div>
@@ -347,7 +347,7 @@
       <tbody>
         <tr>
           <td>Logged-in partner portal book</td>
-          <td>Wholesale</td>
+          <td>Partner rate</td>
           <td><code>PARTNER</code></td>
           <td>Partner</td>
         </tr>
@@ -405,7 +405,7 @@
       <span class="who">Finance officer · Ops console</span>
       <h3>K4. Cargo Payment Completed (internal)</h3>
       <ol>
-        <li>Upload all four documents: <code>LPO</code>, <code>AWB</code>, <code>INVOICE</code>, <code>PAYMENT_PROOF</code>.</li>
+        <li>Upload required documents: <code>INVOICE</code>, <code>AWB</code>, <code>PAYMENT_PROOF</code>, <code>AIRLINE_PAYMENT_RECEIPT</code> (LPO optional).</li>
         <li>Mark <strong>Payment Completed</strong> → shipment <code>PAYMENT_COMPLETED</code>.</li>
         <li>This is <em>not</em> a public track event and is not the traveller’s PSP payment.</li>
       </ol>
@@ -471,27 +471,28 @@
     </div>
     <div class="exec-step">
       <span class="who">ZNZ officer · Hotel delivery</span>
-      <h3>Z3. En route to hotel</h3>
+      <h3>Z3. Assign DRIVER and start transit</h3>
       <ol>
         <li>Open <strong>Hotel delivery</strong>; confirm booking hotel name on the bag/booking screen.</li>
         <li>If hotel is blank — <strong>stop</strong>. Escalate to KIA / Admin / CX to update the booking before transit.</li>
-        <li>Mark bag <strong>en route</strong> → <code>IN_TRANSIT_HOTEL</code> (public: “In Transit to Hotel”).</li>
+        <li>Assign a <code>DRIVER</code> (seeded local: <code>driver@golyt.co.tz</code>).</li>
+        <li>Driver starts transit inside the ZNZ geofence → <code>IN_TRANSIT_HOTEL</code> (public: “In Transit to Hotel”).</li>
       </ol>
     </div>
     <div class="exec-step">
-      <span class="who">ZNZ officer · At the hotel</span>
-      <h3>Z4. Hotel POD (required fields)</h3>
+      <span class="who">DRIVER · At the hotel</span>
+      <h3>Z4. Hotel POD (required fields + geofence)</h3>
       <ol>
-        <li>Identify authorised hotel staff / reception for handover.</li>
-        <li>Capture POD before marking delivered:
+        <li>Identify authorised hotel staff / reception for handover inside the booked hotel geofence.</li>
+        <li>Capture POD before completing delivery:
           <ul>
             <li>Hotel staff <strong>full name</strong></li>
             <li>Handover <strong>date</strong> (<code>YYYY-MM-DD</code>)</li>
             <li><strong>Authority verified</strong> checkbox</li>
-            <li>Photo stage <code>HOTEL_DELIVERY</code></li>
+            <li>Delivery photo</li>
           </ul>
         </li>
-        <li>Only then mark <strong>Delivered at Hotel</strong> → <code>DELIVERED_HOTEL</code>.</li>
+        <li>Complete delivery → <code>DELIVERED_HOTEL</code>. Fail with reason opens <code>FAILED_HOTEL_DELIVERY</code> without marking delivered.</li>
         <li>Traveller notification / Track updates to the final public event.</li>
       </ol>
     </div>
@@ -627,7 +628,7 @@
     </div>
 
     <p class="footer-note">
-      GoLyt Customer Onboarding Journey · All channels → ZNZ hotel POD · BRD v2 ·
+      GoLyt Customer Onboarding Journey · All channels → ZNZ hotel POD · BRD V3 ·
       Source: docs/onboarding-guide/golyt-customer-onboarding-journey.html ·
       Companions: corridor-guide, desk-guides, role-guides Parts B–H
     </p>

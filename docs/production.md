@@ -28,7 +28,7 @@ Customers only open the tracking page. They do not install an app.
 
 Demo accounts are created only when the users table is empty and seeding is enabled. Password for all four is `Golyt#2026`. After the first start, sign in as `lead@golyt.co.tz`, change every password, then set `APP_SEED_ENABLED=false` and restart. Seeding does not run again once any user exists.
 
-Forgot-password does not send email. With `APP_MAIL_EXPOSE_RESET_TOKEN=false` the API logs the reset link and the HTTP response stays generic. An operator reads that link from the API log and gives it to the staff member.
+Forgot-password sends an email reset code via the notification outbox (pilot may log delivery). With `APP_MAIL_EXPOSE_RESET_TOKEN=true` the API may also return the code for local testing.
 
 ## Network
 

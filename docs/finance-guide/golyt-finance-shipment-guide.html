@@ -332,7 +332,7 @@
         <h3>Finance does</h3>
         <ul>
           <li>Watch SUBMITTED shipments</li>
-          <li>Upload LPO, AWB, invoice, payment proof</li>
+          <li>Upload Invoice, AWB, GoLyt payment proof, airline payment receipt</li>
           <li>Mark Payment Completed</li>
           <li>Re-check docs if bag count / weight changes</li>
         </ul>
@@ -462,8 +462,8 @@
       </thead>
       <tbody>
         <tr>
-          <td><code>LPO</code></td>
-          <td>Local purchase order / cargo booking authority</td>
+          <td><code>INVOICE</code></td>
+          <td>Airline / cargo invoice for this shipment</td>
           <td>PDF or image</td>
         </tr>
         <tr>
@@ -472,20 +472,26 @@
           <td>PDF or image</td>
         </tr>
         <tr>
-          <td><code>INVOICE</code></td>
-          <td>Airline / cargo invoice for this shipment</td>
+          <td><code>PAYMENT_PROOF</code></td>
+          <td>Bank / mobile / provider proof that GoLyt paid the cargo invoice</td>
           <td>PDF or image</td>
         </tr>
         <tr>
-          <td><code>PAYMENT_PROOF</code></td>
-          <td>Bank / mobile / provider proof that cargo was paid</td>
+          <td><code>AIRLINE_PAYMENT_RECEIPT</code></td>
+          <td>Cargo company acknowledgement that payment was received</td>
+          <td>PDF or image</td>
+        </tr>
+        <tr>
+          <td><code>LPO</code> <em>(optional)</em></td>
+          <td>Local purchase order / cargo booking authority when required by the airline</td>
           <td>PDF or image</td>
         </tr>
       </tbody>
     </table>
 
     <div class="callout ok">
-      <strong>All four are mandatory.</strong> The system refuses Payment Completed until every type is uploaded on that shipment.
+      <strong>Four documents are mandatory</strong> (<code>INVOICE</code>, <code>AWB</code>, <code>PAYMENT_PROOF</code>, <code>AIRLINE_PAYMENT_RECEIPT</code>).
+      <code>LPO</code> is optional. Payment Completed stays blocked until the four required types are present.
     </div>
   </section>
 
@@ -498,7 +504,8 @@
         <ul class="checklist">
           <li>Opened shipment detail</li>
           <li>Bag count and weight make sense</li>
-          <li>LPO uploaded</li>
+          <li>Airline payment receipt uploaded</li>
+          <li>LPO uploaded (optional)</li>
           <li>AWB uploaded</li>
           <li>INVOICE uploaded</li>
           <li>PAYMENT_PROOF uploaded</li>
@@ -522,7 +529,7 @@
       <li>You may still upload / replace documents while status is <code>PAYMENT_COMPLETED</code> (corrections).</li>
       <li>You cannot mark Payment Completed again — status must already be <code>SUBMITTED</code>.</li>
       <li>KIA builds or finalises the airline manifest and hands over. Shipment moves to <code>DISPATCHED</code>.</li>
-      <li>Public tracking does <strong>not</strong> show Payment Completed (BRD v2) — that gate is internal for airline dispatch.</li>
+      <li>Public tracking does <strong>not</strong> show Payment Completed (BRD V3) — that gate is internal for airline dispatch.</li>
     </ul>
 
     <div class="callout">
@@ -632,7 +639,7 @@
     <div class="flow">
       <div class="step fin"><span class="n">A</span><b>Inbox</b>Filter SUBMITTED</div>
       <div class="step fin"><span class="n">B</span><b>Review</b>Bags + weight</div>
-      <div class="step fin"><span class="n">C</span><b>Upload</b>LPO AWB INV PROOF</div>
+      <div class="step fin"><span class="n">C</span><b>Upload</b>INV AWB PROOF RECEIPT</div>
       <div class="step fin"><span class="n">D</span><b>Mark paid</b>Payment Completed</div>
       <div class="step shared"><span class="n">E</span><b>Done</b>KIA can dispatch</div>
     </div>

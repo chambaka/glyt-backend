@@ -13,7 +13,7 @@ Step-by-step execution guide covering **all booking channels** through **KIA cus
 
 1. **Website** — `INDIVIDUAL` (retail; optional referral still retail)
 2. **KIA walk-in** — `WALK_IN` (desk quote + Card / mobile money)
-3. **Partner portal** — `PARTNER` (wholesale; no second charge at desk)
+3. **Partner portal** — `PARTNER` (Business Partner rate; no second charge at desk)
 
 Then shared corridor: OPEN → intake → seal → Finance Payment Completed → dispatch → ZNZ receive → hotel transit → hotel POD → `DELIVERED_HOTEL`.
 

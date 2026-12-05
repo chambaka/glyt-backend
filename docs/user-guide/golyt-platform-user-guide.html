@@ -315,13 +315,13 @@
       <div class="route">Kilimanjaro → Zanzibar hotel luggage corridor</div>
       <h1>Platform User Guide</h1>
       <p class="lede">
-        Detailed operating guide for the GoLyt BRD v2 platform as built: public website, partner
+        Detailed operating guide for the GoLyt BRD V3 platform as built: public website, partner
         portal, ops console, Finance and CX desks, and the Flutter officer app for KIA and Zanzibar.
       </p>
       <ul class="cover-parts">
         <li><b>A</b> Platform overview — surfaces, payments, tracking, statuses, seeded users</li>
         <li><b>B</b> Public website — traveller quote, pay, track, account</li>
-        <li><b>C</b> Partner portal — wholesale book and pay</li>
+        <li><b>C</b> Business Partner portal — book and pay at partner rate</li>
         <li><b>D</b> Ops console — every major menu</li>
         <li><b>E</b> Finance officer day — shipment docs and Payment Completed</li>
         <li><b>F</b> CX Officer — 360 search, cases, limits</li>
@@ -333,7 +333,7 @@
       <div><strong>Audience</strong><br />Travellers, partners, KIA/ZNZ officers, ADMIN, Finance, CX, board</div>
       <div><strong>Product</strong><br />Website + partner portal + ops console + officer phone app + API</div>
       <div><strong>Tagline</strong><br />Go light. Explore more.</div>
-      <div><strong>Version</strong><br />December 2026 · BRD v2 as built</div>
+      <div><strong>Version</strong><br />December 2026 · BRD V3 as built</div>
     </div>
   </section>
 
@@ -372,7 +372,7 @@
           <h3>Part C · Partner portal</h3>
           <ol class="toc-list">
             <li><span class="num">C1</span> Register / login</li>
-            <li><span class="num">C2</span> Wholesale book and pay</li>
+            <li><span class="num">C2</span> Partner-rate book and pay</li>
             <li><span class="num">C3</span> No second charge at KIA</li>
           </ol>
         </div>
@@ -437,7 +437,7 @@
     <div class="pill-row">
       <span class="pill">Custody, not GPS</span>
       <span class="pill">KIA → ZNZ hotel</span>
-      <span class="pill">BRD v2 corridor</span>
+      <span class="pill">BRD V3 corridor</span>
     </div>
     <p>
       GoLyt is the <strong>Kilimanjaro International Airport (KIA) → Zanzibar (ZNZ) hotel luggage corridor</strong>.
@@ -461,7 +461,7 @@
       <tr>
         <td><strong>Partner portal</strong><br /><span class="muted">website <code>#/partner</code></span></td>
         <td>Approved partners</td>
-        <td>Register/login, book at Configuration wholesale rate, partner pays; no second charge at KIA.</td>
+        <td>Register/login, book at Business Partner rate, partner pays; no second charge at KIA.</td>
       </tr>
       <tr>
         <td><strong>Ops console</strong><br /><span class="muted">glyt-admin-ui :5180</span></td>
@@ -497,7 +497,7 @@
         <td><strong>Partner portal</strong></td>
         <td><code>#/partner</code> after approval</td>
         <td><code>PARTNER</code></td>
-        <td>Partner at wholesale rate; traveller not charged again at KIA</td>
+        <td>Partner at the partner rate rate; traveller not charged again at KIA</td>
       </tr>
       <tr>
         <td><strong>KIA desk — Walk-in</strong></td>
@@ -508,7 +508,7 @@
     </table>
     <div class="callout">
       <strong>Referral links</strong> use <code>?ref=CODE</code> (demo: <code>GOLYT-REF</code>). Referral stores attribution on a
-      <em>retail</em> booking — it does <strong>not</strong> unlock partner wholesale pricing. Wholesale is only via the partner portal login.
+      <em>retail</em> booking — it does <strong>not</strong> unlock Business Partner pricing. Partner pricing is only via the partner portal login.
     </div>
 
     <h2>A4. Two payment models (do not confuse them)</h2>
@@ -519,7 +519,7 @@
           <li>Moves booking <code>PENDING_PAYMENT</code> → <code>OPEN</code></li>
           <li>Preferred: <strong>CARD via CRDB Lipa Hapa</strong> (hosted checkout)</li>
           <li>Also: <strong>mobile money</strong></li>
-          <li>Partner pays the same PSP path at wholesale</li>
+          <li>Partner pays the same PSP path at the partner rate</li>
           <li><strong>Not</strong> shown on the public five-event track</li>
         </ul>
       </div>
@@ -527,7 +527,7 @@
         <h3 style="margin-top:0;color:var(--navy);text-transform:none;letter-spacing:0;font-size:12pt">2. Finance cargo Payment Completed</h3>
         <ul class="steps-tight">
           <li>Internal shipment: <code>SUBMITTED</code> → <code>PAYMENT_COMPLETED</code></li>
-          <li>Requires four uploads: Invoice, AWB, GoLyt proof, cargo receipt (LPO)</li>
+          <li>Requires four uploads: Invoice, AWB, GoLyt payment proof, airline payment receipt (LPO optional)</li>
           <li>ADMIN / FINANCE only</li>
           <li>Unlocks airline dispatch / handover for those bags</li>
           <li>Separate from customer CRDB fee</li>
@@ -607,7 +607,7 @@
       <tr><td>9</td><td><code>COLLECTED</code></td><td>Collected (legacy)</td></tr>
       <tr><td>−1</td><td><code>CANCELLED</code></td><td>Cancelled</td></tr>
     </table>
-    <p class="muted">Overweight threshold for intake hold: <strong>20 kg</strong> unless Admin approves an intake amendment. Extra bags beyond the paid quote also hold until amendment.</p>
+    <p class="muted">Overweight threshold for intake hold: <strong>20 kg</strong>. Extra bags beyond the paid quote also hold until top-up payment or Admin intake amendment waiver.</p>
 
     <h2>A8. Seeded users (pilot / UAT)</h2>
     <p>Demo password for all seeded accounts: <code>Golyt#2026</code>. <strong>Change these in production</strong> on first login.</p>
@@ -622,7 +622,7 @@
       <tr><td><code>partner@golyt.co.tz</code></td><td>PARTNER (approved)</td><td>Website partner portal</td></tr>
     </table>
     <div class="callout ok">
-      Demo rates under Configuration → Pricing: wholesale <strong>USD 70.00</strong> / retail <strong>USD 89.00</strong> per bag
+      Demo rates under Configuration → Pricing: retail <strong>USD 89.00</strong> / Business Partner <strong>USD 75.65</strong> / walk-in <strong>USD 89.00</strong> / excess <strong>USD 4.00</strong> per kg
       (KIA–Zanzibar hotel transfer). Referral code on the demo partner: <code>GOLYT-REF</code>.
     </div>
     <p class="footer-note">Officers opening the ops console see a rejection message directing them to the phone app. Console-only roles cannot use the Flutter custody menus.</p>
@@ -656,7 +656,7 @@
     <p class="caption">Figure B3 — Services</p>
 
     <h2>B4. Pricing</h2>
-    <p>Retail price is <strong>USD 89.00 per bag</strong> (Ops → Configuration → Pricing). Partners pay wholesale after portal login (Part C).</p>
+    <p>Retail price is <strong>USD 89.00 per bag</strong> plus <strong>USD 4.00/kg</strong> excess above 20 kg when weight is entered (Ops → Configuration → Pricing). Partners pay the Business Partner rate after portal login (Part C).</p>
     <div class="shot medium"><img src="screenshots/public/customer-04-pricing.png" alt="Pricing" /></div>
     <p class="caption">Figure B4 — Pricing</p>
   </section>
@@ -681,7 +681,7 @@
     <div class="shot medium"><img src="screenshots/public/customer-05-book.png" alt="Book / quote" /></div>
     <p class="caption">Figure B5 — Book / quote form</p>
     <div class="callout warn">
-      If a quote total shows an unexpected amount in a demo screenshot, recapture against a running backend with a configured retail price. The operational prices are under Configuration → Pricing (USD 89 retail / USD 70 wholesale).
+      If a quote total shows an unexpected amount in a demo screenshot, recapture against a running backend with configured prices. Operational prices are under Configuration → Pricing (USD 89 retail / USD 75.65 Business Partner / USD 89 walk-in / USD 4 excess per kg).
     </div>
   </section>
 
@@ -727,8 +727,8 @@
     <h2>B9. Referral deep links</h2>
     <table class="grid">
       <tr><th>Link pattern</th><th>Effect</th></tr>
-      <tr><td><code>#/book?ref=GOLYT-REF</code> (or other approved code)</td><td>Stores referral on retail <code>INDIVIDUAL</code> booking; <strong>no</strong> wholesale rate</td></tr>
-      <tr><td><code>#/partner</code></td><td>Partner wholesale portal (approved login)</td></tr>
+      <tr><td><code>#/book?ref=GOLYT-REF</code> (or other approved code)</td><td>Stores referral on retail <code>INDIVIDUAL</code> booking; <strong>no</strong> Business Partner rate</td></tr>
+      <tr><td><code>#/partner</code></td><td>Business Partner portal (approved login)</td></tr>
     </table>
 
     <h2>B10. FAQs</h2>
@@ -740,7 +740,7 @@
   <section class="part-divider">
     <div class="letter">C</div>
     <h2>Partner portal</h2>
-    <p>Approved travel partners book at wholesale rates, pay once, and send travellers to KIA without a second charge.</p>
+    <p>Approved travel partners book at the partner rate, pay once, and send travellers to KIA without a second charge.</p>
   </section>
 
   <section class="page">
@@ -753,16 +753,17 @@
     </div>
     <ol>
       <li>Partner completes self-registration (or Admin creates them under Partners).</li>
-      <li>Admin sets status <strong>APPROVED</strong> (optional referral code). Wholesale fee comes from <strong>Configuration → Pricing</strong>, not a per-partner rate.</li>
+      <li>Admin sets status <strong>APPROVED</strong> (optional referral code). Business Partner rate comes from <strong>Configuration → Pricing</strong>, or an Admin-assigned per-partner rate.</li>
       <li>Partner signs in at <code>#/partner</code>.</li>
     </ol>
 
-    <h2>C2. Book for travellers at wholesale</h2>
+    <h2>C2. Book for travellers at the partner rate</h2>
     <ol>
+      <li>Sign in at <code>#/partner</code> — dashboard shows organisation, assigned rate, and recent bookings.</li>
       <li>Create booking for the traveller’s trip details and bag count.</li>
-      <li>Quote uses the global <strong>Configuration wholesale rate</strong> (demo USD 70), channel forced to <code>PARTNER</code>.</li>
+      <li>Quote uses the Business Partner rate (Configuration default or Admin-assigned; demo USD 75.65), channel forced to <code>PARTNER</code>.</li>
       <li>Partner initiates PSP payment (Card/CRDB preferred or mobile money) for the booking.</li>
-      <li>On success, booking is <code>OPEN</code> — same as retail paid bookings.</li>
+      <li>On success, booking is <code>OPEN</code> — same as retail paid bookings; track from the dashboard.</li>
     </ol>
 
     <h2>C3. No second charge at KIA</h2>
@@ -771,7 +772,7 @@
       <code>OPEN</code> and partner-paid, officers proceed to intake — they must <strong>not</strong> collect another service fee.
     </div>
     <ul>
-      <li>CX search must not expose wholesale cost in traveller-facing privacy scenarios.</li>
+      <li>CX search must not expose partner cost in traveller-facing privacy scenarios.</li>
       <li>Sales-by-channel reports attribute volume to <code>PARTNER</code>.</li>
       <li>Referral codes shared publicly still create retail bookings unless the partner portal is used.</li>
     </ul>
@@ -801,11 +802,11 @@
     <p class="caption">Figure D1 — Ops console login</p>
     <ol>
       <li>Open ops console (local: http://localhost:5180). Sign in with console role email.</li>
-      <li><strong>Forgot password</strong>: request SMS code, enter code, set a new password (≥10 chars, upper/lower/number/special <code>!@#$%^&amp;*</code>).</li>
+      <li><strong>Forgot password</strong>: request email code, enter code, set a new password (≥10 chars, upper/lower/number/special <code>!@#$%^&amp;*</code>).</li>
       <li><strong>Change password</strong>: forced when <code>mustChangePassword</code> is set (new users). Demo seeds usually skip the force flag — still change before production.</li>
     </ol>
-    <div class="shot narrow"><img src="screenshots/ops/guide-01b-forgot-sms.png" alt="Forgot password SMS" /></div>
-    <p class="caption">Figure D2 — Forgot password (SMS)</p>
+    <div class="shot narrow"><img src="screenshots/ops/guide-01b-forgot-sms.png" alt="Forgot password email" /></div>
+    <p class="caption">Figure D2 — Forgot password (email)</p>
     <div class="shot narrow"><img src="screenshots/ops/guide-01c-change-password.png" alt="Change password" /></div>
     <p class="caption">Figure D3 — Change password</p>
   </section>
@@ -856,13 +857,15 @@
       Prefer CX desk Search 360 when handling a live case with masking rules.
     </div>
 
-    <h2>D9. Bookings (incl. intake amendment approve)</h2>
+    <h2>D9. Bookings (incl. intake top-up / amendment)</h2>
     <div class="shot medium"><img src="screenshots/ops/guide-07-bookings.png" alt="Bookings" /></div>
     <p class="caption">Figure D9 — Bookings</p>
     <ol>
       <li>Filter by status / channel. Open a booking for bag list and payment state.</li>
-      <li>When KIA intake is held for extra bags or overweight, Admin opens the booking and chooses <strong>Approve intake amendment</strong>.</li>
-      <li>Only after approval can officers continue receive/seal for the amended quote.</li>
+      <li>When KIA intake is held for extra bags or overweight, an <strong>intake top-up quotation</strong> is created
+        ($4/kg excess and/or extra bag). Prefer collecting the top-up via desk PSP.</li>
+      <li>Admin may instead choose <strong>Approve intake amendment</strong> to waive the top-up.</li>
+      <li>Only after top-up payment or Admin waiver can officers continue receive/seal.</li>
       <li>Refunds (if any) are ADMIN-only from Payments — not from this screen’s amendment control.</li>
     </ol>
   </section>
@@ -892,7 +895,7 @@
       <strong>Screen (map to Finance day in Part E):</strong> Shipments list with status filters
       (<code>DRAFT</code>, <code>SUBMITTED</code>, <code>PAYMENT_COMPLETED</code>, <code>DISPATCHED</code>, <code>CANCELLED</code>).
       Open a <code>SUBMITTED</code> shipment → upload <strong>Invoice</strong>, <strong>AWB</strong>, <strong>GoLyt payment proof</strong>,
-      <strong>cargo receipt (LPO)</strong> → enable <strong>Mark Payment Completed</strong>.
+      <strong>airline payment receipt</strong> → enable <strong>Mark Payment Completed</strong>.
     </div>
   </section>
 
@@ -906,8 +909,8 @@
     <h2>D14. Configuration (Pricing · Airlines · Flights)</h2>
     <p>One <strong>Configuration</strong> page holds corridor pricing plus airlines/flights.</p>
     <ul>
-      <li><strong>Pricing</strong> — DB-backed retail and wholesale per bag (defaults <strong>USD 89.00</strong> / <strong>USD 70.00</strong>).
-        Website and walk-in quotes use retail; partner portal uses wholesale. Officers and partners quote by bag count only — there is no service catalog.</li>
+      <li><strong>Pricing</strong> — DB-backed retail, Business Partner, walk-in, and excess-per-kg (defaults <strong>USD 89.00</strong> retail / <strong>USD 75.65</strong> Business Partner).
+        Website uses retail (+ $4/kg excess when weight entered); KIA desk uses walk-in (+ excess); partner portal uses the Business Partner rate (or per-partner override). Quotes use bag count plus optional estimated kg. There is no service catalog.</li>
       <li><strong>Airlines / Flights</strong> — used by manifests and departure confirmation. Keep flight codes aligned with real KIA→ZNZ schedules.</li>
     </ul>
     <p>ADMIN writes; other console roles typically read.</p>
@@ -919,8 +922,8 @@
     <div class="screen-desc">
       <strong>Screen (ADMIN only — no dedicated screenshot yet):</strong> Partners list with status
       (<code>PENDING</code> / <code>APPROVED</code> / <code>DISABLED</code>), legal name, contact, email,
-      referral code. Approve or disable registrants. Wholesale booking fee is global under
-      <strong>Configuration → Pricing</strong> (demo 7000 minor = USD 70.00) — not set per partner.
+      referral code. Approve or disable registrants. Default Business Partner rate is under
+      <strong>Configuration → Pricing</strong> (demo 7565 minor = USD 75.65); Admin may also assign a per-partner rate on the Partners form.
       Partners then use website <code>#/partner</code>.
     </div>
 
@@ -945,13 +948,13 @@
     <p class="caption">Figure D15 — Audits</p>
 
     <h2>D20. Users</h2>
-    <p>ADMIN-only user management: create staff, set role, location (KIA/ZNZ for officers), reset via SMS where configured.</p>
+    <p>ADMIN-only user management: create staff, set role, location (KIA/ZNZ for officers), reset via email code where configured.</p>
     <div class="shot medium"><img src="screenshots/ops/guide-14-users.png" alt="Users" /></div>
     <p class="caption">Figure D16 — Users</p>
     <div class="shot narrow"><img src="screenshots/ops/guide-15-users-add-dialog.png" alt="Add user" /></div>
     <p class="caption">Figure D17 — Add user dialog</p>
     <div class="callout">
-      New users should receive a temporary password or SMS reset and be forced to change password on first login in production.
+      New users should receive a temporary password or email reset and be forced to change password on first login in production.
     </div>
   </section>
 
@@ -977,7 +980,7 @@
       <tr><td>Invoice</td><td><code>INVOICE</code></td><td>Airline/cargo invoice for the sector</td></tr>
       <tr><td>AWB</td><td><code>AWB</code></td><td>Air waybill KIA → ZNZ</td></tr>
       <tr><td>GoLyt proof</td><td><code>PAYMENT_PROOF</code></td><td>Bank/MM proof that GoLyt paid cargo</td></tr>
-      <tr><td>Cargo receipt</td><td><code>LPO</code></td><td>Local purchase order / cargo booking authority</td></tr>
+      <tr><td>Airline payment receipt</td><td><code>AIRLINE_PAYMENT_RECEIPT</code></td><td>Cargo company payment acknowledgement</td></tr>
     </table>
     <div class="callout warn">
       <strong>Mark Payment Completed</strong> stays disabled until all four uploads are present. Missing any one document blocks the button by design (UAT-08).
@@ -1015,7 +1018,7 @@
     <div class="screen-desc">
       <strong>CX desk → Search:</strong> Query by name, phone, email, booking or bag code. Unverified search results
       <strong>mask</strong> phone and email. Use <strong>Reveal full phone/email</strong> only when policy and identity checks allow.
-      Partner wholesale cost must not appear in traveller-facing privacy views (UAT-CX-01).
+      Partner partner cost must not appear in traveller-facing privacy views (UAT-CX-01).
     </div>
     <ol>
       <li>Sign in as <code>cx@golyt.co.tz</code>.</li>
@@ -1094,17 +1097,18 @@
     <ol>
       <li>Open the paid booking. Register each bag (colour, weight, description, tag).</li>
       <li><strong>Receive:</strong> confirm weight, condition, personal-effects acknowledgement; capture photos <code>KIA_FULL</code> and <code>KIA_TAG</code> → status <code>RECEIVED_KIA</code>.</li>
-      <li><strong>Seal:</strong> enter seal number; photo <code>KIA_SEAL</code>; accept overweight prompt if &gt;20 kg when amendment already approved → <code>SEALED</code>.</li>
+      <li><strong>Seal:</strong> enter seal number; photo <code>KIA_SEAL</code>; accept overweight prompt if &gt;20 kg when top-up is paid or amendment already approved → <code>SEALED</code>.</li>
     </ol>
     <div class="shot phone"><img src="screenshots/app/app-06-bag.png" alt="Bag detail" /></div>
     <p class="caption">Figure G6 — Bag detail</p>
     <div class="shot phone"><img src="screenshots/app/app-07-seal.png" alt="Seal" /></div>
     <p class="caption">Figure G7 — Seal</p>
 
-    <h2>G5. Bag count / overweight holds</h2>
+    <h2>G5. Bag count / overweight top-up</h2>
     <div class="callout warn">
-      Extra bags beyond the paid quote, or weight &gt;20 kg without prior amendment, set an intake hold.
-      Escalate to Admin → Bookings → <strong>Approve intake amendment</strong>, then resume receive/seal. Do not bypass.
+      Extra bags beyond the paid quote, or weight &gt;20 kg, create an intake top-up quotation
+      (extra bag at the channel rate and/or excess at USD 4/kg above 20 kg). Collect Card / MM for the top-up,
+      or Admin waives via Bookings → <strong>Approve intake amendment</strong>. Do not bypass the hold.
     </div>
   </section>
 
@@ -1152,24 +1156,26 @@
 
   <section class="page">
     <div class="kicker">Part H · ZNZ app</div>
-    <h2>H3. Hotel delivery and POD</h2>
+    <h2>H3. Hotel delivery, DRIVER assign, and POD</h2>
     <div class="screen-desc">
       <strong>Hotel delivery screen:</strong>
       <ol style="margin-bottom:0">
-        <li>Mark bag <strong>en route</strong> → public event “In Transit to Hotel” / status <code>IN_TRANSIT_HOTEL</code>.</li>
-        <li>At the hotel, capture POD fields:
+        <li>ZNZ officer or Admin: <strong>Assign driver</strong> (seeded: <code>driver@golyt.co.tz</code>, role <code>DRIVER</code>).</li>
+        <li>Driver <strong>Start transit</strong> inside the ZNZ geofence → <code>IN_TRANSIT_HOTEL</code>.</li>
+        <li>At the hotel (booked hotel geofence), capture POD fields:
           <ul>
             <li>Hotel staff <strong>full name</strong></li>
             <li>Handover <strong>date</strong> (<code>YYYY-MM-DD</code>)</li>
             <li><strong>Authority verified</strong> checkbox</li>
-            <li>Photo stage <code>HOTEL_DELIVERY</code></li>
+            <li>Delivery photo</li>
           </ul>
         </li>
-        <li>Only then mark <strong>Delivered at Hotel</strong>.</li>
+        <li>Complete delivery → <code>DELIVERED_HOTEL</code>.</li>
       </ol>
     </div>
     <div class="callout err">
-      Failed delivery must <strong>not</strong> mark the bag delivered (UAT-12). Leave in transit or raise an exception; retry POD with complete fields.
+      Failed delivery (<strong>Fail</strong> with reason) must <strong>not</strong> mark the bag delivered (UAT-12).
+      It opens <code>FAILED_HOTEL_DELIVERY</code>. See <code>docs/driver-custody.md</code> for geofence radii.
     </div>
 
     <h2>H4. Exceptions</h2>
@@ -1203,14 +1209,14 @@
     <h2>I4. Who to call (by role)</h2>
     <table class="grid">
       <tr><th>Situation</th><th>Call / escalate to</th></tr>
-      <tr><td>Password / access</td><td>ADMIN (Users / SMS reset)</td></tr>
-      <tr><td>Intake hold (extra bag / overweight)</td><td>ADMIN — Approve intake amendment</td></tr>
+      <tr><td>Password / access</td><td>ADMIN (Users / email reset)</td></tr>
+      <tr><td>Intake hold (extra bag / overweight)</td><td>Desk top-up payment, or ADMIN — Approve intake amendment (waive)</td></tr>
       <tr><td>Shipment stuck SUBMITTED</td><td>FINANCE — four docs + Payment Completed</td></tr>
       <tr><td>Customer angry / privacy / case</td><td>CX desk</td></tr>
       <tr><td>Missing bag after flight</td><td>ZNZ + Exceptions (CRITICAL if VIP/safety)</td></tr>
       <tr><td>Refund request</td><td>ADMIN only</td></tr>
       <tr><td>Partner approval</td><td>ADMIN — Partners</td></tr>
-      <tr><td>Retail / wholesale amounts</td><td>ADMIN — Configuration → Pricing</td></tr>
+      <tr><td>Retail / Business Partner / walk-in / excess amounts</td><td>ADMIN — Configuration → Pricing</td></tr>
       <tr><td>Board / KPI question</td><td>READONLY + Reports; lead interprets</td></tr>
     </table>
 
@@ -1245,12 +1251,12 @@
       <tr><td>Why can’t I seal an extra bag?</td><td>Intake hold — Admin amendment required.</td></tr>
       <tr><td>Can CX mark a booking paid?</td><td>No. Traveller/partner/desk PSP only.</td></tr>
       <tr><td>Is Payment Completed on Track?</td><td>No. Internal Finance only.</td></tr>
-      <tr><td>Retail vs partner price?</td><td>Configuration → Pricing (defaults USD 89 retail / USD 70 wholesale). Partner portal uses wholesale after APPROVED login.</td></tr>
+      <tr><td>Retail vs Business Partner price?</td><td>Configuration → Pricing (defaults USD 89 retail / USD 75.65 Business Partner). Partner portal uses the Business Partner rate after APPROVED login.</td></tr>
       <tr><td>Where do travellers book?</td><td>Public website (or KIA desk / partner portal).</td></tr>
     </table>
 
     <p class="footer-note">
-      Document version: December 2026 · GoLyt BRD v2 as built · Source: <code>docs/user-guide/golyt-platform-user-guide.html</code> ·
+      Document version: December 2026 · GoLyt BRD V3 as built · Source: <code>docs/user-guide/golyt-platform-user-guide.html</code> ·
       Regenerate PDF with headless Chrome as described in <code>docs/user-guide/README.md</code>.
       Change seeded passwords in production.
     </p>

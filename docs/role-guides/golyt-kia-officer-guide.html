@@ -335,7 +335,7 @@
         <li><b>02</b> Scan and Bags</li>
         <li><b>03</b> Desk booking + PSP (and partner arrivals)</li>
         <li><b>04</b> Intake, photos, seal</li>
-        <li><b>05</b> Discrepancy / intake amendment</li>
+        <li><b>05</b> Discrepancy / intake top-up</li>
         <li><b>06</b> Shipments and manifests</li>
         <li><b>07</b> Shift checklist</li>
       </ul>
@@ -363,7 +363,7 @@
       <div class="info-card">
         <h3>You do not</h3>
         <ul>
-          <li>Upload LPO / AWB / invoice / proof</li>
+          <li>Upload Invoice / AWB / payment proof / airline payment receipt</li>
           <li>Mark Payment Completed (Finance)</li>
           <li>ZNZ receive or hotel delivery</li>
           <li>Use the ops console for custody</li>
@@ -479,7 +479,7 @@
       <li><strong>Receive:</strong> confirm weight, condition, personal-effects acknowledgement;
         capture photos <code>KIA_FULL</code> and <code>KIA_TAG</code> → status <code>RECEIVED_KIA</code>.</li>
       <li><strong>Seal:</strong> enter seal number; photo <code>KIA_SEAL</code>; accept overweight prompt if &gt;20 kg
-        when amendment already approved → <code>SEALED</code>.</li>
+        when top-up is paid or amendment already approved → <code>SEALED</code>.</li>
       <li>Share tracking URL with the passenger.</li>
       <li>Raise exceptions immediately for damage / mismatch.</li>
     </ol>
@@ -491,15 +491,16 @@
 
   <section class="page">
     <div class="kicker">Part G · KIA app</div>
-    <h2>G5. Bag count / overweight holds</h2>
+    <h2>G5. Bag count / overweight top-up</h2>
     <div class="callout warn">
-      Extra bags beyond the paid quote, or weight &gt;20 kg without prior amendment, set an intake hold.
-      Escalate to Admin → Bookings → <strong>Approve intake amendment</strong>, then resume receive/seal. Do not bypass.
+      Extra bags beyond the paid quote, or weight &gt;20 kg, create an <strong>intake top-up quotation</strong>
+      (extra bag at the channel rate and/or excess at USD 4/kg above 20 kg). The traveller (or partner) pays the top-up via desk PSP,
+      or Admin waives with <strong>Approve intake amendment</strong> on Bookings. Do not bypass the hold.
     </div>
     <ol>
-      <li>Stop intake when the app holds for count or overweight.</li>
-      <li>Explain to the traveller that Admin must approve the amended quote.</li>
-      <li>After approval, resume receive/seal on the same bags — do not invent a parallel unpaid booking.</li>
+      <li>Stop intake when the app holds for count or overweight and shows the top-up amount.</li>
+      <li>Explain the top-up to the traveller; collect Card / mobile money for the top-up, or wait for Admin waiver.</li>
+      <li>After payment succeeds or Admin approves the amendment, resume receive/seal on the same bags — do not invent a parallel unpaid booking.</li>
       <li>Log / exception if damage or tag mismatch is found during hold.</li>
     </ol>
   </section>
@@ -558,7 +559,7 @@
       </div>
     </div>
     <p class="footer-note">
-      GoLyt KIA Officer Guide · Part G · BRD v2 ·
+      GoLyt KIA Officer Guide · Part G · BRD V3 ·
       Source: docs/role-guides/golyt-kia-officer-guide.html
     </p>
   </section>
