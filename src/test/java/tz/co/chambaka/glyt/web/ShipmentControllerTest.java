@@ -13,6 +13,7 @@ import tz.co.chambaka.glyt.service.ShipmentService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateShipmentRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentDocumentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.UpdateShipmentSettlementRequest;
 
 import java.util.List;
 
@@ -64,6 +65,13 @@ class ShipmentControllerTest {
         MultipartFile file = mock(MultipartFile.class);
         when(shipments.uploadDocument(4L, "AWB", file)).thenReturn(document);
         assertThat(controller.upload(4L, "AWB", file)).isSameAs(document);
+    }
+
+    @Test
+    void updateSettlementDelegates() {
+        UpdateShipmentSettlementRequest request = mock(UpdateShipmentSettlementRequest.class);
+        when(shipments.updateSettlementDetails(4L, request)).thenReturn(view);
+        assertThat(controller.updateSettlement(4L, request)).isSameAs(view);
     }
 
     @Test

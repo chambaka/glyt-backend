@@ -22,6 +22,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateShipmentRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentBagBrief;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentDocumentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.UpdateShipmentSettlementRequest;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -37,7 +38,12 @@ import java.util.stream.Collectors;
 @Service
 public class ShipmentService {
 
-    private static final Set<ShipmentDocumentType> REQUIRED_DOCS = EnumSet.allOf(ShipmentDocumentType.class);
+    private static final Set<ShipmentDocumentType> REQUIRED_DOCS = EnumSet.of(
+            ShipmentDocumentType.INVOICE,
+            ShipmentDocumentType.AWB,
+            ShipmentDocumentType.PAYMENT_PROOF,
+            ShipmentDocumentType.AIRLINE_PAYMENT_RECEIPT
+    );
 
     private final ShipmentRepository shipments;
     private final ShipmentDocumentRepository documents;
@@ -184,6 +190,29 @@ public class ShipmentService {
         journal.audit(null, actor, "FINANCE", "uploaded " + type.name() + " for " + shipment.getCode(),
                 null, doc.getOriginalFilename());
         return toDocView(doc);
+    }
+
+    @Transactional
+    public ShipmentView updateSettlementDetails(Long id, UpdateShipmentSettlementRequest request) {
+        staff.require(Role.ADMIN, Role.FINANCE_OFFICER);
+        UserAccount actor = staff.account();
+        Shipment shipment = load(id);
+        if (shipment.getStatus() != ShipmentStatus.SUBMITTED
+                && shipment.getStatus() != ShipmentStatus.PAYMENT_COMPLETED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Settlement details can be updated after the shipment is submitted.");
+        }
+        if (request.supplierAmountMinor() != null && request.supplierAmountMinor() < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Supplier amount cannot be negative.");
+        }
+        shipment.setSupplierAmountMinor(request.supplierAmountMinor());
+        shipment.setSupplierCurrency(normalizeCurrency(request.supplierCurrency()));
+        shipment.setInvoiceNumber(Texts.optional(request.invoiceNumber()));
+        shipment.setAwbNumber(Texts.optional(request.awbNumber()));
+        shipment.setPaymentReference(Texts.optional(request.paymentReference()));
+        journal.audit(null, actor, "FINANCE", "settlement details updated " + shipment.getCode(),
+                null, shipment.getInvoiceNumber());
+        return toView(shipment);
     }
 
     @Transactional
@@ -336,6 +365,11 @@ public class ShipmentService {
                 shipment.getBagCount(),
                 shipment.getTotalWeightKg(),
                 shipment.getNotes(),
+                shipment.getSupplierAmountMinor(),
+                shipment.getSupplierCurrency(),
+                shipment.getInvoiceNumber(),
+                shipment.getAwbNumber(),
+                shipment.getPaymentReference(),
                 shipment.getCreatedBy() == null ? null : shipment.getCreatedBy().getFullName(),
                 shipment.getSubmittedAt() == null ? null : shipment.getSubmittedAt().toString(),
                 shipment.getPaymentCompletedAt() == null ? null : shipment.getPaymentCompletedAt().toString(),
@@ -355,6 +389,18 @@ public class ShipmentService {
                 missing,
                 gateOpen
         );
+    }
+
+    private static String normalizeCurrency(String raw) {
+        String currency = Texts.optional(raw);
+        if (currency == null) {
+            return null;
+        }
+        String normalized = currency.toUpperCase(Locale.ROOT);
+        if (normalized.length() != 3 || !normalized.chars().allMatch(Character::isLetter)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Supplier currency must be a 3-letter code.");
+        }
+        return normalized;
     }
 
     private ShipmentDocumentView toDocView(ShipmentDocument doc) {

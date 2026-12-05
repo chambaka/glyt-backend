@@ -139,15 +139,20 @@ public class PaymentService {
                 throw new ApiException(HttpStatus.FORBIDDEN, "You cannot pay for that booking.");
             }
         }
-        if (!"PENDING_PAYMENT".equals(booking.getStatus())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Only bookings awaiting payment can be charged.");
-        }
-        if (payments.existsByBookingIdAndStatus(booking.getId(), "SUCCEEDED")) {
-            throw new ApiException(HttpStatus.CONFLICT, "That booking is already paid.");
-        }
-
         Quotation quotation = quotations.findById(request.quotationId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Quotation was not found."));
+        boolean intakeTopUp = booking.getIntakeTopUpQuotation() != null
+                && booking.getIntakeTopUpQuotation().getId().equals(quotation.getId())
+                && "OPEN".equals(booking.getStatus());
+        if (!"PENDING_PAYMENT".equals(booking.getStatus()) && !intakeTopUp) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Only bookings awaiting payment can be charged.");
+        }
+        if (!intakeTopUp && payments.existsByBookingIdAndStatus(booking.getId(), "SUCCEEDED")) {
+            throw new ApiException(HttpStatus.CONFLICT, "That booking is already paid.");
+        }
+        if (intakeTopUp && payments.existsByQuotationIdAndStatus(quotation.getId(), "SUCCEEDED")) {
+            throw new ApiException(HttpStatus.CONFLICT, "That intake top-up is already paid.");
+        }
         if (requireCustomerMatch && quotation.getCustomerAccount() != null
                 && (account == null || !quotation.getCustomerAccount().getId().equals(account.getId()))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Quotation belongs to another account.");
@@ -338,6 +343,12 @@ public class PaymentService {
         if (tx.getBooking() != null && "PENDING_PAYMENT".equals(tx.getBooking().getStatus())) {
             tx.getBooking().setStatus("OPEN");
         }
+        if (tx.getBooking() != null
+                && tx.getQuotation() != null
+                && tx.getBooking().getIntakeTopUpQuotation() != null
+                && tx.getBooking().getIntakeTopUpQuotation().getId().equals(tx.getQuotation().getId())) {
+            tx.getBooking().setIntakeHoldReason(null);
+        }
         String receiptEmail = tx.getCustomerAccount() != null
                 ? tx.getCustomerAccount().getEmail()
                 : (tx.getBooking() != null && tx.getBooking().getCustomer() != null
@@ -346,6 +357,19 @@ public class PaymentService {
         if (receiptEmail != null && !receiptEmail.isBlank()) {
             notifications.enqueue("EMAIL", receiptEmail, "PAYMENT_RECEIPT",
                     "{\"paymentId\":" + tx.getId() + ",\"receiptNumber\":\"" + tx.getReceiptNumber() + "\"}");
+        }
+        // Dual confirmation for Business Partner bookings: also email the org.
+        if (tx.getBooking() != null
+                && tx.getBooking().getPartner() != null
+                && tx.getBooking().getPartner().getEmail() != null
+                && !tx.getBooking().getPartner().getEmail().isBlank()) {
+            String partnerEmail = tx.getBooking().getPartner().getEmail();
+            if (receiptEmail == null || !partnerEmail.equalsIgnoreCase(receiptEmail)) {
+                notifications.enqueue("EMAIL", partnerEmail, "PARTNER_PAYMENT_RECEIPT",
+                        "{\"paymentId\":" + tx.getId()
+                                + ",\"receiptNumber\":\"" + tx.getReceiptNumber()
+                                + "\",\"bookingNumber\":\"" + tx.getBooking().getBookingNumber() + "\"}");
+            }
         }
     }
 

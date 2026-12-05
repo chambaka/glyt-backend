@@ -109,7 +109,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void createQuoteForAuthenticatedCustomer() {
-        QuotationView view = service.createQuote(new QuoteRequest(3), true);
+        QuotationView view = service.createQuote(new QuoteRequest(3, null), true);
 
         ArgumentCaptor<Quotation> saved = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(saved.capture());
@@ -125,7 +125,7 @@ class CustomerPortalServiceTest {
 
     @Test
     void createQuoteAnonymousDoesNotLookUpAccount() {
-        service.createQuote(new QuoteRequest(1), false);
+        service.createQuote(new QuoteRequest(1, null), false);
         verify(auth, never()).requireAccount();
         ArgumentCaptor<Quotation> saved = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(saved.capture());
@@ -138,7 +138,7 @@ class CustomerPortalServiceTest {
         when(broken.writeValueAsString(any())).thenThrow(new IllegalStateException("boom"));
         CustomerPortalService brokenService = new CustomerPortalService(auth, pricing, quotations, bookings,
                 bags, tickets, devices, codes, notifications, bookingViews, partners, cx, broken);
-        brokenService.createQuote(new QuoteRequest(1), false);
+        brokenService.createQuote(new QuoteRequest(1, null), false);
         ArgumentCaptor<Quotation> saved = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(saved.capture());
         assertThat(saved.getValue().getPayloadJson()).isNull();
@@ -146,8 +146,8 @@ class CustomerPortalServiceTest {
 
     @Test
     void createQuoteValidatesInput() {
-        api(() -> service.createQuote(new QuoteRequest(null), false), HttpStatus.BAD_REQUEST, "bagCount is required");
-        api(() -> service.createQuote(new QuoteRequest(0), false), HttpStatus.BAD_REQUEST, "bagCount is required");
+        api(() -> service.createQuote(new QuoteRequest(null, null), false), HttpStatus.BAD_REQUEST, "bagCount is required");
+        api(() -> service.createQuote(new QuoteRequest(0, null), false), HttpStatus.BAD_REQUEST, "bagCount is required");
     }
 
     // ---- getQuote ----

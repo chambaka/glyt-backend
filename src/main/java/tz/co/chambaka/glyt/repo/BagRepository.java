@@ -12,6 +12,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BagRepository extends JpaRepository<Bag, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Bag b where b.id = :id")
+    Optional<Bag> lockForDelivery(@Param("id") Long id);
+
     Optional<Bag> findByCodeIgnoreCase(String code);
 
     long countByStatus(BagStatus status);

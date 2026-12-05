@@ -31,8 +31,17 @@ public class PricingSettings {
     @Column(name = "retail_amount_minor", nullable = false)
     private long retailAmountMinor = 8900L;
 
+    /** Business Partner standard rate (15% of retail): USD 75.65. */
     @Column(name = "wholesale_amount_minor", nullable = false)
-    private long wholesaleAmountMinor = 7000L;
+    private long wholesaleAmountMinor = 7565L;
+
+    /** Walk-in desk rate; defaults to retail. */
+    @Column(name = "walk_in_amount_minor", nullable = false)
+    private long walkInAmountMinor = 8900L;
+
+    /** Retail excess surcharge per kg above the 20 kg allowance. */
+    @Column(name = "excess_per_kg_minor", nullable = false)
+    private long excessPerKgMinor = 400L;
 
     @Column(nullable = false, length = 3)
     private String currency = "USD";

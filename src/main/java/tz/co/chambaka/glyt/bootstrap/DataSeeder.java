@@ -50,6 +50,7 @@ public class DataSeeder implements CommandLineRunner {
         user("Amina Hassan", "lead@golyt.co.tz", "+255700000001", Role.ADMIN, null);
         user("John Mrema", "kia@golyt.co.tz", "+255700000002", Role.KIA_OFFICER, kia);
         user("Fatma Ali", "znz@golyt.co.tz", "+255700000003", Role.ZNZ_OFFICER, znz);
+        user("Hotel Driver", "driver@golyt.co.tz", "+255700000007", Role.DRIVER, znz);
         user("Neema Finance", "finance@golyt.co.tz", "+255700000005", Role.FINANCE_OFFICER, null);
         user("Sara CX", "cx@golyt.co.tz", "+255700000006", Role.CX_OFFICER, null);
         user("Peter Mgaya", "board@golyt.co.tz", "+255700000004", Role.READONLY, null);

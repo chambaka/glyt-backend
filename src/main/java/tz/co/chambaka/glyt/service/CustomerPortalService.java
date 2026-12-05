@@ -92,7 +92,10 @@ public class CustomerPortalService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Retail pricing is not configured.");
         }
         long unit = settings.getRetailAmountMinor();
-        long total = unit * request.bagCount();
+        long excessKg = QuoteMath.excessKgTotal(request.bagCount(), request.estimatedWeightKgPerBag());
+        long excessAmount = QuoteMath.excessAmountMinor(excessKg, settings.getExcessPerKgMinor());
+        long base = QuoteMath.baseAmountMinor(unit, request.bagCount());
+        long total = QuoteMath.totalAmountMinor(base, excessAmount);
         Quotation quotation = new Quotation();
         if (attachCustomer) {
             quotation.setCustomerAccount(auth.requireAccount());
@@ -109,6 +112,11 @@ public class CustomerPortalService {
             payload.put("unitAmountMinor", unit);
             payload.put("bagCount", request.bagCount());
             payload.put("currency", settings.getCurrency());
+            payload.put("baseAmountMinor", base);
+            payload.put("excessKg", excessKg);
+            payload.put("excessPerKgMinor", settings.getExcessPerKgMinor());
+            payload.put("excessAmountMinor", excessAmount);
+            payload.put("estimatedWeightKgPerBag", request.estimatedWeightKgPerBag());
             payload.put("totalAmountMinor", total);
             payload.put("rateLabel", "RETAIL");
             payload.put("createdAt", createdAt.toString());

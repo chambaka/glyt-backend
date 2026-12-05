@@ -50,6 +50,9 @@ Access tokens last 15 minutes. The app refreshes them and signs out after 30 min
 python3 scripts/acceptance.py
 ```
 
+For the local acceptance run, start the API with the `acceptance` Spring profile.
+See [driver custody and hotel geofence setup](docs/driver-custody.md).
+
 ## Pilot accounts (seeded)
 
 Created on first API start when `APP_SEED_ENABLED=true` and the users table is empty. Shared password: `Golyt#2026`
@@ -59,6 +62,7 @@ Created on first API start when `APP_SEED_ENABLED=true` and the users table is e
 | Amina Hassan | lead@golyt.co.tz | +255700000001 | ADMIN | Ops console |
 | John Mrema | kia@golyt.co.tz | +255700000002 | KIA_OFFICER | Officer phone app |
 | Fatma Ali | znz@golyt.co.tz | +255700000003 | ZNZ_OFFICER | Officer phone app |
+| Hotel Driver | driver@golyt.co.tz | +255700000007 | DRIVER | Staff phone app |
 | Peter Mgaya | board@golyt.co.tz | +255700000004 | READONLY | Ops console |
 
 There is no seeded customer account — register a traveller on the website Account page. Full roles, seeding rules, and a test matrix are in [docs/user-guide/GoLyt-Platform-User-Guide.pdf](docs/user-guide/GoLyt-Platform-User-Guide.pdf) (§ A5).

@@ -14,8 +14,20 @@ public record AppProperties(
         Ops ops,
         Seed seed,
         Mail mail,
-        Payments payments
+        Payments payments,
+        GeofenceConfig geofence
 ) {
+
+    @org.springframework.boot.context.properties.bind.ConstructorBinding
+    public AppProperties {}
+
+    public AppProperties(Jwt jwt, Cors cors, Storage storage, Ops ops, Seed seed, Mail mail, Payments payments) {
+        this(jwt, cors, storage, ops, seed, mail, payments, null);
+    }
+
+    public record Center(Double latitude, Double longitude) {}
+    public record GeofenceConfig(Center kia, Center znz, double radiusMeters, double hotelDefaultRadiusMeters,
+                                 long maxAgeSeconds, java.util.Map<String, Center> hotels) {}
 
     public record Jwt(String secret, Duration accessTokenTtl, Duration refreshTokenTtl) {}
 

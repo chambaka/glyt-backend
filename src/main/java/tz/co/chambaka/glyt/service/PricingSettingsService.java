@@ -71,6 +71,18 @@ public class PricingSettingsService {
             }
             row.setWholesaleAmountMinor(request.wholesaleAmountMinor());
         }
+        if (request.walkInAmountMinor() != null) {
+            if (request.walkInAmountMinor() <= 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Walk-in amount must be positive.");
+            }
+            row.setWalkInAmountMinor(request.walkInAmountMinor());
+        }
+        if (request.excessPerKgMinor() != null) {
+            if (request.excessPerKgMinor() < 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Excess per kg cannot be negative.");
+            }
+            row.setExcessPerKgMinor(request.excessPerKgMinor());
+        }
         if (request.currency() != null && !request.currency().isBlank()) {
             row.setCurrency(request.currency().trim().toUpperCase(Locale.ROOT));
         }
@@ -91,6 +103,8 @@ public class PricingSettingsService {
         journal.audit(null, staff.account(), "OPS",
                 "pricing updated retail=" + row.getRetailAmountMinor()
                         + " wholesale=" + row.getWholesaleAmountMinor()
+                        + " walkIn=" + row.getWalkInAmountMinor()
+                        + " excessPerKg=" + row.getExcessPerKgMinor()
                         + " " + row.getCurrency(),
                 null, null);
         return toView(row);
@@ -111,6 +125,8 @@ public class PricingSettingsService {
                 row.getUnit(),
                 row.getRetailAmountMinor(),
                 row.getWholesaleAmountMinor(),
+                row.getWalkInAmountMinor(),
+                row.getExcessPerKgMinor(),
                 row.getUpdatedAt() == null ? null : row.getUpdatedAt().toString()
         );
     }

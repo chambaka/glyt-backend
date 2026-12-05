@@ -14,8 +14,11 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.LoginRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.MessageResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAuthResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerBookingRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCustomerView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerDashboardView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ResetRequest;
 
 import java.util.List;
@@ -57,6 +60,11 @@ public class PartnerPortalController {
         return auth.me();
     }
 
+    @GetMapping("/dashboard")
+    public PartnerDashboardView dashboard() {
+        return partners.dashboard();
+    }
+
     @GetMapping("/bookings")
     public List<BookingView> bookings() {
         return partners.myBookings();
@@ -65,5 +73,15 @@ public class PartnerPortalController {
     @PostMapping("/bookings")
     public BookingView createBooking(@RequestBody PartnerBookingRequest request) {
         return partners.createBooking(PartnerBookingRequestAdapter.from(request));
+    }
+
+    @GetMapping("/customers")
+    public List<PartnerCustomerView> customers() {
+        return partners.myCustomers();
+    }
+
+    @GetMapping("/payments")
+    public List<PaymentView> payments() {
+        return partners.myPayments();
     }
 }

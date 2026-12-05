@@ -42,6 +42,11 @@ public class Journal {
             BagStatus previous,
             BagStatus next
     ) {
+        custody(bag, user, type, location, notes, sealNumber, previous, next, null);
+    }
+
+    public void custody(Bag bag, UserAccount user, CustodyEventType type, String location, String notes,
+                        String sealNumber, BagStatus previous, BagStatus next, GeofenceService.Result locationCheck) {
         CustodyEvent event = new CustodyEvent();
         event.setBag(bag);
         event.setUser(user);
@@ -51,6 +56,15 @@ public class Journal {
         event.setSealNumber(sealNumber);
         event.setPreviousStatus(previous);
         event.setNewStatus(next);
+        if (locationCheck != null) {
+            var fix = locationCheck.fix();
+            event.setLatitude(fix.latitude());
+            event.setLongitude(fix.longitude());
+            event.setAccuracyMeters(fix.accuracyMeters());
+            event.setCapturedAt(fix.capturedAt());
+            event.setLocationValid(locationCheck.valid());
+            event.setValidationNote(locationCheck.note());
+        }
         custody.save(event);
     }
 }

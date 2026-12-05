@@ -38,6 +38,10 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.ReleaseRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.SealRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ZnzReceiveRequest;
 
+import tz.co.chambaka.glyt.domain.enums.Role;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationFix;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.DeliverHotelRequest;
+
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.HexFormat;
@@ -65,6 +69,8 @@ public class BagService {
     private final BagQueryService queries;
     private final AppProperties properties;
     private final NotificationService notifications;
+    private final GeofenceService geo;
+    private final IntakeTopUpService intakeTopUps;
 
     public BagService(
             BagRepository bags,
@@ -83,8 +89,10 @@ public class BagService {
             ExceptionService exceptions,
             BagQueryService queries,
             AppProperties properties,
-            NotificationService notifications
+            NotificationService notifications,
+            IntakeTopUpService intakeTopUps, GeofenceService geo
     ) {
+        this.geo = geo;
         this.bags = bags;
         this.bookings = bookings;
         this.seals = seals;
@@ -102,11 +110,12 @@ public class BagService {
         this.queries = queries;
         this.properties = properties;
         this.notifications = notifications;
+        this.intakeTopUps = intakeTopUps;
     }
 
     @Transactional
     public BagDetail create(CreateBagRequest request) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.KIA_OFFICER);
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
         UserAccount actor = staff.account();
         if (request.bag() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Bag details are required.");
@@ -123,10 +132,14 @@ public class BagService {
             int quoted = booking.getQuotation().getBagCount();
             int existing = bags.findByBookingId(booking.getId()).size();
             if (quoted > 0 && existing >= quoted && !booking.isAmendmentApproved()) {
-                booking.setIntakeHoldReason("Extra bag beyond quoted count — Admin amendment approval required.");
+                var topUp = intakeTopUps.requirePaidOrCreateExtraBagTopUp(booking);
                 bookings.save(booking);
-                throw new ApiException(HttpStatus.BAD_REQUEST,
-                        "Bag count exceeds the quotation. Admin amendment approval is required before registering another bag.");
+                if (topUp != null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST,
+                            booking.getIntakeHoldReason() != null
+                                    ? booking.getIntakeHoldReason()
+                                    : "Extra bag requires verified top-up payment (quotation #" + topUp.getId() + ").");
+                }
             }
         }
         Bag bag = new Bag();
@@ -150,7 +163,7 @@ public class BagService {
 
     @Transactional
     public BagDetail receive(Long id, ReceiveRequest request) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.KIA_OFFICER);
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.BOOKED);
@@ -161,18 +174,22 @@ public class BagService {
         requirePhoto(id, PhotoStage.KIA_TAG, "Baggage tag photo");
         double weight = weight(request.weightKg());
         Booking booking = bag.getBooking();
-        double overweightLimit = properties.ops().overweightKg();
-        if (weight > overweightLimit && booking != null && !booking.isAmendmentApproved()) {
-            booking.setIntakeHoldReason("Overweight bag (" + weight + " kg) pending Admin amendment — no auto surcharge.");
-            bookings.save(booking);
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Bag exceeds " + (int) overweightLimit
-                            + " kg. Intake is held pending Admin amendment approval (no automatic surcharge).");
+        if (booking != null && !booking.isAmendmentApproved()) {
+            var topUp = intakeTopUps.requirePaidOrCreateOverweightTopUp(booking, weight);
+            if (topUp != null) {
+                bookings.save(booking);
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        booking.getIntakeHoldReason() != null
+                                ? booking.getIntakeHoldReason()
+                                : "Overweight requires verified top-up payment (quotation #" + topUp.getId() + ").");
+            }
+            intakeTopUps.assertTopUpCleared(booking);
         }
         BagCondition condition = Texts.parse(BagCondition.class, request.condition(), "Bag condition");
         if (condition == BagCondition.DAMAGED) {
             Texts.required(request.damageNote(), "Damage note");
         }
+        var locationCheck = geo.validate(request.fix(), geo.kia(), actor.getRole());
         BagStatus previous = bag.getStatus();
         bag.setWeightKg(weight);
         bag.setCondition(condition);
@@ -180,7 +197,7 @@ public class BagService {
         bag.setStatus(BagStatus.RECEIVED_KIA);
         bag.setCurrentLocation("KIA");
         bag.setUpdatedAt(Instant.now());
-        journal.custody(bag, actor, CustodyEventType.KIA_INTAKE, "KIA", null, null, previous, BagStatus.RECEIVED_KIA);
+        journal.custody(bag, actor, CustodyEventType.KIA_INTAKE, "KIA", null, null, previous, BagStatus.RECEIVED_KIA, locationCheck);
         journal.audit(bag, actor, "KIA", "bag received at KIA", previous.name(), BagStatus.RECEIVED_KIA.name());
         if (condition == BagCondition.DAMAGED) {
             exceptions.open(bag, ExceptionType.DAMAGED, Priority.HIGH, request.damageNote().trim(), actor);
@@ -190,7 +207,7 @@ public class BagService {
 
     @Transactional
     public BagDetail seal(Long id, SealRequest request) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.KIA_OFFICER);
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.RECEIVED_KIA);
@@ -231,7 +248,7 @@ public class BagService {
 
     @Transactional
     public BagDetail receiveZnz(Long id, ZnzReceiveRequest request) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+        staff.require(Role.ADMIN, Role.ZNZ_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.HANDED_AIRLINE);
@@ -249,12 +266,13 @@ public class BagService {
         if (mismatch || damagedSeal || damagedBag) {
             Texts.required(request.exceptionNote(), "Exception note");
         }
+        var locationCheck = geo.validate(request.fix(), geo.znz(), actor.getRole());
         BagStatus previous = bag.getStatus();
         bag.setCondition(condition);
         bag.setStatus(BagStatus.RECEIVED_ZNZ);
         bag.setCurrentLocation("ZNZ");
         bag.setUpdatedAt(Instant.now());
-        journal.custody(bag, actor, CustodyEventType.ZNZ_RECEIPT, "ZNZ", "Seal observed " + observed, observed, previous, BagStatus.RECEIVED_ZNZ);
+        journal.custody(bag, actor, CustodyEventType.ZNZ_RECEIPT, "ZNZ", "Seal observed " + observed, observed, previous, BagStatus.RECEIVED_ZNZ, locationCheck);
         journal.audit(bag, actor, "ZNZ", "bag received in Zanzibar", previous.name(), BagStatus.RECEIVED_ZNZ.name());
         String note = request.exceptionNote() == null ? "" : request.exceptionNote().trim();
         if (mismatch) {
@@ -271,7 +289,7 @@ public class BagService {
 
     @Transactional
     public BagDetail store(Long id, String storageCode) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+        staff.require(Role.ADMIN, Role.ZNZ_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.RECEIVED_ZNZ);
@@ -288,7 +306,7 @@ public class BagService {
 
     @Transactional
     public BagDetail ready(Long id) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+        staff.require(Role.ADMIN, Role.ZNZ_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.STORED);
@@ -304,7 +322,7 @@ public class BagService {
 
     @Transactional
     public BagDetail release(Long id, ReleaseRequest request) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+        staff.require(Role.ADMIN, Role.ZNZ_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.READY);
@@ -331,8 +349,8 @@ public class BagService {
     }
 
     @Transactional
-    public BagDetail transitHotel(Long id) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+    public BagDetail transitHotel(Long id, LocationFix fix) {
+        staff.require(Role.ADMIN, Role.DRIVER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         if (bag.getStatus() != BagStatus.RECEIVED_ZNZ && bag.getStatus() != BagStatus.STORED && bag.getStatus() != BagStatus.READY) {
@@ -343,20 +361,21 @@ public class BagService {
         if (hotel == null || hotel.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Set the Zanzibar hotel on the booking before hotel delivery.");
         }
+        var locationCheck = geo.validate(fix, geo.znz(), actor.getRole());
         BagStatus previous = bag.getStatus();
         bag.setStorageLocation(null);
         bag.setStatus(BagStatus.IN_TRANSIT_HOTEL);
         bag.setCurrentLocation("HOTEL_TRANSIT");
         bag.setUpdatedAt(Instant.now());
         journal.custody(bag, actor, CustodyEventType.HOTEL_TRANSIT, "ZNZ", "En route to " + hotel.trim(),
-                bag.getSealNumber(), previous, BagStatus.IN_TRANSIT_HOTEL);
+                bag.getSealNumber(), previous, BagStatus.IN_TRANSIT_HOTEL, locationCheck);
         journal.audit(bag, actor, "ZNZ", "en route to hotel", previous.name(), BagStatus.IN_TRANSIT_HOTEL.name());
         return queries.toDetail(bag);
     }
 
     @Transactional
-    public BagDetail deliverHotel(Long id, tz.co.chambaka.glyt.web.dto.GlytDtos.DeliverHotelRequest request) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.ZNZ_OFFICER);
+    public BagDetail deliverHotel(Long id, DeliverHotelRequest request) {
+        staff.require(Role.ADMIN, Role.DRIVER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.IN_TRANSIT_HOTEL);
@@ -374,12 +393,13 @@ public class BagService {
                 : bag.getBooking().getZanzibarHotel().trim();
         String extra = request.notes() == null || request.notes().isBlank() ? "" : ". " + request.notes().trim();
         String evidence = "Delivered to " + hotel + " · received by " + staffName + " on " + handoverDate + extra;
+        var locationCheck = geo.validate(request.fix(), geo.hotel(hotel), actor.getRole());
         BagStatus previous = bag.getStatus();
         bag.setStatus(BagStatus.DELIVERED_HOTEL);
         bag.setCurrentLocation("HOTEL");
         bag.setUpdatedAt(Instant.now());
         journal.custody(bag, actor, CustodyEventType.HOTEL_DELIVERY, "HOTEL", evidence,
-                bag.getSealNumber(), previous, BagStatus.DELIVERED_HOTEL);
+                bag.getSealNumber(), previous, BagStatus.DELIVERED_HOTEL, locationCheck);
         journal.audit(bag, actor, "ZNZ", "delivered to hotel · " + staffName + " · " + handoverDate,
                 previous.name(), BagStatus.DELIVERED_HOTEL.name());
         notifications.enqueue("EMAIL", bag.getCustomer().getEmail(), "BAG_DELIVERED_HOTEL",
@@ -391,7 +411,7 @@ public class BagService {
 
     @Transactional
     public BagDetail cancel(Long id) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.KIA_OFFICER);
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         expect(bag, BagStatus.BOOKED);
@@ -406,7 +426,7 @@ public class BagService {
 
     @Transactional
     public void delete(Long id) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN, tz.co.chambaka.glyt.domain.enums.Role.KIA_OFFICER);
+        staff.require(Role.ADMIN, Role.KIA_OFFICER);
         Bag bag = load(id);
         assertDeletable(bag);
         Booking booking = bag.getBooking();
@@ -434,7 +454,7 @@ public class BagService {
 
     public void assertDeletable(Bag bag) {
         // Admin console cleanup may remove bags at any stage (and bookings that still reference them).
-        if (staff.principal().role() == tz.co.chambaka.glyt.domain.enums.Role.ADMIN) {
+        if (staff.principal().role() == Role.ADMIN) {
             return;
         }
         if (bag.getManifest() != null) {
@@ -471,7 +491,7 @@ public class BagService {
 
     @Transactional
     public BagDetail correct(Long id, CorrectRequest request) {
-        staff.require(tz.co.chambaka.glyt.domain.enums.Role.ADMIN);
+        staff.require(Role.ADMIN);
         UserAccount actor = staff.account();
         Bag bag = load(id);
         String reason = Texts.required(request.reason(), "Correction reason");

@@ -28,6 +28,15 @@ spring:
     time-zone: Africa/Dar_es_Salaam
 
 app:
+  geofence:
+    kia: {latitude: -3.4294, longitude: 37.0745}
+    znz: {latitude: -6.2220, longitude: 39.2249}
+    radius-meters: 2500
+    hotel-default-radius-meters: 200
+    max-age-seconds: 120
+    # Key by booking hotel name; use bracket notation to preserve punctuation/spaces.
+    # Example: "[Hotel Z]": {latitude: -6.16, longitude: 39.19}
+    hotels: {}
   jwt:
     secret: ${JWT_SECRET_BASE64:x6S1mXpncCe6plcvkhonxIxyBoava4VGbnjXoS0LRBI}
     access-token-ttl: 15m

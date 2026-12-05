@@ -18,6 +18,7 @@ public final class OpsEnums {
         MANIFEST_DISCREPANCY,
         COLLECTION_DELAYED,
         AIRLINE_HANDOVER,
+        FAILED_HOTEL_DELIVERY,
         OTHER;
 
         public String label() {
@@ -32,6 +33,7 @@ public final class OpsEnums {
                 case MANIFEST_DISCREPANCY -> "Manifest discrepancy";
                 case COLLECTION_DELAYED -> "Customer collection delayed";
                 case AIRLINE_HANDOVER -> "Airline handover issue";
+                case FAILED_HOTEL_DELIVERY -> "Failed hotel delivery";
                 case OTHER -> "Other";
             };
         }
@@ -66,6 +68,7 @@ public final class OpsEnums {
         READY_FOR_COLLECTION,
         CUSTOMER_RELEASE,
         HOTEL_TRANSIT,
+        HOTEL_DELIVERY_FAILED,
         HOTEL_DELIVERY,
         STATUS_CORRECTION,
         CANCELLED

@@ -13,6 +13,9 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
 
 app:
+  geofence:
+    hotels:
+      "[Hotel Z]": {latitude: -6.16, longitude: 39.19}
   jwt:
     secret: test-jwt-secret-must-be-at-least-32-bytes-long
     access-token-ttl: 15m

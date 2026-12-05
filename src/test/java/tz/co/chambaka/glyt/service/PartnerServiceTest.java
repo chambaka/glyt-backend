@@ -22,6 +22,8 @@ import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
 import tz.co.chambaka.glyt.repo.PartnerPasswordResetTokenRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
+import tz.co.chambaka.glyt.repo.PartnerUserRepository;
+import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
 import tz.co.chambaka.glyt.security.AuthUser;
 import tz.co.chambaka.glyt.security.JwtService;
@@ -61,6 +63,7 @@ class PartnerServiceTest {
     @Mock BookingRepository bookings;
     @Mock CustomerRepository customers;
     @Mock QuotationRepository quotations;
+    @Mock PaymentTransactionRepository payments;
     @Mock PricingSettingsService pricing;
     @Mock CustomerBookingService bookingViews;
     @Mock CodeGenerator codes;
@@ -76,6 +79,7 @@ class PartnerServiceTest {
         JwtService jwt = new JwtService(TestFixtures.appProperties());
         auth = new PartnerAuthService(
                 partners,
+                mock(PartnerUserRepository.class),
                 mock(PartnerPasswordResetTokenRepository.class),
                 passwords,
                 jwt,
@@ -83,7 +87,7 @@ class PartnerServiceTest {
                 mock(NotificationService.class)
         );
         service = new PartnerService(
-                partners, bookings, customers, quotations, pricing, auth, bookingViews, codes, passwords, staff, new ObjectMapper()
+                partners, bookings, customers, quotations, payments, pricing, auth, bookingViews, codes, passwords, staff, new ObjectMapper()
         );
         when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
         when(passwords.encode(anyString())).thenReturn("ENCODED");
@@ -124,7 +128,7 @@ class PartnerServiceTest {
         row.setPhone("+255700000010");
         row.setStatus(PartnerStatus.APPROVED);
         row.setReferralCode("GOLYT-REF");
-        row.setWholesaleRateMinor(7000L);
+        row.setWholesaleRateMinor(7565L);
         row.setCurrency("USD");
         row.setPasswordHash("ENCODED");
         row.setActive(true);
@@ -159,7 +163,10 @@ class PartnerServiceTest {
                 20.0,
                 "TZ",
                 terms,
-                personalEffects
+                personalEffects,
+                null,
+                null,
+                null
         );
     }
 
@@ -304,7 +311,7 @@ class PartnerServiceTest {
 
         ArgumentCaptor<Quotation> quote = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(quote.capture());
-        assertThat(quote.getValue().getAmountMinor()).isEqualTo(14_000L);
+        assertThat(quote.getValue().getAmountMinor()).isEqualTo(15_130L);
         assertThat(quote.getValue().getCurrency()).isEqualTo("USD");
         assertThat(quote.getValue().getPayloadJson()).contains("\"rateLabel\":\"WHOLESALE\"");
 
@@ -345,14 +352,16 @@ class PartnerServiceTest {
         PartnerBookingRequestAdapter withQuote = new PartnerBookingRequestAdapter(
                 "Traveller One", "+255711000111", "traveller@example.com", "TZ", "P1234567",
                 1, 40L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
-                "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true);
+                "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true,
+                null, null, null);
         api(() -> service.createBooking(withQuote), HttpStatus.BAD_REQUEST, "Quotation has expired");
 
         when(quotations.findById(41L)).thenReturn(Optional.empty());
         PartnerBookingRequestAdapter missingQuote = new PartnerBookingRequestAdapter(
                 "Traveller One", "+255711000111", "traveller@example.com", "TZ", "P1234567",
                 1, 41L, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
-                "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true);
+                "PW 200", null, null, "Hotel Z", null, 1, 20.0, "TZ", true, true,
+                null, null, null);
         api(() -> service.createBooking(missingQuote), HttpStatus.NOT_FOUND, "Quotation was not found");
     }
 
@@ -369,27 +378,35 @@ class PartnerServiceTest {
         PartnerBookingRequestAdapter request = new PartnerBookingRequestAdapter(
                 "Traveller One", "+255711000111", "traveller@example.com", "tz", "p1234567",
                 null, null, "KQ 100", "2026-06-01", "2026-06-02", "2026-06-10",
-                null, "Tour Co", "REF-1", "Hotel Z", "note", null, null, "KE", true, true);
+                null, "Tour Co", "REF-1", "Hotel Z", "note", null, null, "KE", true, true,
+                "INCLUDED", 9900L, "USD");
 
         assertThat(service.createBooking(request)).isSameAs(expected);
         assertThat(existing.getCountryOfResidence()).isEqualTo("KE");
         ArgumentCaptor<Quotation> quote = ArgumentCaptor.forClass(Quotation.class);
         verify(quotations).save(quote.capture());
         assertThat(quote.getValue().getBagCount()).isEqualTo(1);
+        ArgumentCaptor<Booking> booking = ArgumentCaptor.forClass(Booking.class);
+        verify(bookings).save(booking.capture());
+        assertThat(booking.getValue().getPackageMode()).isEqualTo("INCLUDED");
+        assertThat(booking.getValue().getGuestFacingAmountMinor()).isEqualTo(9900L);
+        assertThat(booking.getValue().getGuestFacingCurrency()).isEqualTo("USD");
     }
 
     @Test
     void createWholesaleQuoteValidatesAndMapsView() {
         ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
         QuotationView view = service.createWholesaleQuote(partner, 3);
-        assertThat(view.totalAmountMinor()).isEqualTo(21_000L);
+        assertThat(view.totalAmountMinor()).isEqualTo(22_695L);
         assertThat(view.productCode()).isEqualTo("WHOLESALE");
         assertThat(view.productName()).isEqualTo("Partner wholesale transfer");
 
         var unconfigured = TestFixtures.pricingSettings();
         unconfigured.setWholesaleAmountMinor(0L);
         when(pricing.require()).thenReturn(unconfigured);
-        api(() -> service.createWholesaleQuote(partner, 1), HttpStatus.BAD_REQUEST, "Wholesale pricing is not configured");
+        partner.setWholesaleRateMinor(null);
+        api(() -> service.createWholesaleQuote(partner, 1), HttpStatus.BAD_REQUEST, "Business Partner pricing is not configured");
+        partner.setWholesaleRateMinor(7565L);
         when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
         api(() -> service.createWholesaleQuote(partner, 0), HttpStatus.BAD_REQUEST, "bagCount must be at least 1");
     }
@@ -427,7 +444,8 @@ class PartnerServiceTest {
         PartnerBookingRequest dto = new PartnerBookingRequest(
                 "Name", "+2557", "a@b.c", "TZ", "P1", 3, 40L,
                 "KQ 1", "2026-01-01", "2026-01-02", "2026-01-10", "PW 1",
-                "Tour", "REF", "Hotel", "notes", 4, 12.5, "KE", true, false);
+                "Tour", "REF", "Hotel", "notes", 4, 12.5, "KE", true, false,
+                "OPTIONAL_UPGRADE", 12000L, "EUR");
         PartnerBookingRequestAdapter adapter = PartnerBookingRequestAdapter.from(dto);
         assertThat(adapter.travellerFullName()).isEqualTo("Name");
         assertThat(adapter.bagCount()).isEqualTo(3);
@@ -438,6 +456,9 @@ class PartnerServiceTest {
         assertThat(adapter.personalEffectsDeclared()).isFalse();
         assertThat(adapter.zanzibarHotel()).isEqualTo("Hotel");
         assertThat(adapter.countryOfResidence()).isEqualTo("KE");
+        assertThat(adapter.packageMode()).isEqualTo("OPTIONAL_UPGRADE");
+        assertThat(adapter.guestFacingAmountMinor()).isEqualTo(12000L);
+        assertThat(adapter.guestFacingCurrency()).isEqualTo("EUR");
     }
 
     @Test
@@ -447,6 +468,6 @@ class PartnerServiceTest {
         when(pricing.require()).thenReturn(settings);
         QuotationView view = service.createWholesaleQuote(partner, 1);
         assertThat(view.currency()).isEqualTo("USD");
-        assertThat(view.totalAmountMinor()).isEqualTo(7000L);
+        assertThat(view.totalAmountMinor()).isEqualTo(7565L);
     }
 }

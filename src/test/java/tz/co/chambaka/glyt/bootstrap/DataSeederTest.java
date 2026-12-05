@@ -95,12 +95,13 @@ class DataSeederTest {
 
         // users
         ArgumentCaptor<UserAccount> userCaptor = ArgumentCaptor.forClass(UserAccount.class);
-        verify(users, times(6)).save(userCaptor.capture());
+        verify(users, times(7)).save(userCaptor.capture());
         Map<String, UserAccount> byEmail = userCaptor.getAllValues().stream()
                 .collect(Collectors.toMap(UserAccount::getEmail, Function.identity()));
         assertThat(byEmail).containsOnlyKeys(
                 "lead@golyt.co.tz", "kia@golyt.co.tz", "znz@golyt.co.tz", "finance@golyt.co.tz",
-                "cx@golyt.co.tz", "board@golyt.co.tz");
+                "cx@golyt.co.tz", "board@golyt.co.tz", "driver@golyt.co.tz");
+        assertThat(byEmail.get("driver@golyt.co.tz").getRole()).isEqualTo(Role.DRIVER);
         assertThat(byEmail.get("lead@golyt.co.tz").getRole()).isEqualTo(Role.ADMIN);
         assertThat(byEmail.get("lead@golyt.co.tz").getLocation()).isNull();
         assertThat(byEmail.get("kia@golyt.co.tz").getRole()).isEqualTo(Role.KIA_OFFICER);
@@ -118,7 +119,7 @@ class DataSeederTest {
             assertThat(u.isMustChangePassword()).isFalse();
             assertThat(u.getPhone()).startsWith("+2557");
         });
-        verify(passwords, times(6)).encode("Golyt#2026");
+        verify(passwords, times(7)).encode("Golyt#2026");
 
         // storage locations A-01..A-06, B-01..B-06
         ArgumentCaptor<StorageLocation> storageCaptor = ArgumentCaptor.forClass(StorageLocation.class);

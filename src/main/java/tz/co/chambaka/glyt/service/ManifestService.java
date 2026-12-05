@@ -41,6 +41,7 @@ public class ManifestService {
     private final CodeGenerator codes;
     private final ExceptionService exceptionService;
     private final AirlineService airlineService;
+    private final GeofenceService geo;
     private final ShipmentService shipmentService;
 
     public ManifestService(
@@ -53,8 +54,9 @@ public class ManifestService {
             CodeGenerator codes,
             ExceptionService exceptionService,
             AirlineService airlineService,
-            ShipmentService shipmentService
+            ShipmentService shipmentService, GeofenceService geo
     ) {
+        this.geo = geo;
         this.manifests = manifests;
         this.links = links;
         this.bags = bags;
@@ -229,13 +231,14 @@ public class ManifestService {
         String notes = request == null || request.notes() == null || request.notes().isBlank()
                 ? "Flight departure confirmed"
                 : request.notes().trim();
+        var location = geo.validate(request == null ? null : request.fix(), geo.kia(), actor.getRole());
         manifest.setDepartedAt(Instant.now());
         manifest.setDepartureNotes(notes);
         for (Bag bag : onManifest(id)) {
             if (bag.getStatus() == BagStatus.HANDED_AIRLINE) {
                 journal.custody(bag, actor, CustodyEventType.FLIGHT_DEPARTURE, "AIRLINE",
                         notes + " · " + manifest.getNumber(), bag.getSealNumber(),
-                        BagStatus.HANDED_AIRLINE, BagStatus.HANDED_AIRLINE);
+                        BagStatus.HANDED_AIRLINE, BagStatus.HANDED_AIRLINE, location);
                 journal.audit(bag, actor, "KIA", "flight departure confirmed on " + manifest.getNumber(),
                         null, notes);
             }

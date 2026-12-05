@@ -30,6 +30,13 @@ public class Partner {
     @Column(name = "legal_name", nullable = false)
     private String legalName;
 
+    @Column(name = "display_name", length = 160)
+    private String displayName;
+
+    /** Optional CSS color for portal header, e.g. #F5C518. */
+    @Column(name = "brand_primary", length = 20)
+    private String brandPrimary;
+
     @Column(nullable = false, length = 80)
     private String country;
 

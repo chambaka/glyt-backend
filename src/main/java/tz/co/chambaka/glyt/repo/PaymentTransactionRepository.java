@@ -15,9 +15,13 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
 
     List<PaymentTransaction> findByCustomerAccountIdOrderByCreatedAtDesc(Long customerAccountId);
 
+    List<PaymentTransaction> findByBookingPartnerIdOrderByCreatedAtDesc(Long partnerId);
+
     List<PaymentTransaction> findByStatusOrderByCreatedAtDesc(String status);
 
     List<PaymentTransaction> findAllByOrderByCreatedAtDesc();
 
     boolean existsByBookingIdAndStatus(Long bookingId, String status);
+
+    boolean existsByQuotationIdAndStatus(Long quotationId, String status);
 }

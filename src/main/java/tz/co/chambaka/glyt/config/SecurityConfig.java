@@ -79,7 +79,11 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/actuator/health"
                         ).permitAll()
-                        .anyRequest().authenticated()
+                        .requestMatchers("/api/v1/deliveries/**").hasAnyRole("DRIVER", "ZNZ_OFFICER", "ADMIN")
+                        .requestMatchers("/api/v1/auth/**", "/api/v1/bags/{id}/transit-hotel", "/api/v1/bags/{id}/deliver-hotel").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/bags/{id}").authenticated()
+                        .anyRequest().access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager(
+                                "isAuthenticated() and !hasRole('DRIVER')"))
                 )
                 .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(requestLoggingFilter, CorrelationIdFilter.class)

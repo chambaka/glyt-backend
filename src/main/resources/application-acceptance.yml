@@ -1,0 +1,5 @@
+# Synthetic destination for scripts/acceptance.py (local acceptance profile only).
+app:
+  geofence:
+    hotels:
+      "[Acceptance Test Hotel]": {latitude: -6.16, longitude: 39.19}

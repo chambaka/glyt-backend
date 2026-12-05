@@ -131,7 +131,8 @@ public class BagQueryService {
                                 event.getSealNumber(),
                                 event.getPreviousStatus() == null ? null : event.getPreviousStatus().name(),
                                 event.getNewStatus() == null ? null : event.getNewStatus().name(),
-                                event.getCreatedAt().toString()
+                                event.getCreatedAt().toString(), event.getLatitude(), event.getLongitude(), event.getAccuracyMeters(),
+                                event.getCapturedAt(), event.isLocationValid(), event.getValidationNote()
                         ))
                         .toList(),
                 audits.findByBagIdOrderByCreatedAtAsc(bag.getId()).stream()
@@ -219,6 +220,7 @@ public class BagQueryService {
         List<String> actions = new ArrayList<>();
         boolean kia = staff.kia();
         boolean znz = staff.znz();
+        boolean courier = staff.principal().role() == Role.ADMIN || staff.principal().role() == Role.DRIVER;
         switch (bag.getStatus()) {
             case BOOKED -> {
                 if (kia) {
@@ -242,25 +244,25 @@ public class BagQueryService {
                 }
             }
             case RECEIVED_ZNZ -> {
+                if (courier) actions.add("transitHotel");
                 if (znz) {
-                    actions.add("transitHotel");
                     actions.add("store");
                 }
             }
             case STORED -> {
+                if (courier) actions.add("transitHotel");
                 if (znz) {
-                    actions.add("transitHotel");
                     actions.add("ready");
                 }
             }
             case READY -> {
+                if (courier) actions.add("transitHotel");
                 if (znz) {
-                    actions.add("transitHotel");
                     actions.add("release");
                 }
             }
             case IN_TRANSIT_HOTEL -> {
-                if (znz) {
+                if (courier) {
                     actions.add("deliverHotel");
                 }
             }
@@ -268,7 +270,7 @@ public class BagQueryService {
             }
         }
         Role role = staff.principal().role();
-        if (role != Role.READONLY
+        if (role != Role.DRIVER && role != Role.READONLY
                 && role != Role.CX_OFFICER
                 && !bag.getStatus().isTerminal()) {
             actions.add("exception");

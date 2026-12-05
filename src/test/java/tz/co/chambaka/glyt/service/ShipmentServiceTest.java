@@ -28,6 +28,7 @@ import tz.co.chambaka.glyt.support.TestFixtures;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateShipmentRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.UpdateShipmentSettlementRequest;
 
 import java.util.List;
 import java.util.Optional;
@@ -136,9 +137,11 @@ class ShipmentServiceTest {
     void paymentCompletedOpensDispatchGate() {
         when(staff.account()).thenReturn(finance);
         Shipment shipment = shipment(ShipmentStatus.SUBMITTED);
-        for (ShipmentDocumentType type : ShipmentDocumentType.values()) {
-            when(documents.existsByShipmentIdAndDocumentType(1L, type)).thenReturn(true);
-        }
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.INVOICE)).thenReturn(true);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.AWB)).thenReturn(true);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.PAYMENT_PROOF)).thenReturn(true);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.AIRLINE_PAYMENT_RECEIPT)).thenReturn(true);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.LPO)).thenReturn(false);
 
         ShipmentView view = service.markPaymentCompleted(1L);
 
@@ -146,6 +149,40 @@ class ShipmentServiceTest {
         assertThat(view.paymentGateOpen()).isTrue();
         assertThat(shipment.getPaymentCompletedBy()).isSameAs(finance);
         verify(notifications).enqueue(eq("EMAIL"), eq(kia.getEmail()), eq("SHIPMENT_PAYMENT_COMPLETED"), contains("SHP-00001"));
+    }
+
+    @Test
+    void paymentCompletedDoesNotRequireLpo() {
+        when(staff.account()).thenReturn(finance);
+        shipment(ShipmentStatus.SUBMITTED);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.INVOICE)).thenReturn(true);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.AWB)).thenReturn(true);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.PAYMENT_PROOF)).thenReturn(true);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.AIRLINE_PAYMENT_RECEIPT)).thenReturn(false);
+        when(documents.existsByShipmentIdAndDocumentType(1L, ShipmentDocumentType.LPO)).thenReturn(true);
+
+        api(() -> service.markPaymentCompleted(1L), HttpStatus.BAD_REQUEST, "AIRLINE_PAYMENT_RECEIPT");
+    }
+
+    @Test
+    void updateSettlementDetailsStoresFields() {
+        when(staff.account()).thenReturn(finance);
+        Shipment shipment = shipment(ShipmentStatus.SUBMITTED);
+
+        ShipmentView view = service.updateSettlementDetails(1L, new UpdateShipmentSettlementRequest(
+                125000L, "tzs", "INV-9", "AWB-44", "REF-77"
+        ));
+
+        assertThat(shipment.getSupplierAmountMinor()).isEqualTo(125000L);
+        assertThat(shipment.getSupplierCurrency()).isEqualTo("TZS");
+        assertThat(shipment.getInvoiceNumber()).isEqualTo("INV-9");
+        assertThat(shipment.getAwbNumber()).isEqualTo("AWB-44");
+        assertThat(shipment.getPaymentReference()).isEqualTo("REF-77");
+        assertThat(view.supplierAmountMinor()).isEqualTo(125000L);
+        assertThat(view.supplierCurrency()).isEqualTo("TZS");
+        assertThat(view.invoiceNumber()).isEqualTo("INV-9");
+        assertThat(view.awbNumber()).isEqualTo("AWB-44");
+        assertThat(view.paymentReference()).isEqualTo("REF-77");
     }
 
     @Test

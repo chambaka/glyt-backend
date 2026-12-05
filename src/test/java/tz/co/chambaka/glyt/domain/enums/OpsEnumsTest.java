@@ -33,6 +33,7 @@ class OpsEnumsTest {
             "MANIFEST_DISCREPANCY,Manifest discrepancy",
             "COLLECTION_DELAYED,Customer collection delayed",
             "AIRLINE_HANDOVER,Airline handover issue",
+            "FAILED_HOTEL_DELIVERY,Failed hotel delivery",
             "OTHER,Other"
     })
     void exceptionTypeLabels(ExceptionType type, String label) {
@@ -47,7 +48,7 @@ class OpsEnumsTest {
 
     @Test
     void exceptionTypeCount() {
-        assertThat(ExceptionType.values()).hasSize(11);
+        assertThat(ExceptionType.values()).hasSize(12);
     }
 
     @Test
@@ -85,7 +86,7 @@ class OpsEnumsTest {
     void custodyEventTypeValues() {
         assertThat(CustodyEventType.values()).extracting(Enum::name).containsExactly(
                 "KIA_INTAKE", "SECURITY_SEAL", "AIRLINE_HANDOVER", "FLIGHT_DEPARTURE", "ZNZ_RECEIPT", "STORAGE",
-                "READY_FOR_COLLECTION", "CUSTOMER_RELEASE", "HOTEL_TRANSIT", "HOTEL_DELIVERY",
+                "READY_FOR_COLLECTION", "CUSTOMER_RELEASE", "HOTEL_TRANSIT", "HOTEL_DELIVERY_FAILED", "HOTEL_DELIVERY",
                 "STATUS_CORRECTION", "CANCELLED");
     }
 

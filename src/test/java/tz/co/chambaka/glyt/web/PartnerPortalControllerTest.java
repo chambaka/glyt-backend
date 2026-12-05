@@ -70,7 +70,8 @@ class PartnerPortalControllerTest {
         PartnerBookingRequest request = new PartnerBookingRequest(
                 "Name", "+2557", "a@b.c", "TZ", "P1", 1, null,
                 "KQ 1", "2026-01-01", "2026-01-02", "2026-01-10", null,
-                null, null, "Hotel", null, 1, 10.0, "TZ", true, true);
+                null, null, "Hotel", null, 1, 10.0, "TZ", true, true,
+                "INCLUDED", null, null);
         when(partners.createBooking(any(PartnerBookingRequestAdapter.class))).thenReturn(booking);
 
         assertThat(controller.createBooking(request)).isSameAs(booking);

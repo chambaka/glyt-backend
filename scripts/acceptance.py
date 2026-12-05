@@ -3,6 +3,7 @@
 
 import json
 import time
+from datetime import datetime, timezone
 import urllib.error
 import urllib.request
 
@@ -38,7 +39,7 @@ class Client:
             raise SystemExit(f"{method} {path} -> {status} {payload}, expected {expected}")
         return payload
 
-    def upload_bag_photo(self, bag_id, stage):
+    def upload_bag_photo(self, bag_id, stage, delivery_id=None):
         boundary = "----golytboundary"
         head = (
             f"--{boundary}\r\n"
@@ -47,7 +48,8 @@ class Client:
         ).encode()
         tail = f"\r\n--{boundary}--\r\n".encode()
         request = urllib.request.Request(
-            f"{BASE}/api/v1/bags/{bag_id}/photos?stage={stage}",
+            (f"{BASE}/api/v1/bags/{bag_id}/photos?stage={stage}" if delivery_id is None
+             else f"{BASE}/api/v1/deliveries/{delivery_id}/photo"),
             data=head + JPEG + tail,
             headers={
                 "Authorization": f"Bearer {self.token}",
@@ -118,7 +120,7 @@ def desk_paid_booking(admin):
     })
     quote = kia.call("POST", "/api/v1/staff/quotations", {
         "serviceId": service["id"],
-        "bagCount": 1,
+        "bagCount": 2,
     })
     kia.call("POST", "/api/v1/bookings", {
         "customerId": customer["id"],
@@ -137,7 +139,7 @@ def desk_paid_booking(admin):
         "zanzibarTravelDate": "2026-09-28",
         "zanzibarDepartureDate": "2026-10-05",
         "zanzibarFlight": "PW 714",
-        "zanzibarHotel": "Park Hyatt Zanzibar",
+        "zanzibarHotel": "Acceptance Test Hotel",
         "notes": "Entry B desk acceptance",
     })
     assert booking["status"] == "PENDING_PAYMENT"
@@ -202,11 +204,11 @@ def website_paid_booking(admin):
         "zanzibarTravelDate": "2026-09-28",
         "zanzibarDepartureDate": "2026-10-05",
         "zanzibarFlight": "PW 714",
-        "zanzibarHotel": "Park Hyatt Zanzibar",
+        "zanzibarHotel": "Acceptance Test Hotel",
         "notes": "Website Option A acceptance",
     })
     assert booking["status"] == "PENDING_PAYMENT"
-    assert booking["zanzibarHotel"] == "Park Hyatt Zanzibar"
+    assert booking["zanzibarHotel"] == "Acceptance Test Hotel"
 
     payment = customer.call("POST", "/api/v1/payments/initiate", {
         "provider": "MOBILE_MONEY",
@@ -226,6 +228,11 @@ def website_paid_booking(admin):
     return open_booking
 
 
+def fix(latitude, longitude):
+    return {"latitude": latitude, "longitude": longitude, "accuracyMeters": 5,
+            "capturedAt": datetime.now(timezone.utc).isoformat()}
+
+
 def seal_bag_on_booking(api, booking_id, weight=18, tag="117"):
     bag = api.call("POST", "/api/v1/bags", {"bookingId": booking_id, "bag": {
         "bagType": "SUITCASE", "color": "Navy", "weightKg": weight, "description": "Soft suitcase", "originalAirlineTag": tag
@@ -234,6 +241,7 @@ def seal_bag_on_booking(api, booking_id, weight=18, tag="117"):
     api.upload_bag_photo(bag["id"], "KIA_FULL")
     api.upload_bag_photo(bag["id"], "KIA_TAG")
     bag = api.call("POST", f"/api/v1/bags/{bag['id']}/receive", {
+        **fix(-3.4294, 37.0745),
         "weightKg": weight, "condition": "GOOD", "prohibitedConfirmed": True, "damageNote": ""
     })
     assert bag["status"] == "RECEIVED_KIA"
@@ -267,7 +275,7 @@ def run_corridor(booking, label):
 
     finance = login("finance@golyt.co.tz")
     finance.call("POST", f"/api/v1/shipments/{shipment['id']}/payment-completed", expected=400)
-    for doc_type in ("LPO", "AWB", "INVOICE", "PAYMENT_PROOF"):
+    for doc_type in ("INVOICE", "AWB", "PAYMENT_PROOF", "AIRLINE_PAYMENT_RECEIPT"):
         finance.upload_shipment_doc(shipment["id"], doc_type)
     shipment = finance.call("POST", f"/api/v1/shipments/{shipment['id']}/payment-completed")
     assert shipment["status"] == "PAYMENT_COMPLETED"
@@ -275,6 +283,7 @@ def run_corridor(booking, label):
 
     manifest = kia.call("POST", f"/api/v1/manifests/{manifest['id']}/handover")
     assert manifest["status"] == "HANDED_OVER"
+    kia.call("POST", f"/api/v1/manifests/{manifest['id']}/confirm-departure", fix(-3.4294, 37.0745))
     first = kia.call("GET", f"/api/v1/bags/{first['id']}")
     assert first["status"] == "HANDED_AIRLINE"
     shipment = kia.call("GET", f"/api/v1/shipments/{shipment['id']}")
@@ -284,14 +293,24 @@ def run_corridor(booking, label):
     znz.upload_bag_photo(first["id"], "ZNZ_CONDITION")
     znz.upload_bag_photo(first["id"], "ZNZ_SEAL")
     first = znz.call("POST", f"/api/v1/bags/{first['id']}/receive-znz", {
+        **fix(-6.222, 39.2249),
         "sealObserved": first["sealNumber"], "sealIntact": True, "sealDamaged": False, "condition": "GOOD", "exceptionNote": ""
     })
     assert first["status"] == "RECEIVED_ZNZ"
 
-    first = znz.call("POST", f"/api/v1/bags/{first['id']}/transit-hotel")
-    assert first["status"] == "IN_TRANSIT_HOTEL"
-    znz.upload_bag_photo(first["id"], "HOTEL_DELIVERY")
-    first = znz.call("POST", f"/api/v1/bags/{first['id']}/deliver-hotel")
+    driver = login("driver@golyt.co.tz")
+    driver_id = driver.call("GET", "/api/v1/auth/me")["id"]
+    assignment = znz.call("POST", "/api/v1/deliveries/assign", {"bagId": first["id"], "driverUserId": driver_id})
+    path = f"/api/v1/deliveries/{assignment['id']}"
+    assert driver.call("POST", path + "/start-transit", fix(-6.222, 39.2249))["status"] == "IN_TRANSIT"
+    driver.upload_bag_photo(first["id"], "HOTEL_DELIVERY", delivery_id=assignment["id"])
+    # This synthetic hotel center must be configured on the local acceptance server.
+    delivered = driver.call("POST", path + "/complete", {
+        **fix(-6.16, 39.19), "hotelStaffFullName": "Test Hotel Desk",
+        "handoverDate": datetime.now(timezone.utc).date().isoformat(), "authorityVerified": True,
+    })
+    assert delivered["status"] == "DELIVERED"
+    first = znz.call("GET", f"/api/v1/bags/{first['id']}")
     assert first["status"] == "DELIVERED_HOTEL"
 
     track = urllib.request.urlopen(first["trackingUrl"])
@@ -303,6 +322,7 @@ def run_corridor(booking, label):
     znz.upload_bag_photo(second["id"], "ZNZ_CONDITION")
     znz.upload_bag_photo(second["id"], "ZNZ_SEAL")
     mismatch = znz.call("POST", f"/api/v1/bags/{second['id']}/receive-znz", {
+        **fix(-6.222, 39.2249),
         "sealObserved": "WRONG", "sealIntact": False, "sealDamaged": True, "condition": "DAMAGED", "exceptionNote": "Seal does not match"
     })
     assert mismatch["status"] == "RECEIVED_ZNZ"

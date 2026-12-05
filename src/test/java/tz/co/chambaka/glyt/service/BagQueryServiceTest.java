@@ -339,13 +339,13 @@ class BagQueryServiceTest {
     void actionsForZnzStagesDependOnRole() {
         assertThat(actions(BagStatus.HANDED_AIRLINE, Role.ZNZ_OFFICER)).containsExactly("receiveZnz", "exception", "share");
         assertThat(actions(BagStatus.HANDED_AIRLINE, Role.KIA_OFFICER)).containsExactly("exception", "share");
-        assertThat(actions(BagStatus.RECEIVED_ZNZ, Role.ZNZ_OFFICER)).containsExactly("transitHotel", "store", "exception", "share");
+        assertThat(actions(BagStatus.RECEIVED_ZNZ, Role.ZNZ_OFFICER)).containsExactly("store", "exception", "share");
         assertThat(actions(BagStatus.RECEIVED_ZNZ, Role.KIA_OFFICER)).containsExactly("exception", "share");
-        assertThat(actions(BagStatus.STORED, Role.ZNZ_OFFICER)).containsExactly("transitHotel", "ready", "exception", "share");
+        assertThat(actions(BagStatus.STORED, Role.ZNZ_OFFICER)).containsExactly("ready", "exception", "share");
         assertThat(actions(BagStatus.STORED, Role.KIA_OFFICER)).containsExactly("exception", "share");
-        assertThat(actions(BagStatus.READY, Role.ZNZ_OFFICER)).containsExactly("transitHotel", "release", "exception", "share");
+        assertThat(actions(BagStatus.READY, Role.ZNZ_OFFICER)).containsExactly("release", "exception", "share");
         assertThat(actions(BagStatus.READY, Role.KIA_OFFICER)).containsExactly("exception", "share");
-        assertThat(actions(BagStatus.IN_TRANSIT_HOTEL, Role.ZNZ_OFFICER)).containsExactly("deliverHotel", "exception", "share");
+        assertThat(actions(BagStatus.IN_TRANSIT_HOTEL, Role.ZNZ_OFFICER)).containsExactly("exception", "share");
         assertThat(actions(BagStatus.DELIVERED_HOTEL, Role.ZNZ_OFFICER)).containsExactly("share");
     }
 

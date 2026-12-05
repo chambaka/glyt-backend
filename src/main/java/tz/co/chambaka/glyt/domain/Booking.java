@@ -38,6 +38,11 @@ public class Booking {
     @JoinColumn(name = "quotation_id")
     private Quotation quotation;
 
+    /** Amendment top-up quote created at intake for overweight / extra bags. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "intake_top_up_quotation_id")
+    private Quotation intakeTopUpQuotation;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "partner_id")
     private Partner partner;
@@ -81,6 +86,17 @@ public class Booking {
 
     @Column(length = 80)
     private String countryOfResidence;
+
+    /** INCLUDED | OPTIONAL_UPGRADE — commercial packaging for partner-channel bookings. */
+    @Column(name = "package_mode", length = 40)
+    private String packageMode;
+
+    /** Guest-facing amount in minor units (may differ from wholesale billed amount). */
+    @Column(name = "guest_facing_amount_minor")
+    private Long guestFacingAmountMinor;
+
+    @Column(name = "guest_facing_currency", length = 3)
+    private String guestFacingCurrency;
 
     private Instant termsAcceptedAt;
 

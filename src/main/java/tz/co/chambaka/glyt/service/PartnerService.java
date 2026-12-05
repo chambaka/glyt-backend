@@ -8,29 +8,37 @@ import org.springframework.transaction.annotation.Transactional;
 import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.Partner;
+import tz.co.chambaka.glyt.domain.PaymentTransaction;
 import tz.co.chambaka.glyt.domain.Quotation;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
+import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAssignRateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCreateRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCustomerView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerDashboardView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.QuotationView;
 
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class PartnerService {
@@ -41,6 +49,7 @@ public class PartnerService {
     private final BookingRepository bookings;
     private final CustomerRepository customers;
     private final QuotationRepository quotations;
+    private final PaymentTransactionRepository payments;
     private final PricingSettingsService pricing;
     private final PartnerAuthService auth;
     private final CustomerBookingService bookingViews;
@@ -54,6 +63,7 @@ public class PartnerService {
             BookingRepository bookings,
             CustomerRepository customers,
             QuotationRepository quotations,
+            PaymentTransactionRepository payments,
             PricingSettingsService pricing,
             PartnerAuthService auth,
             CustomerBookingService bookingViews,
@@ -66,6 +76,7 @@ public class PartnerService {
         this.bookings = bookings;
         this.customers = customers;
         this.quotations = quotations;
+        this.payments = payments;
         this.pricing = pricing;
         this.auth = auth;
         this.bookingViews = bookingViews;
@@ -168,21 +179,80 @@ public class PartnerService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public PartnerDashboardView dashboard() {
+        Partner partner = auth.requirePartner();
+        List<Booking> rows = bookings.findByPartnerIdOrderByCreatedAtDesc(partner.getId());
+        long bookingCount = rows.size();
+        long bagEstimate = rows.stream()
+                .mapToLong(b -> b.getEstimatedBagCount() == null ? 0L : b.getEstimatedBagCount().longValue())
+                .sum();
+        List<PaymentTransaction> txs = payments.findByBookingPartnerIdOrderByCreatedAtDesc(partner.getId());
+        Set<Long> paidBookingIds = new LinkedHashSet<>();
+        long totalPaidMinor = 0L;
+        for (PaymentTransaction tx : txs) {
+            if (!"SUCCEEDED".equals(tx.getStatus())) {
+                continue;
+            }
+            totalPaidMinor += tx.getAmountMinor();
+            if (tx.getBooking() != null) {
+                paidBookingIds.add(tx.getBooking().getId());
+            }
+        }
+        return new PartnerDashboardView(bookingCount, paidBookingIds.size(), bagEstimate, totalPaidMinor);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PartnerCustomerView> myCustomers() {
+        Partner partner = auth.requirePartner();
+        Map<Long, PartnerCustomerView> distinct = new LinkedHashMap<>();
+        for (Booking booking : bookings.findByPartnerIdOrderByCreatedAtDesc(partner.getId())) {
+            Customer customer = booking.getCustomer();
+            if (customer == null || distinct.containsKey(customer.getId())) {
+                continue;
+            }
+            distinct.put(customer.getId(), new PartnerCustomerView(
+                    customer.getId(),
+                    customer.getFullName(),
+                    customer.getEmail(),
+                    customer.getPhone()
+            ));
+        }
+        return new ArrayList<>(distinct.values());
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentView> myPayments() {
+        Partner partner = auth.requirePartner();
+        return payments.findByBookingPartnerIdOrderByCreatedAtDesc(partner.getId()).stream()
+                .map(PartnerService::toPaymentView)
+                .toList();
+    }
+
     @Transactional
     public QuotationView createWholesaleQuote(Partner partner, int bagCount) {
         return toQuote(buildWholesaleQuote(partner, bagCount));
     }
 
     private Quotation buildWholesaleQuote(Partner partner, int bagCount) {
+        return buildWholesaleQuote(partner, bagCount, null);
+    }
+
+    private Quotation buildWholesaleQuote(Partner partner, int bagCount, Double estimatedWeightKgPerBag) {
         if (bagCount < 1) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "bagCount must be at least 1.");
         }
         var settings = pricing.require();
-        if (settings.getWholesaleAmountMinor() <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Wholesale pricing is not configured.");
+        long unit = partner.getWholesaleRateMinor() != null && partner.getWholesaleRateMinor() > 0
+                ? partner.getWholesaleRateMinor()
+                : settings.getWholesaleAmountMinor();
+        if (unit <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Business Partner pricing is not configured.");
         }
-        long unit = settings.getWholesaleAmountMinor();
-        long total = unit * bagCount;
+        long excessKg = QuoteMath.excessKgTotal(bagCount, estimatedWeightKgPerBag);
+        long excessAmount = QuoteMath.excessAmountMinor(excessKg, settings.getExcessPerKgMinor());
+        long base = QuoteMath.baseAmountMinor(unit, bagCount);
+        long total = QuoteMath.totalAmountMinor(base, excessAmount);
         Quotation quotation = new Quotation();
         quotation.setCurrency(settings.getCurrency());
         quotation.setAmountMinor(total);
@@ -196,10 +266,15 @@ public class PartnerService {
             payload.put("unitAmountMinor", unit);
             payload.put("bagCount", bagCount);
             payload.put("currency", quotation.getCurrency());
+            payload.put("baseAmountMinor", base);
+            payload.put("excessKg", excessKg);
+            payload.put("excessPerKgMinor", settings.getExcessPerKgMinor());
+            payload.put("excessAmountMinor", excessAmount);
+            payload.put("estimatedWeightKgPerBag", estimatedWeightKgPerBag);
             payload.put("totalAmountMinor", total);
             payload.put("rateLabel", "WHOLESALE");
             payload.put("productCode", "WHOLESALE");
-            payload.put("productName", "Partner wholesale transfer");
+            payload.put("productName", "Business Partner transfer");
             payload.put("partnerId", partner.getId());
             payload.put("createdAt", createdAt.toString());
             quotation.setPayloadJson(json.writeValueAsString(payload));
@@ -225,7 +300,7 @@ public class PartnerService {
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Quotation was not found."));
         } else {
             int bags = request.bagCount() == null ? 1 : request.bagCount();
-            quotation = buildWholesaleQuote(partner, bags);
+            quotation = buildWholesaleQuote(partner, bags, request.estimatedWeightKgPerBag());
         }
         if (quotation.getExpiresAt() != null && quotation.getExpiresAt().isBefore(Instant.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Quotation has expired.");
@@ -266,8 +341,34 @@ public class PartnerService {
                 request.personalEffectsDeclared(),
                 "PARTNER"
         );
+        applyCommercialFields(booking, request.packageMode(), request.guestFacingAmountMinor(), request.guestFacingCurrency());
         bookings.save(booking);
         return bookingViews.getBooking(booking.getId());
+    }
+
+    private static void applyCommercialFields(Booking booking, String packageMode, Long guestFacingAmountMinor, String guestFacingCurrency) {
+        String mode = Texts.optional(packageMode);
+        if (mode != null) {
+            String normalized = mode.trim().toUpperCase(Locale.ROOT);
+            if (!"INCLUDED".equals(normalized) && !"OPTIONAL_UPGRADE".equals(normalized)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "packageMode must be INCLUDED or OPTIONAL_UPGRADE.");
+            }
+            booking.setPackageMode(normalized);
+        }
+        if (guestFacingAmountMinor != null) {
+            if (guestFacingAmountMinor < 0) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "guestFacingAmountMinor must be zero or positive.");
+            }
+            booking.setGuestFacingAmountMinor(guestFacingAmountMinor);
+        }
+        String currency = Texts.optional(guestFacingCurrency);
+        if (currency != null) {
+            String normalized = currency.trim().toUpperCase(Locale.ROOT);
+            if (normalized.length() != 3) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "guestFacingCurrency must be a 3-letter code.");
+            }
+            booking.setGuestFacingCurrency(normalized);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -375,6 +476,10 @@ public class PartnerService {
         return new PartnerView(
                 partner.getId(),
                 partner.getLegalName(),
+                partner.getDisplayName() == null || partner.getDisplayName().isBlank()
+                        ? partner.getLegalName()
+                        : partner.getDisplayName(),
+                partner.getBrandPrimary(),
                 partner.getCountry(),
                 partner.getContactPerson(),
                 partner.getEmail(),
@@ -403,6 +508,29 @@ public class PartnerService {
         );
     }
 
+    private static PaymentView toPaymentView(PaymentTransaction tx) {
+        return new PaymentView(
+                tx.getId(),
+                tx.getProvider(),
+                tx.getStatus(),
+                tx.getCurrency(),
+                tx.getAmountMinor(),
+                tx.getExternalRef(),
+                tx.getIdempotencyKey(),
+                tx.getCheckoutUrl(),
+                tx.getReceiptNumber(),
+                tx.getBooking() == null ? null : tx.getBooking().getId(),
+                tx.getBooking() == null ? null : tx.getBooking().getBookingNumber(),
+                tx.getQuotation() == null ? null : tx.getQuotation().getId(),
+                tx.getCustomerAccount() == null ? null : tx.getCustomerAccount().getEmail(),
+                tx.getFailureReason(),
+                tx.getCreatedAt().toString(),
+                tx.getPaidAt() == null ? null : tx.getPaidAt().toString(),
+                tx.getRefundAmountMinor(),
+                tx.getRefundedAt() == null ? null : tx.getRefundedAt().toString()
+        );
+    }
+
     /** Narrow adapter so controller DTOs stay records while service stays testable. */
     public record PartnerBookingRequestAdapter(
             String travellerFullName,
@@ -425,7 +553,10 @@ public class PartnerService {
             Double estimatedWeightKgPerBag,
             String countryOfResidence,
             Boolean termsAccepted,
-            Boolean personalEffectsDeclared
+            Boolean personalEffectsDeclared,
+            String packageMode,
+            Long guestFacingAmountMinor,
+            String guestFacingCurrency
     ) {
         public static PartnerBookingRequestAdapter from(tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerBookingRequest request) {
             return new PartnerBookingRequestAdapter(
@@ -449,7 +580,10 @@ public class PartnerService {
                     request.estimatedWeightKgPerBag(),
                     request.countryOfResidence(),
                     request.termsAccepted(),
-                    request.personalEffectsDeclared()
+                    request.personalEffectsDeclared(),
+                    request.packageMode(),
+                    request.guestFacingAmountMinor(),
+                    request.guestFacingCurrency()
             );
         }
     }

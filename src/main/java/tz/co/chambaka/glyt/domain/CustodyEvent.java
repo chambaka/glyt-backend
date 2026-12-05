@@ -49,6 +49,14 @@ public class CustodyEvent {
     private String notes;
 
     private String sealNumber;
+    private Double latitude;
+    private Double longitude;
+    private Double accuracyMeters;
+    private Instant capturedAt;
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean locationValid;
+    @Column(columnDefinition = "text")
+    private String validationNote;
 
     @Enumerated(EnumType.STRING)
     private BagStatus previousStatus;

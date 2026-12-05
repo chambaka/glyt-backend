@@ -4,5 +4,6 @@ public enum ShipmentDocumentType {
     LPO,
     AWB,
     INVOICE,
-    PAYMENT_PROOF
+    PAYMENT_PROOF,
+    AIRLINE_PAYMENT_RECEIPT
 }

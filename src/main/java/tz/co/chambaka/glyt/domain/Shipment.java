@@ -50,6 +50,17 @@ public class Shipment {
     @Column(length = 2000)
     private String notes;
 
+    private Long supplierAmountMinor;
+
+    @Column(length = 3)
+    private String supplierCurrency;
+
+    private String invoiceNumber;
+
+    private String awbNumber;
+
+    private String paymentReference;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by_id")
     private UserAccount createdBy;

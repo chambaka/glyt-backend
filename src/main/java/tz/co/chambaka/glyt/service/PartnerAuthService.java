@@ -10,10 +10,12 @@ import org.springframework.util.StringUtils;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.PartnerPasswordResetToken;
+import tz.co.chambaka.glyt.domain.PartnerUser;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.PartnerPasswordResetTokenRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
+import tz.co.chambaka.glyt.repo.PartnerUserRepository;
 import tz.co.chambaka.glyt.security.AuthUser;
 import tz.co.chambaka.glyt.security.CurrentUser;
 import tz.co.chambaka.glyt.security.JwtService;
@@ -38,6 +40,7 @@ public class PartnerAuthService {
             "If that email is registered, a password reset code was sent.";
 
     private final PartnerRepository partners;
+    private final PartnerUserRepository partnerUsers;
     private final PartnerPasswordResetTokenRepository resetTokens;
     private final PasswordEncoder passwords;
     private final JwtService jwt;
@@ -46,6 +49,7 @@ public class PartnerAuthService {
 
     public PartnerAuthService(
             PartnerRepository partners,
+            PartnerUserRepository partnerUsers,
             PartnerPasswordResetTokenRepository resetTokens,
             PasswordEncoder passwords,
             JwtService jwt,
@@ -53,6 +57,7 @@ public class PartnerAuthService {
             NotificationService notifications
     ) {
         this.partners = partners;
+        this.partnerUsers = partnerUsers;
         this.resetTokens = resetTokens;
         this.passwords = passwords;
         this.jwt = jwt;
@@ -62,18 +67,39 @@ public class PartnerAuthService {
 
     @Transactional
     public PartnerAuthResponse login(String email, String password) {
-        Partner partner = partners.findByEmailIgnoreCase(email == null ? "" : email.trim())
+        String normalized = email == null ? "" : email.trim();
+        String rawPassword = password == null ? "" : password;
+
+        var userOpt = partnerUsers.findByEmailIgnoreCase(normalized);
+        if (userOpt.isPresent()) {
+            PartnerUser user = userOpt.get();
+            if (!user.isActive()) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "This partner account is disabled.");
+            }
+            Partner partner = user.getPartner();
+            assertPartnerCanLogin(partner);
+            if (!passwords.matches(rawPassword, user.getPasswordHash())) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "Email or password is not correct.");
+            }
+            return issue(partner);
+        }
+
+        Partner partner = partners.findByEmailIgnoreCase(normalized)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email or password is not correct."));
+        assertPartnerCanLogin(partner);
+        if (!passwords.matches(rawPassword, partner.getPasswordHash())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Email or password is not correct.");
+        }
+        return issue(partner);
+    }
+
+    private static void assertPartnerCanLogin(Partner partner) {
         if (!partner.isActive() || partner.getStatus() == PartnerStatus.DISABLED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "This partner account is disabled.");
         }
         if (partner.getStatus() != PartnerStatus.APPROVED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "This partner account is awaiting approval.");
         }
-        if (!passwords.matches(password == null ? "" : password, partner.getPasswordHash())) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Email or password is not correct.");
-        }
-        return issue(partner);
     }
 
     @Transactional

@@ -1,4 +1,4 @@
-# GoLyt UAT script (BRD v2)
+# GoLyt UAT script (BRD V3 / doc V6.0)
 
 Run against a seeded pilot database. Demo passwords: `Golyt#2026`. Mark each step Pass / Fail / Blocked.
 
@@ -6,9 +6,9 @@ Run against a seeded pilot database. Demo passwords: `Golyt#2026`. Mark each ste
 
 | # | Scenario | Expected |
 | --- | --- | --- |
-| UAT-01 | Individual website journey | Channel `INDIVIDUAL`; quote → `PENDING_PAYMENT` → CRDB/sandbox pay → `OPEN` |
-| UAT-02 | Partner wholesale | Login `partner@golyt.co.tz`; quote at Configuration wholesale; partner pays; traveller not charged again at KIA |
-| UAT-03 | Desk walk-in / referral | KIA app creates `WALK_IN`; `#/book?ref=GOLYT-REF` stores referral on retail `INDIVIDUAL` without wholesale |
+| UAT-01 | Individual website journey | CTA Book Luggage Transfer; channel `INDIVIDUAL`; quote with optional estimated kg + $4/kg excess → `PENDING_PAYMENT` → CRDB/sandbox pay → `OPEN` |
+| UAT-02 | Business Partner portal | Login `partner@golyt.co.tz` or `ops@chamaeleon-reisen.de`; quote at partner assigned rate (default $75.65); package/guest price optional; partner + traveller confirmation emails; dashboard KPIs |
+| UAT-03 | Desk walk-in / referral | KIA app creates `WALK_IN`; `#/book?ref=GOLYT-REF` stores referral on retail `INDIVIDUAL` without partner rate |
 
 ## Payments (UAT-04)
 
@@ -20,24 +20,24 @@ Run against a seeded pilot database. Demo passwords: `Golyt#2026`. Mark each ste
 
 | # | Scenario | Expected |
 | --- | --- | --- |
-| UAT-05 | Booking lookup + weight discrepancy | Extra bags / >20 kg blocked until Admin **Approve intake amendment** |
-| UAT-06 | QR, photos, seal | Unique bag code; full + tag photos; seal before manifest |
+| UAT-05 | Weight / extra bag top-up | Extra bags or >20 kg create intake top-up quotation; staff payment clears hold; Admin `amendmentApproved` waives |
+| UAT-06 | QR, photos, seal + GPS | Unique bag code; full + tag photos; seal before manifest; KIA intake location validated (or Admin override) |
 
 ## Manifest & Finance (UAT-07–09)
 
 | # | Scenario | Expected |
 | --- | --- | --- |
 | UAT-07 | Multi-bag manifest PDF | Totals match actual weights; Submit shipment to Finance |
-| UAT-08 | Four Finance uploads | Invoice, AWB, GoLyt proof, cargo receipt; Payment Completed blocked if any missing |
-| UAT-09 | Handover ≠ departure | Airline handover sets custody; **Confirm flight departure** separately; public Departed only after departure (or ZNZ receipt) |
+| UAT-08 | Four Finance uploads | Invoice, AWB, GoLyt payment proof, airline payment receipt (LPO optional); settlement fields; Payment Completed blocked if required docs missing |
+| UAT-09 | Handover ≠ departure | Airline handover sets custody; **Confirm flight departure** separately with GPS; public Departed only after departure (or ZNZ receipt) |
 
 ## Zanzibar (UAT-10–12)
 
 | # | Scenario | Expected |
 | --- | --- | --- |
-| UAT-10 | Partial receipt / seal check | Per-bag receive; missing stays outstanding; exception + photos |
+| UAT-10 | Partial receipt / seal check | Per-bag receive with GPS; missing stays outstanding; exception + photos |
 | UAT-11 | Storage assign/release | Position occupied then freed on transit |
-| UAT-12 | Hotel POD | Staff full name + date + authority; photo; failed delivery does not mark delivered |
+| UAT-12 | Driver hotel POD | ZNZ assigns DRIVER; driver start-transit / complete with geofence; fail opens `FAILED_HOTEL_DELIVERY` without marking delivered |
 
 ## Tracking & exceptions (UAT-13–14)
 

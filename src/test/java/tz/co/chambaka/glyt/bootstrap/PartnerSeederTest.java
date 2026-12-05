@@ -7,12 +7,20 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import tz.co.chambaka.glyt.domain.Partner;
+import tz.co.chambaka.glyt.domain.PartnerUser;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
+import tz.co.chambaka.glyt.domain.enums.PartnerUserRole;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
+import tz.co.chambaka.glyt.repo.PartnerUserRepository;
+
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,30 +30,61 @@ class PartnerSeederTest {
     @Mock
     PartnerRepository partners;
     @Mock
+    PartnerUserRepository partnerUsers;
+    @Mock
     PasswordEncoder passwords;
 
     @Test
-    void skipsWhenPartnersAlreadyExist() throws Exception {
-        when(partners.count()).thenReturn(1L);
-        new PartnerSeeder(partners, passwords).run();
+    void skipsPartnerSaveWhenEmailsAlreadyExistButStillSeedsUsers() throws Exception {
+        Partner existing = new Partner();
+        existing.setId(1L);
+        existing.setEmail("partner@golyt.co.tz");
+        existing.setContactPerson("Partner Desk");
+        when(partners.findByEmailIgnoreCase(anyString())).thenReturn(Optional.of(existing));
+        when(partnerUsers.existsByEmailIgnoreCase(anyString())).thenReturn(false);
+        when(passwords.encode("Golyt#2026")).thenReturn("HASH");
+        when(partnerUsers.save(any(PartnerUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        new PartnerSeeder(partners, partnerUsers, passwords).run();
+
         verify(partners, never()).save(any());
+        verify(partnerUsers, times(2)).save(any(PartnerUser.class));
     }
 
     @Test
-    void seedsDemoPartnerWhenEmpty() throws Exception {
-        when(partners.count()).thenReturn(0L);
+    void seedsDemoAndChamaeleonWhenMissing() throws Exception {
+        when(partners.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
         when(passwords.encode("Golyt#2026")).thenReturn("HASH");
+        when(partners.save(any(Partner.class))).thenAnswer(invocation -> {
+            Partner row = invocation.getArgument(0);
+            if (row.getId() == null) {
+                row.setId(row.getEmail().contains("chamaeleon") ? 2L : 1L);
+            }
+            return row;
+        });
+        when(partnerUsers.existsByEmailIgnoreCase(anyString())).thenReturn(false);
+        when(partnerUsers.save(any(PartnerUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        new PartnerSeeder(partners, passwords).run();
+        new PartnerSeeder(partners, partnerUsers, passwords).run();
 
         ArgumentCaptor<Partner> saved = ArgumentCaptor.forClass(Partner.class);
-        verify(partners).save(saved.capture());
-        Partner partner = saved.getValue();
-        assertThat(partner.getEmail()).isEqualTo("partner@golyt.co.tz");
-        assertThat(partner.getStatus()).isEqualTo(PartnerStatus.APPROVED);
-        assertThat(partner.getReferralCode()).isEqualTo("GOLYT-REF");
-        assertThat(partner.getWholesaleRateMinor()).isEqualTo(7000L);
-        assertThat(partner.getPasswordHash()).isEqualTo("HASH");
-        assertThat(partner.isActive()).isTrue();
+        verify(partners, times(2)).save(saved.capture());
+        List<Partner> rows = saved.getAllValues();
+        assertThat(rows).extracting(Partner::getEmail)
+                .containsExactlyInAnyOrder("partner@golyt.co.tz", "ops@chamaeleon-reisen.de");
+        Partner demo = rows.stream().filter(p -> p.getEmail().startsWith("partner@")).findFirst().orElseThrow();
+        assertThat(demo.getStatus()).isEqualTo(PartnerStatus.APPROVED);
+        assertThat(demo.getReferralCode()).isEqualTo("GOLYT-REF");
+        assertThat(demo.getWholesaleRateMinor()).isEqualTo(7565L);
+        assertThat(demo.getPasswordHash()).isEqualTo("HASH");
+        Partner chamaeleon = rows.stream().filter(p -> p.getEmail().contains("chamaeleon")).findFirst().orElseThrow();
+        assertThat(chamaeleon.getLegalName()).isEqualTo("Chamaeleon Reisen");
+        assertThat(chamaeleon.getReferralCode()).isEqualTo("CHAMAELEON");
+
+        ArgumentCaptor<PartnerUser> users = ArgumentCaptor.forClass(PartnerUser.class);
+        verify(partnerUsers, times(2)).save(users.capture());
+        assertThat(users.getAllValues()).allMatch(u -> u.getRole() == PartnerUserRole.ADMIN);
+        assertThat(users.getAllValues()).extracting(PartnerUser::getEmail)
+                .containsExactlyInAnyOrder("partner@golyt.co.tz", "ops@chamaeleon-reisen.de");
     }
 }

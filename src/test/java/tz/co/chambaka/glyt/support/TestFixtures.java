@@ -55,7 +55,9 @@ public final class TestFixtures {
         PricingSettings row = new PricingSettings();
         row.setId(1L);
         row.setRetailAmountMinor(8900L);
-        row.setWholesaleAmountMinor(7000L);
+        row.setWholesaleAmountMinor(7565L);
+        row.setWalkInAmountMinor(8900L);
+        row.setExcessPerKgMinor(400L);
         row.setCurrency("USD");
         row.setUnit("PER_BAG");
         row.setProductCode("KIA_ZNZ_HOTEL");

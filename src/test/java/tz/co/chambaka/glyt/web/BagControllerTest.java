@@ -39,6 +39,7 @@ class BagControllerTest {
 
     @Mock
     BagService bags;
+    @Mock tz.co.chambaka.glyt.service.DeliveryAssignmentService deliveries;
     @Mock
     BagQueryService queries;
     @Mock
@@ -73,13 +74,13 @@ class BagControllerTest {
     @Test
     void getReturnsDetail() {
         when(queries.detail(5L)).thenReturn(detail);
-        assertThat(controller.get(5L)).isSameAs(detail);
+        assertThat(controller.get(5L, null)).isSameAs(detail);
     }
 
     @Test
     void getPropagatesNotFound() {
         when(queries.detail(9L)).thenThrow(new ApiException(HttpStatus.NOT_FOUND, "Bag was not found."));
-        assertThatThrownBy(() -> controller.get(9L))
+        assertThatThrownBy(() -> controller.get(9L, null))
                 .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.status()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
@@ -141,14 +142,14 @@ class BagControllerTest {
 
     @Test
     void transitHotelDelegates() {
-        when(bags.transitHotel(1L)).thenReturn(detail);
-        assertThat(controller.transitHotel(1L)).isSameAs(detail);
+        when(deliveries.startByBag(1L, null)).thenReturn(detail);
+        assertThat(controller.transitHotel(1L, null)).isSameAs(detail);
     }
 
     @Test
     void deliverHotelDelegates() {
         var request = new DeliverHotelRequest("Hotel Staff", "2026-01-10", true, null);
-        when(bags.deliverHotel(1L, request)).thenReturn(detail);
+        when(deliveries.completeByBag(1L, request)).thenReturn(detail);
         assertThat(controller.deliverHotel(1L, request)).isSameAs(detail);
     }
 

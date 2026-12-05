@@ -1,6 +1,7 @@
 package tz.co.chambaka.glyt.web.dto;
 
 import java.util.List;
+import java.time.Instant;
 
 public final class GlytDtos {
     private GlytDtos() {}
@@ -82,31 +83,59 @@ public final class GlytDtos {
 
     public record CreateBagRequest(Long bookingId, BagInput bag) {}
 
-    public record ReceiveRequest(Double weightKg, String condition, boolean prohibitedConfirmed, String damageNote) {}
+    public interface Located {
+        Double latitude();
+        Double longitude();
+        Double accuracyMeters();
+        Instant capturedAt();
+        String overrideReason();
+        default LocationFix fix() { return new LocationFix(latitude(), longitude(), accuracyMeters(), capturedAt(), overrideReason()); }
+    }
+    public record LocationFix(Double latitude, Double longitude, Double accuracyMeters, Instant capturedAt, String overrideReason) implements Located {}
+    public record FailDeliveryRequest(String reason, Double latitude, Double longitude, Double accuracyMeters, Instant capturedAt, String overrideReason) implements Located {}
+    public record AssignDeliveryRequest(Long bagId, Long driverUserId, String notes) {}
+
+    public record ReceiveRequest(Double weightKg, String condition, boolean prohibitedConfirmed, String damageNote,
+            Double latitude, Double longitude, Double accuracyMeters, Instant capturedAt, String overrideReason) implements Located {
+        public ReceiveRequest(Double weightKg, String condition, boolean prohibitedConfirmed, String damageNote) {
+            this(weightKg, condition, prohibitedConfirmed, damageNote, null, null, null, null, null);
+        }
+    }
 
     public record SealRequest(String sealNumber, String condition, boolean acceptOverweight, String damageNote) {}
 
-    public record ZnzReceiveRequest(
-            String sealObserved,
+    public record ZnzReceiveRequest(String sealObserved,
             boolean sealIntact,
             boolean sealDamaged,
             String condition,
-            String exceptionNote
-    ) {}
+            String exceptionNote,
+            Double latitude, Double longitude, Double accuracyMeters, Instant capturedAt, String overrideReason) implements Located {
+        public ZnzReceiveRequest(String sealObserved, boolean sealIntact, boolean sealDamaged, String condition, String exceptionNote) {
+            this(sealObserved, sealIntact, sealDamaged, condition, exceptionNote, null, null, null, null, null);
+        }
+    }
 
     public record StoreRequest(String storageCode) {}
 
     public record ReleaseRequest(String collectedBy, boolean idVerified, String notes, boolean confirmed) {}
 
     /** Hotel POD — hotel staff full name + date (BRD v2 §20). */
-    public record DeliverHotelRequest(
-            String hotelStaffFullName,
+    public record DeliverHotelRequest(String hotelStaffFullName,
             String handoverDate,
             boolean authorityVerified,
-            String notes
-    ) {}
+            String notes,
+            Double latitude, Double longitude, Double accuracyMeters, Instant capturedAt, String overrideReason) implements Located {
+        public DeliverHotelRequest(String hotelStaffFullName, String handoverDate, boolean authorityVerified, String notes) {
+            this(hotelStaffFullName, handoverDate, authorityVerified, notes, null, null, null, null, null);
+        }
+    }
 
-    public record ConfirmDepartureRequest(String notes) {}
+    public record ConfirmDepartureRequest(String notes,
+            Double latitude, Double longitude, Double accuracyMeters, Instant capturedAt, String overrideReason) implements Located {
+        public ConfirmDepartureRequest(String notes) {
+            this(notes, null, null, null, null, null);
+        }
+    }
 
     public record CorrectRequest(String status, String reason, String storageCode) {}
 
@@ -189,7 +218,8 @@ public final class GlytDtos {
             String sealNumber,
             String previousStatus,
             String newStatus,
-            String createdAt
+            String createdAt, Double latitude, Double longitude, Double accuracyMeters,
+            Instant capturedAt, boolean locationValid, String validationNote
     ) {}
 
     public record AuditView(
@@ -362,7 +392,7 @@ public final class GlytDtos {
             CustomerProfileView user
     ) {}
 
-    public record QuoteRequest(Integer bagCount) {}
+    public record QuoteRequest(Integer bagCount, Double estimatedWeightKgPerBag) {}
 
     public record QuotationView(
             long id,
@@ -385,7 +415,7 @@ public final class GlytDtos {
             String unit
     ) {}
 
-    /** Admin pricing settings: retail + wholesale. */
+    /** Admin pricing settings: retail + Business Partner + walk-in + excess. */
     public record PricingConfigView(
             String productCode,
             String productName,
@@ -394,12 +424,16 @@ public final class GlytDtos {
             String unit,
             long retailAmountMinor,
             long wholesaleAmountMinor,
+            long walkInAmountMinor,
+            long excessPerKgMinor,
             String updatedAt
     ) {}
 
     public record PricingConfigWrite(
             Long retailAmountMinor,
             Long wholesaleAmountMinor,
+            Long walkInAmountMinor,
+            Long excessPerKgMinor,
             String currency,
             String unit,
             String productCode,
@@ -628,6 +662,14 @@ public final class GlytDtos {
 
     public record CreateShipmentRequest(List<Long> bagIds, String notes) {}
 
+    public record UpdateShipmentSettlementRequest(
+            Long supplierAmountMinor,
+            String supplierCurrency,
+            String invoiceNumber,
+            String awbNumber,
+            String paymentReference
+    ) {}
+
     public record ShipmentBagBrief(
             long id,
             String code,
@@ -655,6 +697,11 @@ public final class GlytDtos {
             int bagCount,
             double totalWeightKg,
             String notes,
+            Long supplierAmountMinor,
+            String supplierCurrency,
+            String invoiceNumber,
+            String awbNumber,
+            String paymentReference,
             String createdBy,
             String submittedAt,
             String paymentCompletedAt,
@@ -697,6 +744,8 @@ public final class GlytDtos {
     public record PartnerView(
             long id,
             String legalName,
+            String displayName,
+            String brandPrimary,
             String country,
             String contactPerson,
             String email,
@@ -738,7 +787,24 @@ public final class GlytDtos {
             Double estimatedWeightKgPerBag,
             String countryOfResidence,
             Boolean termsAccepted,
-            Boolean personalEffectsDeclared
+            Boolean personalEffectsDeclared,
+            String packageMode,
+            Long guestFacingAmountMinor,
+            String guestFacingCurrency
+    ) {}
+
+    public record PartnerDashboardView(
+            long bookingCount,
+            long paidBookingCount,
+            long bagEstimate,
+            long totalPaidMinor
+    ) {}
+
+    public record PartnerCustomerView(
+            long id,
+            String name,
+            String email,
+            String phone
     ) {}
 
     public record SupportCaseCreateRequest(

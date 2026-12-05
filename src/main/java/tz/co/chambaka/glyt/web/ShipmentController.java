@@ -3,6 +3,7 @@ package tz.co.chambaka.glyt.web;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,6 +17,7 @@ import tz.co.chambaka.glyt.service.ShipmentService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.CreateShipmentRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentDocumentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ShipmentView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.UpdateShipmentSettlementRequest;
 
 import java.util.List;
 
@@ -56,6 +58,14 @@ public class ShipmentController {
             @RequestPart("file") MultipartFile file
     ) {
         return shipments.uploadDocument(id, documentType, file);
+    }
+
+    @PatchMapping("/{id}/settlement")
+    public ShipmentView updateSettlement(
+            @PathVariable Long id,
+            @RequestBody UpdateShipmentSettlementRequest request
+    ) {
+        return shipments.updateSettlementDetails(id, request);
     }
 
     @PostMapping("/{id}/payment-completed")

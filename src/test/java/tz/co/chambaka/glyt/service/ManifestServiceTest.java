@@ -66,7 +66,7 @@ class ManifestServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ManifestService(manifests, links, bags, exceptions, staff, journal, codes, exceptionService, airlineService, shipmentService);
+        service = new ManifestService(manifests, links, bags, exceptions, staff, journal, codes, exceptionService, airlineService, shipmentService, org.mockito.Mockito.mock(GeofenceService.class));
         actor = TestFixtures.staff(Role.KIA_OFFICER, "KIA");
         when(staff.account()).thenReturn(actor);
         when(codes.next("manifest", "MF-JRO-ZNZ-", 5)).thenReturn("MF-JRO-ZNZ-00001");

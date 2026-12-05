@@ -89,9 +89,13 @@ class BagServiceTest {
 
     @BeforeEach
     void setUp() {
+        var pricing = mock(PricingSettingsService.class);
+        when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
+        var intake = new IntakeTopUpService(mock(tz.co.chambaka.glyt.repo.QuotationRepository.class), pricing,
+                mock(tz.co.chambaka.glyt.repo.PaymentTransactionRepository.class), new com.fasterxml.jackson.databind.ObjectMapper());
         service = new BagService(bags, bookings, seals, trackingTokens, photos, storage, manifestBags, custodyEvents,
                 auditLogs, baggageExceptions, staff, journal, codes, exceptions, queries, TestFixtures.appProperties(),
-                notifications);
+                notifications, intake, mock(GeofenceService.class));
         actor = TestFixtures.staff(Role.KIA_OFFICER, "KIA");
         detail = mock(BagDetail.class);
         when(staff.account()).thenReturn(actor);
@@ -222,7 +226,7 @@ class BagServiceTest {
         when(bags.findByBookingId(1L)).thenReturn(List.of(ServiceTestData.bag(9L, BagStatus.BOOKED)));
 
         api(() -> service.create(new CreateBagRequest(1L, input())),
-                HttpStatus.BAD_REQUEST, "Admin amendment approval");
+                HttpStatus.BAD_REQUEST, "pay top-up");
         assertThat(booking.getIntakeHoldReason()).contains("Extra bag");
         verify(bags, never()).save(any());
     }
@@ -258,7 +262,8 @@ class BagServiceTest {
         api(() -> service.store(1L, "A1"), HttpStatus.FORBIDDEN, "no");
         api(() -> service.ready(1L), HttpStatus.FORBIDDEN, "no");
         api(() -> service.release(1L, new ReleaseRequest("x", true, null, true)), HttpStatus.FORBIDDEN, "no");
-        api(() -> service.transitHotel(1L), HttpStatus.FORBIDDEN, "no");
+        doThrow(new ApiException(HttpStatus.FORBIDDEN, "no")).when(staff).require(Role.ADMIN, Role.DRIVER);
+        api(() -> service.transitHotel(1L, null), HttpStatus.FORBIDDEN, "no");
         api(() -> service.deliverHotel(1L, new DeliverHotelRequest("Hotel Staff", "2026-01-10", true, null)),
                 HttpStatus.FORBIDDEN, "no");
         verify(bags, never()).findById(any());
@@ -271,7 +276,7 @@ class BagServiceTest {
         Bag bag = bag(BagStatus.RECEIVED_ZNZ);
         bag.getBooking().setZanzibarHotel(null);
 
-        api(() -> service.transitHotel(1L), HttpStatus.BAD_REQUEST, "Zanzibar hotel");
+        api(() -> service.transitHotel(1L, null), HttpStatus.BAD_REQUEST, "Zanzibar hotel");
     }
 
     @Test
@@ -280,11 +285,11 @@ class BagServiceTest {
         when(staff.account()).thenReturn(actor);
         Bag bag = bag(BagStatus.RECEIVED_ZNZ);
 
-        assertThat(service.transitHotel(1L)).isSameAs(detail);
+        assertThat(service.transitHotel(1L, null)).isSameAs(detail);
         assertThat(bag.getStatus()).isEqualTo(BagStatus.IN_TRANSIT_HOTEL);
         assertThat(bag.getCurrentLocation()).isEqualTo("HOTEL_TRANSIT");
         verify(journal).custody(eq(bag), eq(actor), eq(CustodyEventType.HOTEL_TRANSIT), eq("ZNZ"),
-                contains("Hotel Z"), any(), eq(BagStatus.RECEIVED_ZNZ), eq(BagStatus.IN_TRANSIT_HOTEL));
+                contains("Hotel Z"), any(), eq(BagStatus.RECEIVED_ZNZ), eq(BagStatus.IN_TRANSIT_HOTEL), any());
 
         photos(PhotoStage.HOTEL_DELIVERY);
         assertThat(service.deliverHotel(1L, new DeliverHotelRequest("Amina Hotel Desk", "2026-01-10", true, null)))
@@ -292,7 +297,7 @@ class BagServiceTest {
         assertThat(bag.getStatus()).isEqualTo(BagStatus.DELIVERED_HOTEL);
         assertThat(bag.getCurrentLocation()).isEqualTo("HOTEL");
         verify(journal).custody(eq(bag), eq(actor), eq(CustodyEventType.HOTEL_DELIVERY), eq("HOTEL"),
-                contains("Amina Hotel Desk"), any(), eq(BagStatus.IN_TRANSIT_HOTEL), eq(BagStatus.DELIVERED_HOTEL));
+                contains("Amina Hotel Desk"), any(), eq(BagStatus.IN_TRANSIT_HOTEL), eq(BagStatus.DELIVERED_HOTEL), any());
         verify(notifications).enqueue(eq("EMAIL"), eq("jane@example.com"), eq("BAG_DELIVERED_HOTEL"), contains("GL-1"));
     }
 
@@ -317,7 +322,7 @@ class BagServiceTest {
         assertThat(bag.getCondition()).isEqualTo(BagCondition.GOOD);
         assertThat(bag.isProhibitedConfirmed()).isTrue();
         assertThat(bag.getCurrentLocation()).isEqualTo("KIA");
-        verify(journal).custody(bag, actor, CustodyEventType.KIA_INTAKE, "KIA", null, null, BagStatus.BOOKED, BagStatus.RECEIVED_KIA);
+        verify(journal).custody(bag, actor, CustodyEventType.KIA_INTAKE, "KIA", null, null, BagStatus.BOOKED, BagStatus.RECEIVED_KIA, null);
         verify(journal).audit(bag, actor, "KIA", "bag received at KIA", "BOOKED", "RECEIVED_KIA");
         verify(exceptions, never()).open(any(), any(), any(), any(), any());
     }
@@ -340,7 +345,7 @@ class BagServiceTest {
         photos(PhotoStage.KIA_FULL, PhotoStage.KIA_TAG);
 
         api(() -> service.receive(1L, new ReceiveRequest(21.0, "good", true, null)),
-                HttpStatus.BAD_REQUEST, "pending Admin amendment");
+                HttpStatus.BAD_REQUEST, "pay top-up");
         assertThat(bag.getBooking().getIntakeHoldReason()).contains("Overweight");
         assertThat(bag.getStatus()).isEqualTo(BagStatus.BOOKED);
     }
@@ -480,7 +485,7 @@ class BagServiceTest {
         assertThat(bag.getStatus()).isEqualTo(BagStatus.RECEIVED_ZNZ);
         assertThat(bag.getCurrentLocation()).isEqualTo("ZNZ");
         assertThat(bag.getCondition()).isEqualTo(BagCondition.GOOD);
-        verify(journal).custody(bag, actor, CustodyEventType.ZNZ_RECEIPT, "ZNZ", "Seal observed AB-1", "AB-1", BagStatus.HANDED_AIRLINE, BagStatus.RECEIVED_ZNZ);
+        verify(journal).custody(bag, actor, CustodyEventType.ZNZ_RECEIPT, "ZNZ", "Seal observed AB-1", "AB-1", BagStatus.HANDED_AIRLINE, BagStatus.RECEIVED_ZNZ, null);
         verify(journal).audit(bag, actor, "ZNZ", "bag received in Zanzibar", "HANDED_AIRLINE", "RECEIVED_ZNZ");
         verify(exceptions, never()).open(any(), any(), any(), any(), any());
     }

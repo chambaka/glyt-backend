@@ -31,6 +31,11 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.StoreRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ZnzReceiveRequest;
 
 import java.util.List;
+import tz.co.chambaka.glyt.service.DeliveryAssignmentService;
+import tz.co.chambaka.glyt.security.AuthUser;
+import tz.co.chambaka.glyt.domain.enums.Role;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationFix;
 
 @RestController
 @RequestMapping("/api/v1/bags")
@@ -40,8 +45,10 @@ public class BagController {
     private final BagQueryService queries;
     private final PhotoService photos;
     private final QrService qr;
+    private final DeliveryAssignmentService deliveries;
 
-    public BagController(BagService bags, BagQueryService queries, PhotoService photos, QrService qr) {
+    public BagController(BagService bags, BagQueryService queries, PhotoService photos, QrService qr, DeliveryAssignmentService deliveries) {
+        this.deliveries = deliveries;
         this.bags = bags;
         this.queries = queries;
         this.photos = photos;
@@ -59,7 +66,8 @@ public class BagController {
     }
 
     @GetMapping("/{id}")
-    public BagDetail get(@PathVariable Long id) {
+    public BagDetail get(@PathVariable Long id, @AuthenticationPrincipal AuthUser actor) {
+        if (actor != null && actor.role() == Role.DRIVER) return deliveries.driverBag(id);
         return queries.detail(id);
     }
 
@@ -106,13 +114,13 @@ public class BagController {
     }
 
     @PostMapping("/{id}/transit-hotel")
-    public BagDetail transitHotel(@PathVariable Long id) {
-        return bags.transitHotel(id);
+    public BagDetail transitHotel(@PathVariable Long id, @RequestBody(required = false) LocationFix fix) {
+        return deliveries.startByBag(id, fix);
     }
 
     @PostMapping("/{id}/deliver-hotel")
     public BagDetail deliverHotel(@PathVariable Long id, @RequestBody DeliverHotelRequest request) {
-        return bags.deliverHotel(id, request);
+        return deliveries.completeByBag(id, request);
     }
 
     @PostMapping("/{id}/cancel")

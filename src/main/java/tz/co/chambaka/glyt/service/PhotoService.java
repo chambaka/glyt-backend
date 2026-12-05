@@ -73,7 +73,7 @@ public class PhotoService {
 
     private void requireStageRole(PhotoStage stage) {
         Role role = staff.principal().role();
-        if (role == Role.ADMIN) {
+        if (role == Role.ADMIN || (role == Role.DRIVER && stage == PhotoStage.HOTEL_DELIVERY)) {
             return;
         }
         boolean kiaStage = stage == PhotoStage.KIA_FULL || stage == PhotoStage.KIA_TAG || stage == PhotoStage.KIA_SEAL;
