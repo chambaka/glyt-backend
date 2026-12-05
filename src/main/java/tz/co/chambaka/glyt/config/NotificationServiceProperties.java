@@ -8,7 +8,14 @@ public record NotificationServiceProperties(
         String baseUrl,
         String apiKey,
         String senderName,
-        String provider
+        /** Calling app id sent as {@code client} (e.g. golyt). */
+        String client,
+        /** Optional SMS provider id (empty → service sms-default). */
+        String smsProvider,
+        /** Optional EMAIL provider id (empty → service email-default). */
+        String emailProvider,
+        /** How often the outbox drain runs when scheduling is on. */
+        long pollIntervalMs
 ) {
     public NotificationServiceProperties {
         if (baseUrl == null || baseUrl.isBlank()) {
@@ -20,8 +27,21 @@ public record NotificationServiceProperties(
         if (senderName == null || senderName.isBlank()) {
             senderName = "GOLYT";
         }
-        if (provider == null) {
-            provider = "";
+        if (client == null || client.isBlank()) {
+            client = "golyt";
         }
+        if (smsProvider == null) {
+            smsProvider = "";
+        }
+        if (emailProvider == null) {
+            emailProvider = "";
+        }
+        if (pollIntervalMs <= 0) {
+            pollIntervalMs = 15_000L;
+        }
+    }
+
+    public boolean canDispatch() {
+        return enabled && apiKey != null && !apiKey.isBlank();
     }
 }

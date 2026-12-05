@@ -62,13 +62,19 @@ app:
     path-style: ${APP_STORAGE_PATH_STYLE:true}
   mail:
     expose-reset-token: ${APP_MAIL_EXPOSE_RESET_TOKEN:false}
-  # Same SMS platform as Soleil Nexus (chambaka-notification-service)
+  # SMS + EMAIL via chambaka-notification-service (POST /f1/queueNotification)
   notification:
     enabled: ${APP_NOTIFICATION_ENABLED:true}
     base-url: ${APP_NOTIFICATION_BASE_URL:http://localhost:7575}
     api-key: ${APP_NOTIFICATION_API_KEY:}
     sender-name: ${APP_NOTIFICATION_SENDER_NAME:GOLYT}
-    provider: ${APP_NOTIFICATION_PROVIDER:}
+    # Calling app id stored on notification-service rows
+    client: ${APP_NOTIFICATION_CLIENT:golyt}
+    # Passed as provider to notification-service SMS: beem|textify|log-sms
+    sms-provider: ${APP_NOTIFICATION_SMS_PROVIDER:}
+    # Passed as provider to notification-service EMAIL: sendgrid|ses|amazon-ses|mailgun|mailtrap|smtp|log-email
+    email-provider: ${APP_NOTIFICATION_EMAIL_PROVIDER:}
+    poll-interval-ms: ${APP_NOTIFICATION_POLL_INTERVAL_MS:15000}
   ops:
     overweight-kg: 20
     uncollected-days: 2

@@ -68,7 +68,7 @@ public final class TestFixtures {
     }
 
     public static NotificationServiceProperties notificationDisabled() {
-        return new NotificationServiceProperties(false, "http://localhost:7575", "", "GOLYT", "");
+        return new NotificationServiceProperties(false, "http://localhost:7575", "", "GOLYT", "golyt", "", "", 15_000L);
     }
 
     public static Location location(String code) {

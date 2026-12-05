@@ -59,8 +59,9 @@ class SmsGatewayClientTest {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
-    private SmsGatewayClient client(boolean enabled, String apiKey, String provider) {
-        return new SmsGatewayClient(new NotificationServiceProperties(enabled, baseUrl() + "/", apiKey, "GOLYT", provider));
+    private SmsGatewayClient client(boolean enabled, String apiKey, String smsProvider) {
+        return new SmsGatewayClient(new NotificationServiceProperties(
+                enabled, baseUrl() + "/", apiKey, "GOLYT", "golyt", smsProvider, "", 15_000L));
     }
 
     private JsonNode sentJson() throws IOException {
@@ -97,11 +98,13 @@ class SmsGatewayClientTest {
 
     @Test
     void defaultsAreAppliedByNotificationProperties() {
-        NotificationServiceProperties defaults = new NotificationServiceProperties(true, " ", null, " ", null);
+        NotificationServiceProperties defaults = new NotificationServiceProperties(true, " ", null, " ", null, null, null, 0);
         assertThat(defaults.baseUrl()).isEqualTo("http://localhost:7575");
         assertThat(defaults.apiKey()).isEmpty();
         assertThat(defaults.senderName()).isEqualTo("GOLYT");
-        assertThat(defaults.provider()).isEmpty();
+        assertThat(defaults.client()).isEqualTo("golyt");
+        assertThat(defaults.smsProvider()).isEmpty();
+        assertThat(defaults.emailProvider()).isEmpty();
         // The client constructs fine with a default base URL and short-circuits on the empty key.
         assertThat(new SmsGatewayClient(defaults).queueSms("0712345678", "hi", null, null, null)).isFalse();
     }
@@ -110,7 +113,7 @@ class SmsGatewayClientTest {
 
     @Test
     void successfulQueueSendsFullPayload() throws Exception {
-        boolean queued = client(true, " secret ", " twilio ").queueSms("0712 345 678", "hello", "Subject", "TAG", "idem-1");
+        boolean queued = client(true, " secret ", " textify ").queueSms("0712 345 678", "hello", "Subject", "TAG", "idem-1");
 
         assertThat(queued).isTrue();
         assertThat(lastPath.get()).isEqualTo("/f1/queueNotification");
@@ -124,7 +127,8 @@ class SmsGatewayClientTest {
         assertThat(json.get("subject").asText()).isEqualTo("Subject");
         assertThat(json.get("tag").asText()).isEqualTo("TAG");
         assertThat(json.get("idempotencyKey").asText()).isEqualTo("idem-1");
-        assertThat(json.get("provider").asText()).isEqualTo("twilio");
+        assertThat(json.get("provider").asText()).isEqualTo("textify");
+        assertThat(json.get("client").asText()).isEqualTo("golyt");
     }
 
     @Test
@@ -169,7 +173,57 @@ class SmsGatewayClientTest {
         int port = server.getAddress().getPort();
         server.stop(0);
         SmsGatewayClient dead = new SmsGatewayClient(
-                new NotificationServiceProperties(true, "http://127.0.0.1:" + port, "key", "GOLYT", ""));
+                new NotificationServiceProperties(true, "http://127.0.0.1:" + port, "key", "GOLYT", "golyt", "", "", 15_000L));
         assertThat(dead.queueSms("+255712345678", "hello", null, null, null)).isFalse();
+    }
+
+    @Test
+    void queueEmailPostsEmailTypeWithSubject() throws Exception {
+        assertThat(client(true, "secret", "").queueEmail(
+                "traveller@example.com",
+                "GoLyt password reset code",
+                "Your code is A7K3M",
+                "GOLYT_PASSWORD_RESET",
+                "reset-1"
+        )).isTrue();
+        assertThat(calls.get()).isEqualTo(1);
+        assertThat(lastPath.get()).isEqualTo("/f1/queueNotification");
+        assertThat(lastApiKey.get()).isEqualTo("secret");
+        JsonNode body = sentJson();
+        assertThat(body.path("type").asText()).isEqualTo("EMAIL");
+        assertThat(body.path("to").asText()).isEqualTo("traveller@example.com");
+        assertThat(body.path("subject").asText()).isEqualTo("GoLyt password reset code");
+        assertThat(body.path("body").asText()).contains("A7K3M");
+        assertThat(body.path("tag").asText()).isEqualTo("GOLYT_PASSWORD_RESET");
+        assertThat(body.path("idempotencyKey").asText()).isEqualTo("reset-1");
+        assertThat(body.path("senderName").asText()).isEqualTo("GOLYT");
+        assertThat(body.path("client").asText()).isEqualTo("golyt");
+    }
+
+    @Test
+    void queueEmailUsesEmailProviderWhenConfigured() throws Exception {
+        SmsGatewayClient withEmailProvider = new SmsGatewayClient(new NotificationServiceProperties(
+                true, baseUrl(), "key", "GOLYT", "golyt", "beem", "smtp", 15_000L));
+        assertThat(withEmailProvider.queueEmail("a@b.com", "Hi", "Body", null, null)).isTrue();
+        assertThat(sentJson().path("provider").asText()).isEqualTo("smtp");
+        assertThat(sentJson().path("client").asText()).isEqualTo("golyt");
+    }
+
+    @Test
+    void queueSmsUsesSmsProviderWhenConfigured() throws Exception {
+        SmsGatewayClient withSmsProvider = new SmsGatewayClient(new NotificationServiceProperties(
+                true, baseUrl(), "key", "GOLYT", "golyt", "log-sms", "mailtrap", 15_000L));
+        assertThat(withSmsProvider.queueSms("+255712345678", "hello", null, null, null)).isTrue();
+        assertThat(sentJson().path("provider").asText()).isEqualTo("log-sms");
+        assertThat(sentJson().path("client").asText()).isEqualTo("golyt");
+    }
+
+    @Test
+    void queueEmailRejectsInvalidInputLocally() {
+        SmsGatewayClient enabled = client(true, "key", "");
+        assertThat(enabled.queueEmail("not-an-email", "s", "b", null, null)).isFalse();
+        assertThat(enabled.queueEmail("a@b.com", " ", "b", null, null)).isFalse();
+        assertThat(enabled.queueEmail("a@b.com", "s", " ", null, null)).isFalse();
+        assertThat(calls.get()).isZero();
     }
 }

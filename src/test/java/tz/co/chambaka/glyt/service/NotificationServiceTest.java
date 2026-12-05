@@ -6,6 +6,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tz.co.chambaka.glyt.config.NotificationServiceProperties;
 import tz.co.chambaka.glyt.domain.NotificationOutbox;
 import tz.co.chambaka.glyt.repo.NotificationOutboxRepository;
 
@@ -14,9 +15,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,6 +25,9 @@ import static org.mockito.Mockito.when;
 class NotificationServiceTest {
 
     @Mock NotificationOutboxRepository outbox;
+    @Mock SmsGatewayClient gateway;
+    @Mock EmailMessageComposer emailComposer;
+    @Mock NotificationServiceProperties properties;
     @InjectMocks NotificationService service;
 
     @Test
@@ -57,18 +61,51 @@ class NotificationServiceTest {
 
     private static NotificationOutbox pending(String channel) {
         NotificationOutbox row = new NotificationOutbox();
+        row.setId(7L);
         row.setChannel(channel);
         row.setRecipient("a@b.com");
-        row.setTemplateCode("TPL");
-        row.setPayloadJson("{}");
+        row.setTemplateCode("PASSWORD_RESET");
+        row.setPayloadJson("{\"code\":\"12345\",\"name\":\"Ada\"}");
         row.setStatus("PENDING");
         return row;
+    }
+
+    @Test
+    void processPendingQueuesEmailWhenGatewayEnabled() {
+        NotificationOutbox row = pending("EMAIL");
+        when(outbox.findTop50ByStatusOrderByCreatedAtAsc("PENDING")).thenReturn(List.of(row));
+        when(properties.canDispatch()).thenReturn(true);
+        when(emailComposer.compose("PASSWORD_RESET", row.getPayloadJson()))
+                .thenReturn(new EmailMessageComposer.ComposedEmail("subj", "body", "TAG"));
+        when(gateway.queueEmail(eq("a@b.com"), eq("subj"), eq("body"), eq("TAG"), anyString())).thenReturn(true);
+
+        assertThat(service.processPending(10)).isEqualTo(1);
+        assertThat(row.getStatus()).isEqualTo("SENT");
+        assertThat(row.getSentAt()).isNotNull();
+        assertThat(row.getAttempts()).isEqualTo(1);
+        verify(gateway).queueEmail(eq("a@b.com"), eq("subj"), eq("body"), eq("TAG"), anyString());
+    }
+
+    @Test
+    void processPendingLogsOnlyWhenGatewayOff() {
+        NotificationOutbox row = pending("EMAIL");
+        when(outbox.findTop50ByStatusOrderByCreatedAtAsc("PENDING")).thenReturn(List.of(row));
+        when(properties.canDispatch()).thenReturn(false);
+        when(emailComposer.compose("PASSWORD_RESET", row.getPayloadJson()))
+                .thenReturn(new EmailMessageComposer.ComposedEmail("subj", "body", "TAG"));
+
+        assertThat(service.processPending(10)).isEqualTo(1);
+        assertThat(row.getStatus()).isEqualTo("SENT");
+        verify(gateway, never()).queueEmail(anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
     @Test
     void processPendingMarksRowsSentUpToTheLimit() {
         List<NotificationOutbox> rows = new ArrayList<>(List.of(pending("EMAIL"), pending("SMS"), pending("EMAIL")));
         when(outbox.findTop50ByStatusOrderByCreatedAtAsc("PENDING")).thenReturn(rows);
+        when(properties.canDispatch()).thenReturn(false);
+        when(emailComposer.compose(anyString(), anyString()))
+                .thenReturn(new EmailMessageComposer.ComposedEmail("subj", "body", "TAG"));
 
         int processed = service.processPending(2);
 
@@ -97,18 +134,20 @@ class NotificationServiceTest {
 
     @Test
     void deliveryFailureKeepsRowPendingUntilFiveAttempts() {
-        NotificationOutbox retry = spy(pending("EMAIL"));
-        doThrow(new IllegalStateException("smtp down")).when(retry).setStatus("SENT");
-        NotificationOutbox exhausted = spy(pending("EMAIL"));
+        NotificationOutbox retry = pending("EMAIL");
+        NotificationOutbox exhausted = pending("EMAIL");
         exhausted.setAttempts(4);
-        doThrow(new IllegalStateException("smtp down")).when(exhausted).setStatus("SENT");
         when(outbox.findTop50ByStatusOrderByCreatedAtAsc("PENDING")).thenReturn(List.of(retry, exhausted));
+        when(properties.canDispatch()).thenReturn(true);
+        when(emailComposer.compose(anyString(), anyString()))
+                .thenReturn(new EmailMessageComposer.ComposedEmail("subj", "body", "TAG"));
+        when(gateway.queueEmail(anyString(), anyString(), anyString(), anyString(), anyString())).thenReturn(false);
 
         assertThat(service.processPending(10)).isEqualTo(2);
 
         assertThat(retry.getStatus()).isEqualTo("PENDING");
         assertThat(retry.getAttempts()).isEqualTo(1);
-        assertThat(retry.getLastError()).isEqualTo("smtp down");
+        assertThat(retry.getLastError()).contains("EMAIL queue");
         assertThat(exhausted.getStatus()).isEqualTo("FAILED");
         assertThat(exhausted.getAttempts()).isEqualTo(5);
     }

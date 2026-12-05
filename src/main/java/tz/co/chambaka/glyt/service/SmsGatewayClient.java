@@ -12,8 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Dispatches SMS via chambaka-notification-service ({@code POST /f1/queueNotification}),
- * the same platform Soleil Nexus uses.
+ * Dispatches SMS and EMAIL via chambaka-notification-service
+ * ({@code POST /f1/queueNotification}), the same platform Soleil Nexus uses.
  */
 @Component
 public class SmsGatewayClient {
@@ -31,12 +31,12 @@ public class SmsGatewayClient {
     }
 
     public boolean queueSms(String to, String body, String subject, String tag, String idempotencyKey) {
-        if (!properties.enabled()) {
-            log.debug("SMS gateway disabled; not queueing to={}", to);
-            return false;
-        }
-        if (!StringUtils.hasText(properties.apiKey())) {
-            log.warn("app.notification.api-key is empty; SMS not queued for to={}", to);
+        if (!properties.canDispatch()) {
+            if (!properties.enabled()) {
+                log.debug("Notification gateway disabled; not queueing SMS to={}", to);
+            } else {
+                log.warn("app.notification.api-key is empty; SMS not queued for to={}", to);
+            }
             return false;
         }
         String phone = PhoneNumbers.normalize(to);
@@ -44,12 +44,55 @@ public class SmsGatewayClient {
             return false;
         }
 
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("type", "SMS");
-        payload.put("to", phone);
-        payload.put("body", body);
+        Map<String, Object> payload = basePayload("SMS", phone, body, subject, tag, idempotencyKey);
         payload.put("senderName", properties.senderName());
         payload.put("from", properties.senderName());
+        if (StringUtils.hasText(properties.smsProvider())) {
+            payload.put("provider", properties.smsProvider().trim());
+        }
+        return post(payload, phone, tag, "SMS");
+    }
+
+    /**
+     * Queues an EMAIL on chambaka-notification-service. {@code subject} is required by the remote API.
+     */
+    public boolean queueEmail(String to, String subject, String body, String tag, String idempotencyKey) {
+        if (!properties.canDispatch()) {
+            if (!properties.enabled()) {
+                log.debug("Notification gateway disabled; not queueing EMAIL to={}", to);
+            } else {
+                log.warn("app.notification.api-key is empty; EMAIL not queued for to={}", to);
+            }
+            return false;
+        }
+        String email = to == null ? "" : to.trim();
+        if (!StringUtils.hasText(email) || !email.contains("@") || !StringUtils.hasText(body) || !StringUtils.hasText(subject)) {
+            return false;
+        }
+
+        Map<String, Object> payload = basePayload("EMAIL", email, body, subject, tag, idempotencyKey);
+        payload.put("senderName", properties.senderName());
+        if (StringUtils.hasText(properties.emailProvider())) {
+            payload.put("provider", properties.emailProvider().trim());
+        }
+        return post(payload, email, tag, "EMAIL");
+    }
+
+    private Map<String, Object> basePayload(
+            String type,
+            String to,
+            String body,
+            String subject,
+            String tag,
+            String idempotencyKey
+    ) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("type", type);
+        payload.put("to", to);
+        payload.put("body", body);
+        if (StringUtils.hasText(properties.client())) {
+            payload.put("client", properties.client().trim());
+        }
         if (StringUtils.hasText(subject)) {
             payload.put("subject", subject);
         }
@@ -61,10 +104,10 @@ public class SmsGatewayClient {
                     ? idempotencyKey
                     : idempotencyKey.substring(0, 100));
         }
-        if (StringUtils.hasText(properties.provider())) {
-            payload.put("provider", properties.provider().trim());
-        }
+        return payload;
+    }
 
+    private boolean post(Map<String, Object> payload, String to, String tag, String channel) {
         try {
             Map<?, ?> response = restClient.post()
                     .uri("/f1/queueNotification")
@@ -75,13 +118,14 @@ public class SmsGatewayClient {
                     .body(Map.class);
             boolean error = response != null && Boolean.TRUE.equals(response.get("error"));
             if (error) {
-                log.warn("SMS queue rejected to={} tag={} message={}", phone, tag, response.get("errorMessage"));
+                log.warn("{} queue rejected to={} tag={} message={}",
+                        channel, to, tag, response.get("errorMessage"));
                 return false;
             }
-            log.info("SMS queued remotely to={} tag={}", phone, tag);
+            log.info("{} queued remotely to={} tag={}", channel, to, tag);
             return true;
         } catch (Exception ex) {
-            log.warn("SMS queue failed to={} tag={}: {}", phone, tag, ex.getMessage());
+            log.warn("{} queue failed to={} tag={}: {}", channel, to, tag, ex.getMessage());
             return false;
         }
     }

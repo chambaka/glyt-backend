@@ -25,10 +25,18 @@ Customers only open the tracking page. They do not install an app.
 | `APP_PAYMENTS_SANDBOX` | `true` | `false` when CRDB live checkout is wired |
 | `CRDB_MERCHANT_ID` / `CRDB_ACCESS_KEY` / `CRDB_PROFILE_ID` | empty | values from the CRDB Lipa Hapa merchant pack |
 | `APP_PAYMENTS_CARD_PROCESSOR` | `CRDB_LIPA_HAPA` | keep unless CRDB assigns a different processor label |
+| `APP_NOTIFICATION_ENABLED` | `true` | `true` when chambaka-notification-service is reachable |
+| `APP_NOTIFICATION_BASE_URL` | `http://localhost:7575` | notification-service base URL (no trailing slash) |
+| `APP_NOTIFICATION_API_KEY` | empty | API key accepted by notification-service |
+| `APP_NOTIFICATION_SENDER_NAME` | `GOLYT` | From / sender display name |
+| `APP_NOTIFICATION_CLIENT` | `golyt` | calling app id stored on notification-service rows |
+| `APP_NOTIFICATION_SMS_PROVIDER` | empty | selected SMS: `beem`, `textify`, `log-sms` (empty → service default `beem`) |
+| `APP_NOTIFICATION_EMAIL_PROVIDER` | empty | client-selected relay: `sendgrid`, `ses` / `amazon-ses`, `mailgun`, `mailtrap` (empty → service default `mailtrap`) |
+| `APP_NOTIFICATION_POLL_INTERVAL_MS` | `15000` | outbox drain interval |
 
 Demo accounts are created only when the users table is empty and seeding is enabled. Password for all four is `Golyt#2026`. After the first start, sign in as `lead@golyt.co.tz`, change every password, then set `APP_SEED_ENABLED=false` and restart. Seeding does not run again once any user exists.
 
-Forgot-password sends an email reset code via the notification outbox (pilot may log delivery). With `APP_MAIL_EXPOSE_RESET_TOKEN=true` the API may also return the code for local testing.
+Forgot-password and other customer/staff emails are written to the notification outbox and drained to **chambaka-notification-service** (`POST /f1/queueNotification`, `type: EMAIL`) when `APP_NOTIFICATION_ENABLED=true` and `APP_NOTIFICATION_API_KEY` is set. Without those, rows are still marked sent as logged-only delivery. A scheduler polls every `APP_NOTIFICATION_POLL_INTERVAL_MS` (default 15s); Admin can also call process notifications. With `APP_MAIL_EXPOSE_RESET_TOKEN=true` the API may also return the reset code for local testing.
 
 ## Network
 
