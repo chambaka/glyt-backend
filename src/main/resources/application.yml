@@ -68,12 +68,25 @@ app:
     base-url: ${APP_NOTIFICATION_BASE_URL:http://localhost:7575}
     api-key: ${APP_NOTIFICATION_API_KEY:}
     sender-name: ${APP_NOTIFICATION_SENDER_NAME:GOLYT}
+    # Required EMAIL from address on queueNotification
+    from-email: ${APP_NOTIFICATION_FROM_EMAIL:info@golyt.co.tz}
     # Calling app id stored on notification-service rows
     client: ${APP_NOTIFICATION_CLIENT:golyt}
     # Passed as provider to notification-service SMS: beem|textify|log-sms
     sms-provider: ${APP_NOTIFICATION_SMS_PROVIDER:}
     # Passed as provider to notification-service EMAIL: sendgrid|ses|amazon-ses|mailgun|mailtrap|smtp|log-email
     email-provider: ${APP_NOTIFICATION_EMAIL_PROVIDER:}
+    # Required per-request credentials (encrypted at rest by notification-service)
+    sms-credentials:
+      api-key: ${APP_NOTIFICATION_SMS_API_KEY:}
+      secret-key: ${APP_NOTIFICATION_SMS_SECRET_KEY:}
+      api-url: ${APP_NOTIFICATION_SMS_API_URL:}
+    email-credentials:
+      username: ${APP_NOTIFICATION_EMAIL_USERNAME:}
+      password: ${APP_NOTIFICATION_EMAIL_PASSWORD:}
+      host: ${APP_NOTIFICATION_EMAIL_HOST:}
+      port: ${APP_NOTIFICATION_EMAIL_PORT:}
+      start-tls: ${APP_NOTIFICATION_EMAIL_START_TLS:}
     poll-interval-ms: ${APP_NOTIFICATION_POLL_INTERVAL_MS:15000}
   ops:
     overweight-kg: 20
@@ -106,14 +119,14 @@ management:
 
 logging:
   file:
-    name: ${LOG_PATH:logs}/golyt.log
+    name: ${LOG_PATH:/var/log/golyt}/${spring.application.name}.log
   exception-conversion-word: ex
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{correlationId:-}] [%X{userId:-}] %logger{36} - %msg%n%ex"
     file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{correlationId:-}] [%X{userId:-}] [%X{userRole:-}] %logger{50} - %msg%n%ex"
   logback:
     rollingpolicy:
-      file-name-pattern: ${LOG_PATH:logs}/golyt.%d{yyyy-MM-dd}.%i.log.gz
+      file-name-pattern: ${LOG_PATH:/var/log/golyt}/${spring.application.name}.%d{yyyy-MM-dd}.%i.log.gz
       max-file-size: 50MB
       max-history: 30
       total-size-cap: 2GB

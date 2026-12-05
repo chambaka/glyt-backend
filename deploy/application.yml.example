@@ -33,6 +33,16 @@ app:
     base-url: https://notification.example.com
     api-key: replace-me
     sender-name: GOLYT
+    from-email: info@golyt.co.tz
+    client: golyt
+    sms-provider: beem
+    email-provider: mailtrap
+    sms-credentials:
+      api-key: replace-me
+      secret-key: replace-me
+    email-credentials:
+      username: api
+      password: replace-me
   ops:
     public-base-url: https://golyt.example.com
     pickup-name: GoLyt Zanzibar desk

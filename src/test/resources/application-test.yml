@@ -39,7 +39,21 @@ app:
     base-url: http://localhost:7575
     api-key: ""
     sender-name: GOLYT
-    provider: ""
+    from-email: info@golyt.co.tz
+    client: golyt
+    sms-provider: ""
+    email-provider: ""
+    sms-credentials:
+      api-key: ""
+      secret-key: ""
+      api-url: ""
+    email-credentials:
+      username: ""
+      password: ""
+      host: ""
+      port: ""
+      start-tls: ""
+    poll-interval-ms: 15000
   ops:
     overweight-kg: 20
     uncollected-days: 2

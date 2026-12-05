@@ -68,7 +68,31 @@ public final class TestFixtures {
     }
 
     public static NotificationServiceProperties notificationDisabled() {
-        return new NotificationServiceProperties(false, "http://localhost:7575", "", "GOLYT", "golyt", "", "", 15_000L);
+        return notificationProps(false, "http://localhost:7575", "", "", "", null, null);
+    }
+
+    public static NotificationServiceProperties notificationProps(
+            boolean enabled,
+            String baseUrl,
+            String apiKey,
+            String smsProvider,
+            String emailProvider,
+            NotificationServiceProperties.SmsCredentials smsCredentials,
+            NotificationServiceProperties.EmailCredentials emailCredentials
+    ) {
+        return new NotificationServiceProperties(
+                enabled,
+                baseUrl,
+                apiKey,
+                "GOLYT",
+                "info@golyt.co.tz",
+                "golyt",
+                smsProvider,
+                emailProvider,
+                smsCredentials != null ? smsCredentials : new NotificationServiceProperties.SmsCredentials("sms-key", "sms-secret", ""),
+                emailCredentials != null ? emailCredentials : new NotificationServiceProperties.EmailCredentials("api", "mail-pass", "", "", ""),
+                15_000L
+        );
     }
 
     public static Location location(String code) {

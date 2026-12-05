@@ -7,8 +7,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import tz.co.chambaka.glyt.config.NotificationServiceProperties;
+import tz.co.chambaka.glyt.config.NotificationServiceProperties.EmailCredentials;
+import tz.co.chambaka.glyt.config.NotificationServiceProperties.SmsCredentials;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -44,12 +47,19 @@ public class SmsGatewayClient {
             return false;
         }
 
+        Map<String, Object> credentials = smsCredentialsPayload();
+        if (credentials.isEmpty()) {
+            log.warn("app.notification.sms-credentials is empty; SMS not queued for to={}", to);
+            return false;
+        }
+
         Map<String, Object> payload = basePayload("SMS", phone, body, subject, tag, idempotencyKey);
         payload.put("senderName", properties.senderName());
         payload.put("from", properties.senderName());
         if (StringUtils.hasText(properties.smsProvider())) {
             payload.put("provider", properties.smsProvider().trim());
         }
+        payload.put("credentials", credentials);
         return post(payload, phone, tag, "SMS");
     }
 
@@ -69,12 +79,24 @@ public class SmsGatewayClient {
         if (!StringUtils.hasText(email) || !email.contains("@") || !StringUtils.hasText(body) || !StringUtils.hasText(subject)) {
             return false;
         }
+        if (!StringUtils.hasText(properties.fromEmail()) || !properties.fromEmail().contains("@")) {
+            log.warn("app.notification.from-email is missing/invalid; EMAIL not queued for to={}", to);
+            return false;
+        }
+
+        Map<String, Object> credentials = emailCredentialsPayload();
+        if (credentials.isEmpty()) {
+            log.warn("app.notification.email-credentials is empty; EMAIL not queued for to={}", to);
+            return false;
+        }
 
         Map<String, Object> payload = basePayload("EMAIL", email, body, subject, tag, idempotencyKey);
+        payload.put("from", properties.fromEmail().trim());
         payload.put("senderName", properties.senderName());
         if (StringUtils.hasText(properties.emailProvider())) {
             payload.put("provider", properties.emailProvider().trim());
         }
+        payload.put("credentials", credentials);
         return post(payload, email, tag, "EMAIL");
     }
 
@@ -105,6 +127,59 @@ public class SmsGatewayClient {
                     : idempotencyKey.substring(0, 100));
         }
         return payload;
+    }
+
+    Map<String, Object> smsCredentialsPayload() {
+        SmsCredentials creds = properties.smsCredentials();
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (StringUtils.hasText(creds.apiKey())) {
+            map.put("apiKey", creds.apiKey().trim());
+        }
+        if (StringUtils.hasText(creds.secretKey())) {
+            map.put("secretKey", creds.secretKey().trim());
+        }
+        if (StringUtils.hasText(creds.apiUrl())) {
+            map.put("apiUrl", creds.apiUrl().trim());
+        }
+        if (map.isEmpty() && isLogProvider(properties.smsProvider(), "log-sms")) {
+            map.put("apiKey", "log");
+        }
+        return map;
+    }
+
+    Map<String, Object> emailCredentialsPayload() {
+        EmailCredentials creds = properties.emailCredentials();
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (StringUtils.hasText(creds.username())) {
+            map.put("username", creds.username().trim());
+        }
+        if (StringUtils.hasText(creds.password())) {
+            map.put("password", creds.password().trim());
+        }
+        if (StringUtils.hasText(creds.host())) {
+            map.put("host", creds.host().trim());
+        }
+        if (StringUtils.hasText(creds.port())) {
+            try {
+                map.put("port", Integer.parseInt(creds.port().trim()));
+            } catch (NumberFormatException ignored) {
+                log.warn("Ignoring invalid app.notification.email-credentials.port={}", creds.port());
+            }
+        }
+        if (StringUtils.hasText(creds.startTls())) {
+            map.put("startTls", Boolean.parseBoolean(creds.startTls().trim()));
+        }
+        if (map.isEmpty() && isLogProvider(properties.emailProvider(), "log-email")) {
+            map.put("password", "log");
+        }
+        return map;
+    }
+
+    private static boolean isLogProvider(String configured, String logId) {
+        if (!StringUtils.hasText(configured)) {
+            return false;
+        }
+        return logId.equals(configured.trim().toLowerCase(Locale.ROOT));
     }
 
     private boolean post(Map<String, Object> payload, String to, String tag, String channel) {

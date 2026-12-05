@@ -60,8 +60,8 @@ class SmsGatewayClientTest {
     }
 
     private SmsGatewayClient client(boolean enabled, String apiKey, String smsProvider) {
-        return new SmsGatewayClient(new NotificationServiceProperties(
-                enabled, baseUrl() + "/", apiKey, "GOLYT", "golyt", smsProvider, "", 15_000L));
+        return new SmsGatewayClient(TestFixtures.notificationProps(
+                enabled, baseUrl() + "/", apiKey, smsProvider, "", null, null));
     }
 
     private JsonNode sentJson() throws IOException {
@@ -97,15 +97,26 @@ class SmsGatewayClientTest {
     }
 
     @Test
+    void emptySmsCredentialsDoesNotCallTheNetwork() {
+        SmsGatewayClient noCreds = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "beem", "",
+                new NotificationServiceProperties.SmsCredentials("", "", ""),
+                null));
+        assertThat(noCreds.queueSms("+255712345678", "hello", null, null, null)).isFalse();
+        assertThat(calls.get()).isZero();
+    }
+
+    @Test
     void defaultsAreAppliedByNotificationProperties() {
-        NotificationServiceProperties defaults = new NotificationServiceProperties(true, " ", null, " ", null, null, null, 0);
+        NotificationServiceProperties defaults = new NotificationServiceProperties(
+                true, " ", null, " ", null, null, null, null, null, null, 0);
         assertThat(defaults.baseUrl()).isEqualTo("http://localhost:7575");
         assertThat(defaults.apiKey()).isEmpty();
         assertThat(defaults.senderName()).isEqualTo("GOLYT");
+        assertThat(defaults.fromEmail()).isEqualTo("info@golyt.co.tz");
         assertThat(defaults.client()).isEqualTo("golyt");
         assertThat(defaults.smsProvider()).isEmpty();
         assertThat(defaults.emailProvider()).isEmpty();
-        // The client constructs fine with a default base URL and short-circuits on the empty key.
         assertThat(new SmsGatewayClient(defaults).queueSms("0712345678", "hi", null, null, null)).isFalse();
     }
 
@@ -129,6 +140,8 @@ class SmsGatewayClientTest {
         assertThat(json.get("idempotencyKey").asText()).isEqualTo("idem-1");
         assertThat(json.get("provider").asText()).isEqualTo("textify");
         assertThat(json.get("client").asText()).isEqualTo("golyt");
+        assertThat(json.path("credentials").path("apiKey").asText()).isEqualTo("sms-key");
+        assertThat(json.path("credentials").path("secretKey").asText()).isEqualTo("sms-secret");
     }
 
     @Test
@@ -139,6 +152,7 @@ class SmsGatewayClientTest {
         assertThat(json.has("tag")).isFalse();
         assertThat(json.has("idempotencyKey")).isFalse();
         assertThat(json.has("provider")).isFalse();
+        assertThat(json.has("credentials")).isTrue();
     }
 
     @Test
@@ -172,8 +186,8 @@ class SmsGatewayClientTest {
     void unreachableGatewayReturnsFalse() {
         int port = server.getAddress().getPort();
         server.stop(0);
-        SmsGatewayClient dead = new SmsGatewayClient(
-                new NotificationServiceProperties(true, "http://127.0.0.1:" + port, "key", "GOLYT", "golyt", "", "", 15_000L));
+        SmsGatewayClient dead = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, "http://127.0.0.1:" + port, "key", "", "", null, null));
         assertThat(dead.queueSms("+255712345678", "hello", null, null, null)).isFalse();
     }
 
@@ -192,30 +206,38 @@ class SmsGatewayClientTest {
         JsonNode body = sentJson();
         assertThat(body.path("type").asText()).isEqualTo("EMAIL");
         assertThat(body.path("to").asText()).isEqualTo("traveller@example.com");
+        assertThat(body.path("from").asText()).isEqualTo("info@golyt.co.tz");
         assertThat(body.path("subject").asText()).isEqualTo("GoLyt password reset code");
         assertThat(body.path("body").asText()).contains("A7K3M");
         assertThat(body.path("tag").asText()).isEqualTo("GOLYT_PASSWORD_RESET");
         assertThat(body.path("idempotencyKey").asText()).isEqualTo("reset-1");
         assertThat(body.path("senderName").asText()).isEqualTo("GOLYT");
         assertThat(body.path("client").asText()).isEqualTo("golyt");
+        assertThat(body.path("credentials").path("password").asText()).isEqualTo("mail-pass");
+        assertThat(body.path("credentials").path("username").asText()).isEqualTo("api");
     }
 
     @Test
     void queueEmailUsesEmailProviderWhenConfigured() throws Exception {
-        SmsGatewayClient withEmailProvider = new SmsGatewayClient(new NotificationServiceProperties(
-                true, baseUrl(), "key", "GOLYT", "golyt", "beem", "smtp", 15_000L));
+        SmsGatewayClient withEmailProvider = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "beem", "smtp", null, null));
         assertThat(withEmailProvider.queueEmail("a@b.com", "Hi", "Body", null, null)).isTrue();
         assertThat(sentJson().path("provider").asText()).isEqualTo("smtp");
+        assertThat(sentJson().path("from").asText()).isEqualTo("info@golyt.co.tz");
         assertThat(sentJson().path("client").asText()).isEqualTo("golyt");
+        assertThat(sentJson().path("credentials").path("password").asText()).isEqualTo("mail-pass");
     }
 
     @Test
     void queueSmsUsesSmsProviderWhenConfigured() throws Exception {
-        SmsGatewayClient withSmsProvider = new SmsGatewayClient(new NotificationServiceProperties(
-                true, baseUrl(), "key", "GOLYT", "golyt", "log-sms", "mailtrap", 15_000L));
+        SmsGatewayClient withSmsProvider = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "log-sms", "mailtrap",
+                new NotificationServiceProperties.SmsCredentials("", "", ""),
+                null));
         assertThat(withSmsProvider.queueSms("+255712345678", "hello", null, null, null)).isTrue();
         assertThat(sentJson().path("provider").asText()).isEqualTo("log-sms");
         assertThat(sentJson().path("client").asText()).isEqualTo("golyt");
+        assertThat(sentJson().path("credentials").path("apiKey").asText()).isEqualTo("log");
     }
 
     @Test
@@ -224,6 +246,15 @@ class SmsGatewayClientTest {
         assertThat(enabled.queueEmail("not-an-email", "s", "b", null, null)).isFalse();
         assertThat(enabled.queueEmail("a@b.com", " ", "b", null, null)).isFalse();
         assertThat(enabled.queueEmail("a@b.com", "s", " ", null, null)).isFalse();
+        assertThat(calls.get()).isZero();
+    }
+
+    @Test
+    void emptyEmailCredentialsDoesNotCallTheNetwork() {
+        SmsGatewayClient noCreds = new SmsGatewayClient(TestFixtures.notificationProps(
+                true, baseUrl(), "key", "", "mailtrap", null,
+                new NotificationServiceProperties.EmailCredentials("", "", "", "", "")));
+        assertThat(noCreds.queueEmail("a@b.com", "Hi", "Body", null, null)).isFalse();
         assertThat(calls.get()).isZero();
     }
 }
