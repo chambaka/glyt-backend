@@ -92,9 +92,10 @@ app:
     overweight-kg: 20
     uncollected-days: 2
     public-base-url: http://localhost:8080
-    pickup-name: GoLyt Zanzibar desk
-    pickup-place: Abeid Amani Karume International Airport, arrivals hall
-    pickup-hours: "06:00–22:00 daily"
+    # Public track shows the booking hotel when available; these are fallbacks / support contact.
+    pickup-name: Zanzibar hotel on your booking
+    pickup-place: Hotel delivery — Zanzibar
+    pickup-hours: "Daily hotel delivery (confirm on your track link)"
     pickup-phone: "+255 777 000 111"
     pickup-whatsapp: "255777000111"
   seed:

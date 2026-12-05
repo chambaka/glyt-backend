@@ -114,7 +114,7 @@ public class PublicController {
                 <body>
                   <header>
                     <img src="/brand/logo.jpg" alt="GoLyt"/>
-                    <p>Luggage storage &amp; transfer</p>
+                    <p>Safari travel-light · Hotel delivery</p>
                   </header>
                   <main>
                     <section class="card">
@@ -126,7 +126,7 @@ public class PublicController {
                       <ol>%s</ol>
                     </section>
                     <section class="card">
-                      <strong style="color:var(--navy)">Zanzibar pickup</strong>
+                      <strong style="color:var(--navy)">Hotel delivery</strong>
                       <p>%s<br/>%s<br/>%s</p>
                       <p><a href="tel:%s">%s</a></p>
                     </section>

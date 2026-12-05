@@ -41,10 +41,10 @@ class PublicControllerTest {
     private static PublicTrack track(String code) {
         return new PublicTrack(
                 code,
-                "Ready for pickup",
+                "In transit to hotel",
                 "2026-11-13 09:00",
                 List.of(new TimelineStep("Received", true), new TimelineStep("Delivered", false)),
-                new PickupView("Desk <1>", "ZNZ & Co", "06:00-22:00", "+255777000111", "255777000111")
+                new PickupView("Hotel <Reef>", "ZNZ & Co", "06:00-22:00", "+255777000111", "255777000111")
         );
     }
 
@@ -69,8 +69,9 @@ class PublicControllerTest {
         assertThat(html)
                 .contains("<!DOCTYPE html>")
                 .contains("GL-&lt;1&gt;")
-                .contains("Ready for pickup")
-                .contains("Desk &lt;1&gt;")
+                .contains("In transit to hotel")
+                .contains("Hotel delivery")
+                .contains("Hotel &lt;Reef&gt;")
                 .contains("ZNZ &amp; Co")
                 .contains("tel:+255777000111")
                 .contains("<li class=\"done\"><span>✓</span>Received</li>")

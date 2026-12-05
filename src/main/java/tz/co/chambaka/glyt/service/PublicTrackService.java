@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Bag;
+import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Manifest;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
 import tz.co.chambaka.glyt.repo.BagRepository;
@@ -18,7 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * BRD v2 public five events (Finance Payment Completed is internal only):
+ * BRD public five events (Finance Payment Completed is internal only):
  * Collected → Departed → Received in Zanzibar → In Transit to Hotel → Delivered at Hotel.
  */
 @Service
@@ -55,14 +56,34 @@ public class PublicTrackService {
                 step("In Transit to Hotel", inTransit),
                 step("Delivered at Hotel", delivered)
         );
-        var ops = properties.ops();
         return new PublicTrack(
                 bag.getCode(),
                 bag.getStatus().customerLabel(),
                 FORMAT.format(bag.getUpdatedAt()),
                 timeline,
-                new PickupView(ops.pickupName(), ops.pickupPlace(), ops.pickupHours(), ops.pickupPhone(), ops.pickupWhatsapp())
+                deliveryView(bag)
         );
+    }
+
+    /**
+     * Customer-facing delivery details point at the Zanzibar hotel on the booking.
+     * Ops support phone/WhatsApp still come from configuration.
+     */
+    private PickupView deliveryView(Bag bag) {
+        var ops = properties.ops();
+        Booking booking = bag.getBooking();
+        String hotel = booking != null && booking.getZanzibarHotel() != null && !booking.getZanzibarHotel().isBlank()
+                ? booking.getZanzibarHotel().trim()
+                : null;
+        String name = hotel != null ? hotel : (ops.pickupName() != null && !ops.pickupName().isBlank()
+                ? ops.pickupName()
+                : "Zanzibar hotel on your booking");
+        String place = hotel != null
+                ? "Hotel delivery — Zanzibar"
+                : (ops.pickupPlace() != null && !ops.pickupPlace().isBlank()
+                        ? ops.pickupPlace()
+                        : "Delivered to the Zanzibar hotel named on your booking");
+        return new PickupView(name, place, ops.pickupHours(), ops.pickupPhone(), ops.pickupWhatsapp());
     }
 
     /**

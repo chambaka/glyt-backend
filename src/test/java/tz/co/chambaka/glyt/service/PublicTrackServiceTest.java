@@ -73,7 +73,8 @@ class PublicTrackServiceTest {
         // Collected + Departed (implied by ZNZ receipt) + Received
         assertThat(done(track)).isEqualTo(3);
         assertThat(track.timeline().get(3).done()).isFalse();
-        assertThat(track.pickup().name()).isEqualTo("Test desk");
+        assertThat(track.pickup().name()).isEqualTo("Hotel Z");
+        assertThat(track.pickup().place()).isEqualTo("Hotel delivery — Zanzibar");
     }
 
     @Test

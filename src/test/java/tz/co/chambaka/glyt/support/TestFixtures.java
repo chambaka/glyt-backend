@@ -29,9 +29,9 @@ public final class TestFixtures {
                         20,
                         2,
                         "http://localhost:8080",
-                        "Test desk",
-                        "Test place",
-                        "06:00–22:00",
+                        "Zanzibar hotel on your booking",
+                        "Hotel delivery — Zanzibar",
+                        "Daily hotel delivery",
                         "+255 777 000 111",
                         "255777000111"
                 ),
