@@ -83,8 +83,8 @@ public class SmsGatewayClient {
             log.warn("app.notification.from-email is missing/invalid; EMAIL not queued for to={}", to);
             return false;
         }
-        if (!StringUtils.hasText(properties.senderName())) {
-            log.warn("app.notification.sender-name is blank; EMAIL fromName not queued for to={}", to);
+        if (!StringUtils.hasText(properties.fromName())) {
+            log.warn("app.notification.from-name is blank; EMAIL not queued for to={}", to);
             return false;
         }
 
@@ -96,7 +96,7 @@ public class SmsGatewayClient {
 
         Map<String, Object> payload = basePayload("EMAIL", email, body, subject, tag, idempotencyKey);
         payload.put("from", properties.fromEmail().trim());
-        payload.put("fromName", properties.senderName().trim());
+        payload.put("fromName", properties.fromName().trim());
         if (StringUtils.hasText(properties.emailProvider())) {
             payload.put("provider", properties.emailProvider().trim());
         }

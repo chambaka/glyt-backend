@@ -109,11 +109,12 @@ class SmsGatewayClientTest {
     @Test
     void defaultsAreAppliedByNotificationProperties() {
         NotificationServiceProperties defaults = new NotificationServiceProperties(
-                true, " ", null, " ", null, null, null, null, null, null, 0);
+                true, " ", null, " ", null, null, null, null, null, null, null, 0);
         assertThat(defaults.baseUrl()).isEqualTo("http://localhost:7575");
         assertThat(defaults.apiKey()).isEmpty();
         assertThat(defaults.senderName()).isEqualTo("GOLYT");
         assertThat(defaults.fromEmail()).isEqualTo("info@golyt.co.tz");
+        assertThat(defaults.fromName()).isEqualTo("GoLyt");
         assertThat(defaults.client()).isEqualTo("golyt");
         assertThat(defaults.smsProvider()).isEmpty();
         assertThat(defaults.emailProvider()).isEmpty();
@@ -208,7 +209,7 @@ class SmsGatewayClientTest {
         assertThat(body.path("type").asText()).isEqualTo("EMAIL");
         assertThat(body.path("to").asText()).isEqualTo("traveller@example.com");
         assertThat(body.path("from").asText()).isEqualTo("info@golyt.co.tz");
-        assertThat(body.path("fromName").asText()).isEqualTo("GOLYT");
+        assertThat(body.path("fromName").asText()).isEqualTo("GoLyt");
         assertThat(body.has("senderName")).isFalse();
         assertThat(body.path("subject").asText()).isEqualTo("GoLyt password reset code");
         assertThat(body.path("body").asText()).contains("A7K3M");
@@ -226,7 +227,7 @@ class SmsGatewayClientTest {
         assertThat(withEmailProvider.queueEmail("a@b.com", "Hi", "Body", null, null)).isTrue();
         assertThat(sentJson().path("provider").asText()).isEqualTo("smtp");
         assertThat(sentJson().path("from").asText()).isEqualTo("info@golyt.co.tz");
-        assertThat(sentJson().path("fromName").asText()).isEqualTo("GOLYT");
+        assertThat(sentJson().path("fromName").asText()).isEqualTo("GoLyt");
         assertThat(sentJson().path("client").asText()).isEqualTo("golyt");
         assertThat(sentJson().path("credentials").path("password").asText()).isEqualTo("mail-pass");
     }

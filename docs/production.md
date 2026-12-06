@@ -28,8 +28,9 @@ Customers only open the tracking page. They do not install an app.
 | `APP_NOTIFICATION_ENABLED` | `true` | `true` when chambaka-notification-service is reachable |
 | `APP_NOTIFICATION_BASE_URL` | `http://localhost:7575` | notification-service base URL (no trailing slash) |
 | `APP_NOTIFICATION_API_KEY` | empty | API key accepted by notification-service |
-| `APP_NOTIFICATION_SENDER_NAME` | `GOLYT` | SMS `senderName` and EMAIL `fromName` (display name) |
+| `APP_NOTIFICATION_SENDER_NAME` | `GOLYT` | SMS `senderName` (source id) |
 | `APP_NOTIFICATION_FROM_EMAIL` | `info@golyt.co.tz` | EMAIL `from` address (required by notification-service) |
+| `APP_NOTIFICATION_FROM_NAME` | `GoLyt` | EMAIL `fromName` (display name) |
 | `APP_NOTIFICATION_CLIENT` | `golyt` | calling app id stored on notification-service rows |
 | `APP_NOTIFICATION_SMS_PROVIDER` | empty | selected SMS: `beem`, `textify`, `log-sms` (empty → service default `beem`) |
 | `APP_NOTIFICATION_SMS_API_KEY` / `APP_NOTIFICATION_SMS_SECRET_KEY` | empty | per-request SMS credentials (`secret` required for `beem`) |

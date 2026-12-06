@@ -86,6 +86,7 @@ public final class TestFixtures {
                 apiKey,
                 "GOLYT",
                 "info@golyt.co.tz",
+                "GoLyt",
                 "golyt",
                 smsProvider,
                 emailProvider,

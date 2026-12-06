@@ -40,6 +40,7 @@ app:
     api-key: ""
     sender-name: GOLYT
     from-email: info@golyt.co.tz
+    from-name: GoLyt
     client: golyt
     sms-provider: ""
     email-provider: ""

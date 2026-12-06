@@ -7,13 +7,12 @@ public record NotificationServiceProperties(
         boolean enabled,
         String baseUrl,
         String apiKey,
-        /**
-         * SMS {@code senderName} and EMAIL {@code fromName} (display name).
-         * Required by notification-service for both channels.
-         */
+        /** SMS {@code senderName} (source id). Required by notification-service for SMS. */
         String senderName,
         /** From address for EMAIL queues ({@code from}; required by notification-service). */
         String fromEmail,
+        /** EMAIL {@code fromName} (display name). Required by notification-service for EMAIL. */
+        String fromName,
         /** Calling app id sent as {@code client} (e.g. golyt). */
         String client,
         /** Optional SMS provider id (empty → service sms-default). */
@@ -39,6 +38,9 @@ public record NotificationServiceProperties(
         }
         if (fromEmail == null || fromEmail.isBlank()) {
             fromEmail = "info@golyt.co.tz";
+        }
+        if (fromName == null || fromName.isBlank()) {
+            fromName = "GoLyt";
         }
         if (client == null || client.isBlank()) {
             client = "golyt";

@@ -67,10 +67,12 @@ app:
     enabled: ${APP_NOTIFICATION_ENABLED:true}
     base-url: ${APP_NOTIFICATION_BASE_URL:http://localhost:7575}
     api-key: ${APP_NOTIFICATION_API_KEY:}
-    # SMS senderName + EMAIL fromName (display name)
+    # SMS senderName (source id)
     sender-name: ${APP_NOTIFICATION_SENDER_NAME:GOLYT}
     # Required EMAIL from address on queueNotification
     from-email: ${APP_NOTIFICATION_FROM_EMAIL:info@golyt.co.tz}
+    # EMAIL fromName (display name)
+    from-name: ${APP_NOTIFICATION_FROM_NAME:GoLyt}
     # Calling app id stored on notification-service rows
     client: ${APP_NOTIFICATION_CLIENT:golyt}
     # Passed as provider to notification-service SMS: beem|textify|log-sms
