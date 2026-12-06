@@ -23,6 +23,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAssignRateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCreateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCustomerView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerDashboardView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerProfileUpdateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentView;
@@ -166,6 +167,24 @@ public class PartnerService {
         partner.setWholesaleRateMinor(request.wholesaleRateMinor());
         if (request.currency() != null && !request.currency().isBlank()) {
             partner.setCurrency(request.currency().trim().toUpperCase(Locale.ROOT));
+        }
+        partners.save(partner);
+        return toView(partner);
+    }
+
+    @Transactional
+    public PartnerView updateProfile(PartnerProfileUpdateRequest request) {
+        Partner partner = auth.requirePartner();
+        partner.setDisplayName(Texts.required(request.displayName(), "Display name"));
+        partner.setContactPerson(Texts.required(request.contactPerson(), "Contact person"));
+        partner.setPhone(Texts.required(request.phone(), "Phone"));
+        String brand = request.brandPrimary() == null ? "" : request.brandPrimary().trim();
+        if (brand.isEmpty()) {
+            partner.setBrandPrimary(null);
+        } else if (!brand.matches("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Brand colour must be a hex value like #062B4F.");
+        } else {
+            partner.setBrandPrimary(brand);
         }
         partners.save(partner);
         return toView(partner);

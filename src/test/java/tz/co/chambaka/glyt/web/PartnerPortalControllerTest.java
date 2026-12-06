@@ -13,6 +13,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LoginRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAuthResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerBookingRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerProfileUpdateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
 
@@ -56,6 +57,14 @@ class PartnerPortalControllerTest {
     void meDelegates() {
         when(auth.me()).thenReturn(view);
         assertThat(controller.me()).isSameAs(view);
+    }
+
+    @Test
+    void updateMeDelegates() {
+        PartnerProfileUpdateRequest request = new PartnerProfileUpdateRequest(
+                "GoLyt Demo", "Fatma", "+255700000000", "#062B4F");
+        when(partners.updateProfile(request)).thenReturn(view);
+        assertThat(controller.updateMe(request)).isSameAs(view);
     }
 
     @Test

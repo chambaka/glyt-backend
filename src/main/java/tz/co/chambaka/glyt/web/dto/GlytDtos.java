@@ -741,6 +741,14 @@ public final class GlytDtos {
 
     public record PartnerAssignRateRequest(Long wholesaleRateMinor, String currency) {}
 
+    /** Partner self-service profile fields (email, referral code, and wholesale rate stay admin-managed). */
+    public record PartnerProfileUpdateRequest(
+            String displayName,
+            String contactPerson,
+            String phone,
+            String brandPrimary
+    ) {}
+
     public record PartnerView(
             long id,
             String legalName,

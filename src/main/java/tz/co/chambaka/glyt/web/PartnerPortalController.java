@@ -2,6 +2,7 @@ package tz.co.chambaka.glyt.web;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +17,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAuthResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerBookingRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCustomerView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerDashboardView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerProfileUpdateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentView;
@@ -58,6 +60,11 @@ public class PartnerPortalController {
     @GetMapping("/me")
     public PartnerView me() {
         return auth.me();
+    }
+
+    @PutMapping("/me")
+    public PartnerView updateMe(@RequestBody PartnerProfileUpdateRequest request) {
+        return partners.updateProfile(request);
     }
 
     @GetMapping("/dashboard")
