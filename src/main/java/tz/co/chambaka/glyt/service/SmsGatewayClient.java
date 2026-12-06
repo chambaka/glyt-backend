@@ -55,7 +55,6 @@ public class SmsGatewayClient {
 
         Map<String, Object> payload = basePayload("SMS", phone, body, subject, tag, idempotencyKey);
         payload.put("senderName", properties.senderName());
-        payload.put("from", properties.senderName());
         if (StringUtils.hasText(properties.smsProvider())) {
             payload.put("provider", properties.smsProvider().trim());
         }
@@ -64,7 +63,8 @@ public class SmsGatewayClient {
     }
 
     /**
-     * Queues an EMAIL on chambaka-notification-service. {@code subject} is required by the remote API.
+     * Queues an EMAIL on chambaka-notification-service.
+     * Remote API requires {@code subject}, {@code from}, and {@code fromName}.
      */
     public boolean queueEmail(String to, String subject, String body, String tag, String idempotencyKey) {
         if (!properties.canDispatch()) {
@@ -83,6 +83,10 @@ public class SmsGatewayClient {
             log.warn("app.notification.from-email is missing/invalid; EMAIL not queued for to={}", to);
             return false;
         }
+        if (!StringUtils.hasText(properties.senderName())) {
+            log.warn("app.notification.sender-name is blank; EMAIL fromName not queued for to={}", to);
+            return false;
+        }
 
         Map<String, Object> credentials = emailCredentialsPayload();
         if (credentials.isEmpty()) {
@@ -92,7 +96,7 @@ public class SmsGatewayClient {
 
         Map<String, Object> payload = basePayload("EMAIL", email, body, subject, tag, idempotencyKey);
         payload.put("from", properties.fromEmail().trim());
-        payload.put("senderName", properties.senderName());
+        payload.put("fromName", properties.senderName().trim());
         if (StringUtils.hasText(properties.emailProvider())) {
             payload.put("provider", properties.emailProvider().trim());
         }

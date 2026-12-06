@@ -7,8 +7,12 @@ public record NotificationServiceProperties(
         boolean enabled,
         String baseUrl,
         String apiKey,
+        /**
+         * SMS {@code senderName} and EMAIL {@code fromName} (display name).
+         * Required by notification-service for both channels.
+         */
         String senderName,
-        /** From address for EMAIL queues (required by notification-service). */
+        /** From address for EMAIL queues ({@code from}; required by notification-service). */
         String fromEmail,
         /** Calling app id sent as {@code client} (e.g. golyt). */
         String client,

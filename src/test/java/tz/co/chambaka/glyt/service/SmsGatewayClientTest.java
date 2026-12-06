@@ -134,7 +134,8 @@ class SmsGatewayClientTest {
         assertThat(json.get("to").asText()).isEqualTo("+255712345678");
         assertThat(json.get("body").asText()).isEqualTo("hello");
         assertThat(json.get("senderName").asText()).isEqualTo("GOLYT");
-        assertThat(json.get("from").asText()).isEqualTo("GOLYT");
+        assertThat(json.has("from")).isFalse();
+        assertThat(json.has("fromName")).isFalse();
         assertThat(json.get("subject").asText()).isEqualTo("Subject");
         assertThat(json.get("tag").asText()).isEqualTo("TAG");
         assertThat(json.get("idempotencyKey").asText()).isEqualTo("idem-1");
@@ -207,11 +208,12 @@ class SmsGatewayClientTest {
         assertThat(body.path("type").asText()).isEqualTo("EMAIL");
         assertThat(body.path("to").asText()).isEqualTo("traveller@example.com");
         assertThat(body.path("from").asText()).isEqualTo("info@golyt.co.tz");
+        assertThat(body.path("fromName").asText()).isEqualTo("GOLYT");
+        assertThat(body.has("senderName")).isFalse();
         assertThat(body.path("subject").asText()).isEqualTo("GoLyt password reset code");
         assertThat(body.path("body").asText()).contains("A7K3M");
         assertThat(body.path("tag").asText()).isEqualTo("GOLYT_PASSWORD_RESET");
         assertThat(body.path("idempotencyKey").asText()).isEqualTo("reset-1");
-        assertThat(body.path("senderName").asText()).isEqualTo("GOLYT");
         assertThat(body.path("client").asText()).isEqualTo("golyt");
         assertThat(body.path("credentials").path("password").asText()).isEqualTo("mail-pass");
         assertThat(body.path("credentials").path("username").asText()).isEqualTo("api");
@@ -224,6 +226,7 @@ class SmsGatewayClientTest {
         assertThat(withEmailProvider.queueEmail("a@b.com", "Hi", "Body", null, null)).isTrue();
         assertThat(sentJson().path("provider").asText()).isEqualTo("smtp");
         assertThat(sentJson().path("from").asText()).isEqualTo("info@golyt.co.tz");
+        assertThat(sentJson().path("fromName").asText()).isEqualTo("GOLYT");
         assertThat(sentJson().path("client").asText()).isEqualTo("golyt");
         assertThat(sentJson().path("credentials").path("password").asText()).isEqualTo("mail-pass");
     }

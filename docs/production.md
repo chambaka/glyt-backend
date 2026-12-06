@@ -28,7 +28,7 @@ Customers only open the tracking page. They do not install an app.
 | `APP_NOTIFICATION_ENABLED` | `true` | `true` when chambaka-notification-service is reachable |
 | `APP_NOTIFICATION_BASE_URL` | `http://localhost:7575` | notification-service base URL (no trailing slash) |
 | `APP_NOTIFICATION_API_KEY` | empty | API key accepted by notification-service |
-| `APP_NOTIFICATION_SENDER_NAME` | `GOLYT` | From / sender display name |
+| `APP_NOTIFICATION_SENDER_NAME` | `GOLYT` | SMS `senderName` and EMAIL `fromName` (display name) |
 | `APP_NOTIFICATION_FROM_EMAIL` | `info@golyt.co.tz` | EMAIL `from` address (required by notification-service) |
 | `APP_NOTIFICATION_CLIENT` | `golyt` | calling app id stored on notification-service rows |
 | `APP_NOTIFICATION_SMS_PROVIDER` | empty | selected SMS: `beem`, `textify`, `log-sms` (empty → service default `beem`) |
@@ -41,7 +41,7 @@ Customers only open the tracking page. They do not install an app.
 
 Demo accounts are created only when the users table is empty and seeding is enabled. Password for all four is `Golyt#2026`. After the first start, sign in as `lead@golyt.co.tz`, change every password, then set `APP_SEED_ENABLED=false` and restart. Seeding does not run again once any user exists.
 
-Forgot-password and other customer/staff emails are written to the notification outbox and drained to **chambaka-notification-service** (`POST /f1/queueNotification`, `type: EMAIL`) when `APP_NOTIFICATION_ENABLED=true`, `APP_NOTIFICATION_API_KEY` is set, and per-request credentials are configured (`APP_NOTIFICATION_EMAIL_PASSWORD` for SMTP / `APP_NOTIFICATION_SMS_*` for SMS). Each queue also sends `client=golyt`, `from`/`senderName`, and `credentials`. Without gateway settings, rows are still marked sent as logged-only delivery. A scheduler polls every `APP_NOTIFICATION_POLL_INTERVAL_MS` (default 15s); Admin can also call process notifications. With `APP_MAIL_EXPOSE_RESET_TOKEN=true` the API may also return the reset code for local testing. On the notification-service host, set matching `NOTIFICATION_API_KEY` and `NOTIFICATION_CREDENTIALS_KEY` (Base64 AES-256).
+Forgot-password and other customer/staff emails are written to the notification outbox and drained to **chambaka-notification-service** (`POST /f1/queueNotification`, `type: EMAIL`) when `APP_NOTIFICATION_ENABLED=true`, `APP_NOTIFICATION_API_KEY` is set, and per-request credentials are configured (`APP_NOTIFICATION_EMAIL_PASSWORD` for SMTP / `APP_NOTIFICATION_SMS_*` for SMS). Each EMAIL queue sends `client=golyt`, `from`, `fromName`, and `credentials`; SMS queues send `senderName` and `credentials`. Without gateway settings, rows are still marked sent as logged-only delivery. A scheduler polls every `APP_NOTIFICATION_POLL_INTERVAL_MS` (default 15s); Admin can also call process notifications. With `APP_MAIL_EXPOSE_RESET_TOKEN=true` the API may also return the reset code for local testing. On the notification-service host, set matching `NOTIFICATION_API_KEY` and `NOTIFICATION_CREDENTIALS_KEY` (Base64 AES-256).
 
 ## Network
 
