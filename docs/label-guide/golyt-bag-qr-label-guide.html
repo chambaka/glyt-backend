@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GoLyt Bag QR Label Printing Guide</title>
+  <link rel="stylesheet" href="guide-common.css" />
+</head>
+<body>
+
+  <section class="cover">
+    <div>
+      <div class="logo-plate"><img src="logo.png" alt="GoLyt" /></div>
+      <div class="route">Operations · Pre-printed bag labels</div>
+      <h1>Bag QR label printing guide</h1>
+      <p class="lede">
+        How to allocate unused bag codes, send QR artwork to a print shop, stick labels on bags,
+        and claim them into the GoLyt platform at KIA intake.
+      </p>
+      <ul class="cover-parts">
+        <li><b>01</b> What the QR contains</li>
+        <li><b>02</b> Allocate and download (ops console)</li>
+        <li><b>03</b> Print shop handoff</li>
+        <li><b>04</b> Stick and claim at KIA</li>
+        <li><b>05</b> Scan, tracking, and troubleshooting</li>
+      </ul>
+    </div>
+    <div class="cover-meta">
+      <div><div>Surfaces</div><div>Admin UI · Officer app · Print ZIP</div></div>
+      <div><div>Audience</div><div>Admin · KIA officers · Print vendor</div></div>
+    </div>
+  </section>
+
+  <section class="toc">
+    <div class="kicker">Overview</div>
+    <h2>End-to-end flow</h2>
+    <div class="flow">
+      <div class="step"><span class="n">1</span><b>Allocate</b>Admin creates unused codes</div>
+      <div class="step"><span class="n">2</span><b>ZIP</b>Download PNG QR files</div>
+      <div class="step"><span class="n">3</span><b>Print</b>External label printer</div>
+      <div class="step"><span class="n">4</span><b>Stick</b>Apply sticker to bag</div>
+      <div class="step"><span class="n">5</span><b>Claim</b>Scan at intake → live bag</div>
+    </div>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>Who does what</h3>
+        <ul>
+          <li><strong>Admin</strong> — allocate batches, download ZIP, void damaged stock</li>
+          <li><strong>Print shop</strong> — print one sticker per PNG (code readable + QR)</li>
+          <li><strong>KIA officer</strong> — stick unused label, scan it when registering the bag</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>What you do not do</h3>
+        <ul>
+          <li>Do not invent codes offline — only use allocated stock</li>
+          <li>Do not reuse a claimed or voided sticker</li>
+          <li>Do not put the public tracking token inside the printed QR</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>Why pre-print?</strong> Labels are ready before the passenger arrives. At intake the sticker
+      becomes the bag ID — no second “print after register” step for that bag.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 1 · Payload</div>
+    <h2>What information is in the QR?</h2>
+    <p>
+      Every bag QR (pre-printed or generated after register) encodes <strong>only</strong> the bag code
+      in this form:
+    </p>
+    <div class="pill-row">
+      <span class="pill">golyt:BG-000123</span>
+      <span class="pill ok">Bag code only</span>
+      <span class="pill warn">No personal data</span>
+    </div>
+    <table class="grid">
+      <thead>
+        <tr><th>Item</th><th>In the QR?</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Bag code (<code>BG-######</code>)</td>
+          <td>Yes</td>
+          <td>Prefix <code>golyt:</code> then the code</td>
+        </tr>
+        <tr>
+          <td>Customer name / phone / passport</td>
+          <td>No</td>
+          <td>Loaded from the platform after claim or staff lookup</td>
+        </tr>
+        <tr>
+          <td>Booking / trip history</td>
+          <td>No</td>
+          <td>One bag → one booking once claimed</td>
+        </tr>
+        <tr>
+          <td>Public tracking token</td>
+          <td>No</td>
+          <td>Tracking links are separate: <code>/track/{code}/{token}</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout warn">
+      <strong>Security.</strong> Anyone who can read the sticker sees the bag code. Staff APIs that return
+      full customer detail require a signed-in officer. Public tracking still needs the secret token from
+      the share link / SMS — not the sticker alone.
+    </div>
+    <h3>Human-readable print</h3>
+    <p>
+      Each ZIP file is named <code>BG-000123.png</code>. Ask the printer to also print the same code
+      in large text under or beside the QR so officers can type it if the camera fails.
+    </p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 2 · Ops console</div>
+    <h2>Allocate a print batch</h2>
+    <ol>
+      <li>Sign in to the <strong>ops console</strong> as <code>ADMIN</code>.</li>
+      <li>Open <strong>Operations &amp; Logistics → Bag labels</strong>.</li>
+      <li>Enter how many stickers you need (1–500) → <strong>Allocate labels</strong>.</li>
+      <li>Click <strong>Download ZIP</strong> (or Download last ZIP) for that batch.</li>
+    </ol>
+    <div class="info-card">
+      <h3>What the ZIP contains</h3>
+      <ul>
+        <li>One PNG per code, e.g. <code>BG-000041.png</code>, <code>BG-000042.png</code>, …</li>
+        <li>Each PNG is a QR encoding <code>golyt:BG-…</code> (320×320 px artwork)</li>
+        <li>Batch id groups the allocate call — keep the ZIP filename / batch id with the print order</li>
+      </ul>
+    </div>
+    <div class="callout ok">
+      <strong>Code pool.</strong> Pre-printed codes use the same <code>BG-######</code> sequence as live bags.
+      Allocating reserves those numbers as <code>UNUSED</code> until claimed or voided.
+    </div>
+    <h3>Void damaged or lost stickers</h3>
+    <p>
+      On Bag labels, filter <strong>Unused</strong>, find the code, click <strong>Void</strong>.
+      Voided codes cannot be claimed at intake. Do not ship voided stickers to the desk.
+    </p>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 3 · Print shop</div>
+    <h2>Sending files to the printer</h2>
+    <ol>
+      <li>Send the ZIP (or unzipped PNG folder) with this brief.</li>
+      <li>Request durable baggage tags / stickers suitable for suitcase handles or faces.</li>
+      <li>Print <strong>one physical label per PNG</strong> — do not duplicate the same file onto many stickers.</li>
+      <li>Include human-readable code matching the filename (without <code>.png</code>).</li>
+      <li>Return labels sorted by code or keep them in ZIP order for stock control.</li>
+    </ol>
+    <table class="grid">
+      <thead>
+        <tr><th>Spec</th><th>Recommendation</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Artwork</td>
+          <td>PNG from GoLyt ZIP; keep square QR, adequate quiet zone</td>
+        </tr>
+        <tr>
+          <td>Size</td>
+          <td>Large enough for phone cameras at arm’s length (typically ≥ 25–30 mm QR side)</td>
+        </tr>
+        <tr>
+          <td>Material</td>
+          <td>Weather-resistant adhesive or hang-tag; survive belt / trolley handling</td>
+        </tr>
+        <tr>
+          <td>Text</td>
+          <td>Print <code>BG-######</code> clearly; optional small “GoLyt” mark</td>
+        </tr>
+        <tr>
+          <td>Quantity check</td>
+          <td>Count returned stickers vs ZIP file count before issuing to KIA</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout err">
+      <strong>Never</strong> regenerate QRs in third-party software from guessed codes.
+      Only print files exported from GoLyt allocate.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 4 · KIA intake</div>
+    <h2>Using stickers on bags and in the app</h2>
+    <ol>
+      <li>Confirm the booking is <code>OPEN</code> (paid / confirmed).</li>
+      <li>Take an <strong>unused</strong> sticker from stock and apply it to the physical bag.</li>
+      <li>In the officer app: open the booking → <strong>Add bag</strong>.</li>
+      <li>Under <strong>Bag label</strong>, tap <strong>Scan</strong> and scan the sticker (or type the code).</li>
+      <li>App accepts only <code>UNUSED_LABEL</code>. Fill bag details → <strong>Register bag</strong>.</li>
+      <li>The bag is created with that <code>BG-…</code> code. Continue photos, receive, seal as usual.</li>
+    </ol>
+    <div class="pill-row">
+      <span class="pill">Scan required</span>
+      <span class="pill ok">labelCode on create</span>
+      <span class="pill warn">OPEN booking only</span>
+    </div>
+    <div class="two-col">
+      <div class="info-card">
+        <h3>After claim</h3>
+        <ul>
+          <li>Label status → <code>CLAIMED</code></li>
+          <li>Bag appears in Bags search / Scan like any other bag</li>
+          <li>You can still open the bag and reprint the same QR from the app if needed</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>Scan elsewhere</h3>
+        <ul>
+          <li>Home <strong>Scan</strong> tab opens a <em>registered</em> bag</li>
+          <li>Unused stickers are claimed only from <strong>Add bag</strong> intake</li>
+          <li>Scanning an unused sticker on the Scan tab will not open a bag</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn">
+      <strong>Stick before claim.</strong> Prefer applying the physical label first, then scanning it,
+      so the code on the bag always matches the system.
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="kicker">Part 5 · Platform</div>
+    <h2>How labels work across GoLyt</h2>
+    <table class="grid">
+      <thead>
+        <tr><th>Surface</th><th>Role of the QR / code</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Ops console · Bag labels</td>
+          <td>Allocate, ZIP download, void unused stock</td>
+        </tr>
+        <tr>
+          <td>Officer app · Add bag</td>
+          <td>Scan unused sticker → claim onto booking</td>
+        </tr>
+        <tr>
+          <td>Officer app · Scan / Bags</td>
+          <td>Look up a <em>live</em> bag by code after claim</td>
+        </tr>
+        <tr>
+          <td>Customer track link</td>
+          <td>Separate URL with token; not printed in the bag QR</td>
+        </tr>
+        <tr>
+          <td>Website / SMS share</td>
+          <td>Uses tracking URL from registration messages</td>
+        </tr>
+      </tbody>
+    </table>
+    <h3>Troubleshooting</h3>
+    <table class="grid">
+      <thead>
+        <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>“Unused bag label not found”</td>
+          <td>Code never allocated, already voided, or mistyped</td>
+          <td>Check Bag labels list; allocate fresh stock if needed</td>
+        </tr>
+        <tr>
+          <td>“Already been claimed”</td>
+          <td>Sticker reused or scanned twice</td>
+          <td>Use a new unused sticker; find existing bag by code</td>
+        </tr>
+        <tr>
+          <td>“Already registered as a bag”</td>
+          <td>Scanned a live bag QR on the intake label step</td>
+          <td>Scan an unused stock sticker instead</td>
+        </tr>
+        <tr>
+          <td>QR unreadable</td>
+          <td>Print quality / size / damage</td>
+          <td>Type the human-readable code; void bad stickers</td>
+        </tr>
+        <tr>
+          <td>Cannot add bag</td>
+          <td>Booking not <code>OPEN</code></td>
+          <td>Complete payment / confirmation first</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="checklist">
+      <li>Batch allocated and ZIP archived with print order date</li>
+      <li>Printer brief includes one-sticker-per-file and readable code</li>
+      <li>Returned count matches ZIP; damaged units voided in console</li>
+      <li>KIA stock box labelled with batch / date range</li>
+      <li>Officers trained: Scan on Add bag, not only home Scan tab</li>
+    </ul>
+    <div class="footer-note">
+      GoLyt · Bag QR label printing guide · Regenerate from
+      <code>docs/label-guide/golyt-bag-qr-label-guide.html</code>
+    </div>
+  </section>
+
+</body>
+</html>

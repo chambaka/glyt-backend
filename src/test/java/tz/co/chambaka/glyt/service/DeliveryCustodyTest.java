@@ -44,6 +44,7 @@ class DeliveryCustodyTest {
     @MockitoBean CodeGenerator codes;
     @MockitoBean IntakeTopUpService topUps;
     @MockitoBean PhotoService photos;
+    @MockitoBean BagLabelService bagLabels;
     Bag bag;
     UserAccount driver;
     UserAccount officer;
