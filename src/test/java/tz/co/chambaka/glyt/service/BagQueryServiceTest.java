@@ -135,7 +135,7 @@ class BagQueryServiceTest {
 
     @Test
     void searchWithTermUsesLowercaseLikePattern() {
-        when(bags.search("%jane%", PageRequest.of(0, 40))).thenReturn(List.of(
+        when(bags.search("%jane%", PageRequest.of(0, 80))).thenReturn(List.of(
                 ServiceTestData.bag(1L, BagStatus.BOOKED), ServiceTestData.bag(2L, BagStatus.READY)));
         List<BagSummary> result = service.search("  JANE ");
         assertThat(result).extracting(BagSummary::code).containsExactly("GL-1", "GL-2");
