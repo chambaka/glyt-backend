@@ -49,9 +49,9 @@ class BagLabelControllerTest {
     }
 
     @Test
-    void zipReturnsAttachment() {
+    void downloadReturnsAttachment() {
         when(labels.zipBatch("batch")).thenReturn(new byte[]{9});
-        ResponseEntity<byte[]> response = controller.zip("batch");
+        ResponseEntity<byte[]> response = controller.download("batch");
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getFirst("Content-Disposition")).contains("bag-labels-batch.zip");
         assertThat(response.getBody()).containsExactly(9);

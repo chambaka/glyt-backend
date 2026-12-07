@@ -45,12 +45,13 @@ public class BagLabelController {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(labels.png(code));
     }
 
-    @GetMapping("/batches/{batchId}/zip")
-    public ResponseEntity<byte[]> zip(@PathVariable String batchId) {
+    @GetMapping("/batches/{batchId}/download")
+    public ResponseEntity<byte[]> download(@PathVariable String batchId) {
         byte[] body = labels.zipBatch(batchId);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"bag-labels-" + batchId + ".zip\"")
-                .contentType(MediaType.parseMediaType("application/zip"))
+                // octet-stream avoids some reverse-proxy / WAF rules that block application/zip paths.
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(body);
     }
 
