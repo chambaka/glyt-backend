@@ -54,14 +54,21 @@ class BagControllerTest {
     @Test
     void searchDelegatesQuery() {
         List<BagSummary> rows = List.of(mock(BagSummary.class));
-        when(queries.search("GL-1")).thenReturn(rows);
-        assertThat(controller.search("GL-1")).isSameAs(rows);
+        when(queries.search("GL-1", null)).thenReturn(rows);
+        assertThat(controller.search("GL-1", null)).isSameAs(rows);
     }
 
     @Test
     void searchAllowsNullQuery() {
-        when(queries.search(null)).thenReturn(List.of());
-        assertThat(controller.search(null)).isEmpty();
+        when(queries.search(null, null)).thenReturn(List.of());
+        assertThat(controller.search(null, null)).isEmpty();
+    }
+
+    @Test
+    void searchDelegatesStatusFilter() {
+        List<BagSummary> rows = List.of(mock(BagSummary.class));
+        when(queries.search(null, "READY")).thenReturn(rows);
+        assertThat(controller.search(null, "READY")).isSameAs(rows);
     }
 
     @Test

@@ -359,6 +359,107 @@ public final class GlytDtos {
             List<AlertView> alerts
     ) {}
 
+    public record CommandCentreView(
+            String period,
+            String from,
+            String to,
+            String asOf,
+            String dataFreshness,
+            String route,
+            Long partnerId,
+            CommercialKpis commercial,
+            FinanceCashKpis finance,
+            List<PipelineStage> pipeline,
+            long activeCustody,
+            long deliveredExcluded,
+            OpsKpis operations,
+            List<DepartmentCard> departments,
+            List<ActionItem> actionCentre,
+            IntegrityKpis integrity,
+            List<PartnerPeriodRow> partners
+    ) {}
+
+    public record CommercialKpis(
+            long salesVolume,
+            long salesValueMinor,
+            long recognizedRevenueMinor,
+            long customersCount,
+            long cancelledBookings,
+            String currency,
+            List<ChannelSplit> channelSplit,
+            Double salesGrowthRate,
+            Double revenueGrowthRate
+    ) {}
+
+    public record ChannelSplit(String channel, long bookings, long revenueMinor) {}
+
+    public record FinanceCashKpis(
+            long collectionsMinor,
+            long refundsMinor,
+            long supplierPaidMinor,
+            long contributionMinor,
+            String currency,
+            String basis
+    ) {}
+
+    public record PipelineStage(String key, String label, long count) {}
+
+    public record OpsKpis(
+            long deliveriesCompleted,
+            long deliveriesFailed,
+            long openExceptions,
+            long overdueExceptions,
+            Double slaCompliancePercent
+    ) {}
+
+    public record DepartmentCard(
+            String key,
+            String label,
+            long primaryCount,
+            String primaryLabel,
+            long secondaryCount,
+            String secondaryLabel,
+            String deepLink
+    ) {}
+
+    public record ActionItem(
+            String id,
+            String category,
+            String title,
+            String priority,
+            String owner,
+            String createdAt,
+            String dueAt,
+            boolean overdue,
+            long ageHours,
+            String deepLink
+    ) {}
+
+    public record IntegrityKpis(
+            long geofenceFailures,
+            long locationOverrides,
+            long recentInvalidEvents
+    ) {}
+
+    public record PartnerPeriodRow(
+            long partnerId,
+            String partnerName,
+            long bookings,
+            long paidBookings,
+            long revenueMinor,
+            long openIssues
+    ) {}
+
+    public record SearchHit(
+            String type,
+            String id,
+            String title,
+            String subtitle,
+            String deepLink
+    ) {}
+
+    public record SearchResults(String query, List<SearchHit> hits) {}
+
     public record TimelineStep(String label, boolean done) {}
 
     public record PickupView(String name, String place, String hours, String phone, String whatsapp) {}

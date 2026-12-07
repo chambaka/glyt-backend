@@ -75,12 +75,36 @@ public class BagQueryService {
 
     @Transactional(readOnly = true)
     public List<BagSummary> search(String q) {
+        return search(q, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BagSummary> search(String q, String status) {
         staff.requireStaff();
+        BagStatus statusFilter = parseStatus(status);
         String term = q == null ? "" : q.trim().toLowerCase();
+        if (statusFilter != null && term.isEmpty()) {
+            return bags.findByStatus(statusFilter).stream().map(this::summary).toList();
+        }
         if (term.isEmpty()) {
             return bags.findTop12ByOrderByUpdatedAtDesc().stream().map(this::summary).toList();
         }
-        return bags.search("%" + term + "%", PageRequest.of(0, 40)).stream().map(this::summary).toList();
+        return bags.search("%" + term + "%", PageRequest.of(0, 80)).stream()
+                .filter(bag -> statusFilter == null || bag.getStatus() == statusFilter)
+                .limit(40)
+                .map(this::summary)
+                .toList();
+    }
+
+    private static BagStatus parseStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        try {
+            return BagStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown bag status filter.");
+        }
     }
 
     public BagDetail toDetail(Bag bag) {

@@ -56,8 +56,11 @@ public class BagController {
     }
 
     @GetMapping
-    public List<BagSummary> search(@RequestParam(required = false) String q) {
-        return queries.search(q);
+    public List<BagSummary> search(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String status
+    ) {
+        return queries.search(q, status);
     }
 
     @PostMapping

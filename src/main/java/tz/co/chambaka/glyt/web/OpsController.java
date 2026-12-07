@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.AirlineService;
+import tz.co.chambaka.glyt.service.CommandCentreService;
 import tz.co.chambaka.glyt.service.DashboardService;
 import tz.co.chambaka.glyt.service.ExceptionService;
+import tz.co.chambaka.glyt.service.UniversalSearchService;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.KnownTourOperatorService;
@@ -40,7 +42,9 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorEnsure;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.AuditView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.CommandCentreView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.DashboardView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.SearchResults;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionUpdateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ExceptionView;
@@ -69,6 +73,8 @@ import java.util.Map;
 public class OpsController {
 
     private final DashboardService dashboard;
+    private final CommandCentreService commandCentre;
+    private final UniversalSearchService search;
     private final StorageService storage;
     private final ExceptionService exceptions;
     private final ReportService reports;
@@ -84,6 +90,8 @@ public class OpsController {
 
     public OpsController(
             DashboardService dashboard,
+            CommandCentreService commandCentre,
+            UniversalSearchService search,
             StorageService storage,
             ExceptionService exceptions,
             ReportService reports,
@@ -98,6 +106,8 @@ public class OpsController {
             PricingSettingsService pricing
     ) {
         this.dashboard = dashboard;
+        this.commandCentre = commandCentre;
+        this.search = search;
         this.storage = storage;
         this.exceptions = exceptions;
         this.reports = reports;
@@ -116,6 +126,22 @@ public class OpsController {
     public DashboardView dashboard() {
         staff.requireStaff();
         return dashboard.load();
+    }
+
+    @GetMapping("/command-centre")
+    public CommandCentreView commandCentre(
+            @RequestParam(required = false, defaultValue = "TODAY") String period,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String route,
+            @RequestParam(required = false) Long partnerId
+    ) {
+        return commandCentre.load(period, from, to, route, partnerId);
+    }
+
+    @GetMapping("/search")
+    public SearchResults search(@RequestParam String q) {
+        return search.search(q);
     }
 
     @GetMapping("/workload")

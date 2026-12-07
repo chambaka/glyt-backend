@@ -11,8 +11,10 @@ import org.springframework.http.ResponseEntity;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.AirlineService;
+import tz.co.chambaka.glyt.service.CommandCentreService;
 import tz.co.chambaka.glyt.service.DashboardService;
 import tz.co.chambaka.glyt.service.ExceptionService;
+import tz.co.chambaka.glyt.service.UniversalSearchService;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.KnownTourOperatorService;
@@ -72,6 +74,10 @@ class OpsControllerTest {
 
     @Mock
     DashboardService dashboard;
+    @Mock
+    CommandCentreService commandCentre;
+    @Mock
+    UniversalSearchService search;
     @Mock
     StorageService storage;
     @Mock
