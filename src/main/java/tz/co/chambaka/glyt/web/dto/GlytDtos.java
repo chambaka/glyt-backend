@@ -81,7 +81,33 @@ public final class GlytDtos {
             String originalAirlineTag
     ) {}
 
-    public record CreateBagRequest(Long bookingId, BagInput bag) {}
+    public record CreateBagRequest(Long bookingId, BagInput bag, String labelCode) {
+        public CreateBagRequest(Long bookingId, BagInput bag) {
+            this(bookingId, bag, null);
+        }
+    }
+
+    public record AllocateBagLabelsRequest(Integer count) {}
+
+    public record BagLabelView(
+            long id,
+            String code,
+            String batchId,
+            String status,
+            String createdAt,
+            Long createdBy,
+            String claimedAt,
+            Long claimedBagId
+    ) {}
+
+    public record BagLabelBatchView(
+            String batchId,
+            int count,
+            List<String> codes,
+            List<BagLabelView> labels
+    ) {}
+
+    public record QrResolveResult(String type, String code, BagDetail bag) {}
 
     public interface Located {
         Double latitude();

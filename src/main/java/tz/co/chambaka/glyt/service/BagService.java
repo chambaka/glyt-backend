@@ -71,6 +71,7 @@ public class BagService {
     private final NotificationService notifications;
     private final GeofenceService geo;
     private final IntakeTopUpService intakeTopUps;
+    private final BagLabelService bagLabels;
 
     public BagService(
             BagRepository bags,
@@ -90,7 +91,9 @@ public class BagService {
             BagQueryService queries,
             AppProperties properties,
             NotificationService notifications,
-            IntakeTopUpService intakeTopUps, GeofenceService geo
+            IntakeTopUpService intakeTopUps,
+            GeofenceService geo,
+            BagLabelService bagLabels
     ) {
         this.geo = geo;
         this.bags = bags;
@@ -111,6 +114,7 @@ public class BagService {
         this.properties = properties;
         this.notifications = notifications;
         this.intakeTopUps = intakeTopUps;
+        this.bagLabels = bagLabels;
     }
 
     @Transactional
@@ -142,8 +146,12 @@ public class BagService {
                 }
             }
         }
+        boolean claimingLabel = request.labelCode() != null && !request.labelCode().isBlank();
+        String code = claimingLabel
+                ? bagLabels.claimUnused(request.labelCode())
+                : codes.next("bag", "BG-", 6);
         Bag bag = new Bag();
-        bag.setCode(codes.next("bag", "BG-", 6));
+        bag.setCode(code);
         bag.setCustomer(booking.getCustomer());
         bag.setBooking(booking);
         applyBagFields(bag, request.bag());
@@ -152,6 +160,9 @@ public class BagService {
         bag.setCurrentLocation("KIA");
         bag.setUpdatedAt(Instant.now());
         bags.save(bag);
+        if (claimingLabel) {
+            bagLabels.attachBag(code, bag.getId());
+        }
         TrackingToken token = new TrackingToken();
         token.setBag(bag);
         token.setToken(HexFormat.of().formatHex(RANDOM.generateSeed(18)));

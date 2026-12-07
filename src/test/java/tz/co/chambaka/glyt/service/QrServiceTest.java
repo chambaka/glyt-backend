@@ -7,11 +7,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import tz.co.chambaka.glyt.domain.Bag;
+import tz.co.chambaka.glyt.domain.BagLabel;
+import tz.co.chambaka.glyt.domain.enums.BagLabelStatus;
 import tz.co.chambaka.glyt.domain.enums.BagStatus;
+import tz.co.chambaka.glyt.repo.BagLabelRepository;
 import tz.co.chambaka.glyt.repo.BagRepository;
 import tz.co.chambaka.glyt.support.ServiceTestData;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BagDetail;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.QrResolveResult;
 
 import java.util.Optional;
 
@@ -25,6 +29,7 @@ class QrServiceTest {
 
     @Mock BagRepository bags;
     @Mock BagQueryService queries;
+    @Mock BagLabelRepository labels;
     @InjectMocks QrService service;
 
     @Test
@@ -81,5 +86,38 @@ class QrServiceTest {
         BagDetail detail = mock(BagDetail.class);
         when(queries.byCode("httpcode")).thenReturn(detail);
         assertThat(service.scan("httpcode")).isSameAs(detail);
+    }
+
+    @Test
+    void resolveReturnsBagWhenRegistered() {
+        BagDetail detail = mock(BagDetail.class);
+        when(queries.byCode("BG-1")).thenReturn(detail);
+        QrResolveResult result = service.resolve("golyt:BG-1");
+        assertThat(result.type()).isEqualTo("BAG");
+        assertThat(result.code()).isEqualTo("BG-1");
+        assertThat(result.bag()).isSameAs(detail);
+    }
+
+    @Test
+    void resolveReturnsUnusedLabel() {
+        when(queries.byCode("BG-2")).thenThrow(new ApiException(HttpStatus.NOT_FOUND, "Bag was not found."));
+        BagLabel label = new BagLabel();
+        label.setCode("BG-2");
+        label.setStatus(BagLabelStatus.UNUSED);
+        when(labels.findByCodeIgnoreCase("BG-2")).thenReturn(Optional.of(label));
+
+        QrResolveResult result = service.resolve("BG-2");
+        assertThat(result.type()).isEqualTo("UNUSED_LABEL");
+        assertThat(result.code()).isEqualTo("BG-2");
+        assertThat(result.bag()).isNull();
+    }
+
+    @Test
+    void resolveReturnsUnknown() {
+        when(queries.byCode("NOPE")).thenThrow(new ApiException(HttpStatus.NOT_FOUND, "Bag was not found."));
+        when(labels.findByCodeIgnoreCase("NOPE")).thenReturn(Optional.empty());
+        QrResolveResult result = service.resolve("NOPE");
+        assertThat(result.type()).isEqualTo("UNKNOWN");
+        assertThat(result.code()).isEqualTo("NOPE");
     }
 }

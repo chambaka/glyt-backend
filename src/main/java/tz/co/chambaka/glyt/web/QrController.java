@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tz.co.chambaka.glyt.service.QrService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BagDetail;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.QrResolveResult;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ScanRequest;
 
 @RestController
@@ -21,5 +22,10 @@ public class QrController {
     @PostMapping("/scan")
     public BagDetail scan(@RequestBody ScanRequest request) {
         return qr.scan(request.code());
+    }
+
+    @PostMapping("/resolve")
+    public QrResolveResult resolve(@RequestBody ScanRequest request) {
+        return qr.resolve(request.code());
     }
 }

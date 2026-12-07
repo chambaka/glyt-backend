@@ -82,6 +82,7 @@ class BagServiceTest {
     @Mock ExceptionService exceptions;
     @Mock BagQueryService queries;
     @Mock NotificationService notifications;
+    @Mock BagLabelService bagLabels;
 
     private BagService service;
     private UserAccount actor;
@@ -95,7 +96,7 @@ class BagServiceTest {
                 mock(tz.co.chambaka.glyt.repo.PaymentTransactionRepository.class), new com.fasterxml.jackson.databind.ObjectMapper());
         service = new BagService(bags, bookings, seals, trackingTokens, photos, storage, manifestBags, custodyEvents,
                 auditLogs, baggageExceptions, staff, journal, codes, exceptions, queries, TestFixtures.appProperties(),
-                notifications, intake, mock(GeofenceService.class));
+                notifications, intake, mock(GeofenceService.class), bagLabels);
         actor = TestFixtures.staff(Role.KIA_OFFICER, "KIA");
         detail = mock(BagDetail.class);
         when(staff.account()).thenReturn(actor);
@@ -172,6 +173,33 @@ class BagServiceTest {
         assertThat(token.getValue().getBag()).isSameAs(bag);
         assertThat(bag.getTracking()).isSameAs(token.getValue());
         verify(journal).audit(bag, actor, "KIA", "bag registered", null, "BG-000001");
+        verify(bagLabels, never()).claimUnused(anyString());
+    }
+
+    @Test
+    void createClaimsPrePrintedLabelCode() {
+        openBooking();
+        when(bagLabels.claimUnused("BG-000042")).thenReturn("BG-000042");
+        when(bags.save(any(Bag.class))).thenAnswer(ServiceTestData.assignId(7L));
+
+        BagDetail result = service.create(new CreateBagRequest(1L, input(), "BG-000042"));
+
+        assertThat(result).isSameAs(detail);
+        ArgumentCaptor<Bag> saved = ArgumentCaptor.forClass(Bag.class);
+        verify(bags).save(saved.capture());
+        assertThat(saved.getValue().getCode()).isEqualTo("BG-000042");
+        verify(codes, never()).next(anyString(), anyString(), org.mockito.ArgumentMatchers.anyInt());
+        verify(bagLabels).claimUnused("BG-000042");
+        verify(bagLabels).attachBag("BG-000042", 7L);
+    }
+
+    @Test
+    void createPropagatesLabelClaimFailure() {
+        openBooking();
+        when(bagLabels.claimUnused("BG-USED")).thenThrow(new ApiException(HttpStatus.BAD_REQUEST, "already been claimed"));
+        api(() -> service.create(new CreateBagRequest(1L, input(), "BG-USED")),
+                HttpStatus.BAD_REQUEST, "already been claimed");
+        verify(bags, never()).save(any());
     }
 
     @Test
