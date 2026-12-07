@@ -53,6 +53,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.MessageResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LocationWrite;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PricingConfigView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PricingConfigWrite;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.ReportsAnalyticsView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ResolveRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageAdminView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.StorageSlot;
@@ -365,6 +366,15 @@ public class OpsController {
     public ExceptionView resolve(@PathVariable Long id, @RequestBody ResolveRequest request) {
         staff.requireStaff();
         return exceptions.resolve(id, request.notes());
+    }
+
+    @GetMapping("/analytics/overview")
+    public ReportsAnalyticsView analyticsOverview(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to
+    ) {
+        staff.requireStaff();
+        return reports.analytics(from, to);
     }
 
     @GetMapping("/reports/{type}")

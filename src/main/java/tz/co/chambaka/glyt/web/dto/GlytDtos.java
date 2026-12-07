@@ -450,6 +450,30 @@ public final class GlytDtos {
             long openIssues
     ) {}
 
+    public record NamedCount(String label, long count) {}
+
+    public record NamedAmount(String label, long amountMinor) {}
+
+    public record DayPoint(String date, long bookings, long revenueMinor) {}
+
+    /** Chart-ready analytics for the Reports console. */
+    public record ReportsAnalyticsView(
+            String from,
+            String to,
+            String currency,
+            long bookingsTotal,
+            long paidRevenueMinor,
+            long openExceptions,
+            long bagsInCustody,
+            List<DayPoint> bookingsTrend,
+            List<NamedCount> channelBookings,
+            List<NamedAmount> channelRevenue,
+            List<NamedCount> bagStatus,
+            List<NamedCount> exceptionTypes,
+            List<NamedCount> paymentStatus,
+            List<NamedAmount> partnerRevenue
+    ) {}
+
     public record SearchHit(
             String type,
             String id,

@@ -246,6 +246,34 @@ class ReportServiceTest {
     // ---- errors ----
 
     @Test
+    void analyticsReturnsEmptySeriesForQuietPeriod() {
+        when(bookings.findAll()).thenReturn(List.of());
+        when(payments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+        when(bags.findAll()).thenReturn(List.of());
+        when(exceptions.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+
+        var view = service.analytics("2026-01-01", "2026-01-03");
+
+        assertThat(view.from()).isEqualTo("2026-01-01");
+        assertThat(view.to()).isEqualTo("2026-01-03");
+        assertThat(view.bookingsTrend()).hasSize(3);
+        assertThat(view.bookingsTotal()).isZero();
+        assertThat(view.channelBookings()).isEmpty();
+    }
+
+    @Test
+    void custodyAndPaymentsReportTypesAreRecognised() {
+        when(bags.findAll()).thenReturn(List.of(bag(1, BagStatus.STORED, "2026-01-05T10:00:00Z")));
+        when(payments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+        when(bookings.findAll()).thenReturn(List.of());
+        assertThat(lines(service.csv("custody", null, null, null, null))[0]).isEqualTo("status,bags");
+        assertThat(lines(service.csv("payments", null, null, null, null))[0])
+                .startsWith("payment_id,booking,provider,status");
+        assertThat(lines(service.csv("partners", null, null, null, null))[0])
+                .startsWith("partner,bookings,paid_bookings");
+    }
+
+    @Test
     void unknownReportTypeIsRejected() {
         ApiException ex = ServiceTestData.expectApi(() -> service.csv("bogus", null, null, null, null));
         assertThat(ex.status()).isEqualTo(HttpStatus.BAD_REQUEST);
