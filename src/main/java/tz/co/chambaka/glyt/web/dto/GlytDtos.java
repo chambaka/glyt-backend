@@ -516,6 +516,31 @@ public final class GlytDtos {
 
     public record PublicTrack(String bagCode, String status, String lastUpdated, List<TimelineStep> timeline, PickupView pickup) {}
 
+    /**
+     * Public Lost &amp; Found report. {@code path} is {@code GOLYT} or {@code NON_GOLYT}.
+     * {@code honeypot} must be blank (bots fill hidden fields).
+     */
+    public record LostAndFoundRequest(
+            String path,
+            String fullName,
+            String phone,
+            String email,
+            String lastSeenLocation,
+            String bagDescription,
+            String photoNote,
+            String details,
+            Boolean consent,
+            String honeypot,
+            String bagCode,
+            String bookingNumber,
+            String travelDate,
+            String airlineFlight,
+            String arrivalDate,
+            String hotelName
+    ) {}
+
+    public record LostAndFoundResponse(String caseNumber, String message) {}
+
     public record CustomerRegisterRequest(
             String fullName,
             String email,

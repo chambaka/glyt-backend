@@ -69,6 +69,20 @@ public class EmailMessageComposer {
                             + "— GoLyt",
                     "GOLYT_SUPPORT_TICKET"
             );
+            case "LOST_AND_FOUND_SUBMITTED" -> new ComposedEmail(
+                    "GoLyt Lost & Found " + text(payload, "caseNumber", ""),
+                    "A Lost & Found report was submitted.\n\n"
+                            + "Case: " + text(payload, "caseNumber", "") + "\n"
+                            + "Path: " + text(payload, "path", "") + "\n"
+                            + "Reporter: " + text(payload, "fullName", "") + "\n"
+                            + "Email: " + text(payload, "email", "") + "\n"
+                            + "Phone: " + text(payload, "phone", "") + "\n"
+                            + "Priority: " + text(payload, "priority", "") + "\n"
+                            + "Bag matched: " + text(payload, "bagMatched", "false") + "\n\n"
+                            + "Open the case in the GoLyt CX desk.\n\n"
+                            + "— GoLyt",
+                    "GOLYT_LOST_AND_FOUND"
+            );
             case "PAYMENT_RECEIPT" -> new ComposedEmail(
                     "GoLyt payment receipt " + text(payload, "receiptNumber", ""),
                     "Payment received.\n\n"

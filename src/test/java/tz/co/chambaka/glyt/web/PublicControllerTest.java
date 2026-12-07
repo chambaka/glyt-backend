@@ -10,10 +10,13 @@ import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.KnownTourOperatorService;
+import tz.co.chambaka.glyt.service.LostAndFoundService;
 import tz.co.chambaka.glyt.service.PublicTrackService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.LostAndFoundRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.LostAndFoundResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PickupView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PublicTrack;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.TimelineStep;
@@ -22,6 +25,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,6 +40,8 @@ class PublicControllerTest {
     KnownHotelService hotels;
     @Mock
     KnownTourOperatorService tourOperators;
+    @Mock
+    LostAndFoundService lostAndFound;
     @InjectMocks
     PublicController controller;
 
@@ -122,5 +129,16 @@ class PublicControllerTest {
         );
         when(tourOperators.listPublic()).thenReturn(rows);
         assertThat(controller.tourOperators()).isSameAs(rows);
+    }
+
+    @Test
+    void lostAndFoundDelegatesToService() {
+        LostAndFoundRequest request = new LostAndFoundRequest(
+                "GOLYT", "Ada", "+255700000000", "ada@example.com", "KIA", "Blue suitcase",
+                null, "Left at desk", true, null, "BG-1", null, "2026-12-01", null, null, null
+        );
+        LostAndFoundResponse response = new LostAndFoundResponse("CX-000001", "ok");
+        when(lostAndFound.submit(any(LostAndFoundRequest.class), isNull())).thenReturn(response);
+        assertThat(controller.submitLostAndFound(request, null)).isSameAs(response);
     }
 }

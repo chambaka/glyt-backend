@@ -1,19 +1,25 @@
 package tz.co.chambaka.glyt.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tz.co.chambaka.glyt.domain.enums.FlightCorridor;
 import tz.co.chambaka.glyt.service.KnownFlightService;
 import tz.co.chambaka.glyt.service.KnownHotelService;
 import tz.co.chambaka.glyt.service.KnownTourOperatorService;
+import tz.co.chambaka.glyt.service.LostAndFoundService;
 import tz.co.chambaka.glyt.service.PublicTrackService;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownFlightView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownHotelView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.KnownTourOperatorView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.LostAndFoundRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.LostAndFoundResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PublicTrack;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.TimelineStep;
 
@@ -27,17 +33,20 @@ public class PublicController {
     private final KnownFlightService flights;
     private final KnownHotelService hotels;
     private final KnownTourOperatorService tourOperators;
+    private final LostAndFoundService lostAndFound;
 
     public PublicController(
             PublicTrackService tracking,
             KnownFlightService flights,
             KnownHotelService hotels,
-            KnownTourOperatorService tourOperators
+            KnownTourOperatorService tourOperators,
+            LostAndFoundService lostAndFound
     ) {
         this.tracking = tracking;
         this.flights = flights;
         this.hotels = hotels;
         this.tourOperators = tourOperators;
+        this.lostAndFound = lostAndFound;
     }
 
     @GetMapping("/api/v1/public/track/{code}/{token}")
@@ -64,6 +73,22 @@ public class PublicController {
     @GetMapping("/api/v1/public/tour-operators")
     public List<KnownTourOperatorView> tourOperators() {
         return tourOperators.listPublic();
+    }
+
+    @PostMapping("/api/v1/public/lost-and-found")
+    public LostAndFoundResponse submitLostAndFound(@RequestBody LostAndFoundRequest request, HttpServletRequest http) {
+        return lostAndFound.submit(request, clientIp(http));
+    }
+
+    private static String clientIp(HttpServletRequest http) {
+        if (http == null) {
+            return null;
+        }
+        String forwarded = http.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return http.getRemoteAddr();
     }
 
     @GetMapping(value = "/track/{code}/{token}", produces = MediaType.TEXT_HTML_VALUE)

@@ -46,15 +46,20 @@ class BagLabelServiceTest {
     private BagLabelService service;
     private UserAccount actor;
 
+    /** Minimal valid 1×1 PNG so composite artwork can ImageIO.read mocks. */
+    private static final byte[] TINY_PNG = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    );
+
     @BeforeEach
     void setUp() {
-        service = new BagLabelService(labels, codes, staff, qr);
+        service = new BagLabelService(labels, codes, staff, qr, TestFixtures.appProperties());
         actor = TestFixtures.staff(Role.ADMIN, "HQ");
         actor.setId(3L);
         when(staff.account()).thenReturn(actor);
         AtomicInteger seq = new AtomicInteger(0);
         when(codes.next("bag", "BG-", 6)).thenAnswer(inv -> "BG-" + String.format("%06d", seq.incrementAndGet()));
-        when(qr.encodePayload(any())).thenReturn(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0, 1, 2, 3});
+        when(qr.encodePayload(any())).thenReturn(TINY_PNG);
         when(labels.saveAll(anyList())).thenAnswer(inv -> {
             List<BagLabel> saved = inv.getArgument(0);
             long id = 1;
@@ -73,16 +78,31 @@ class BagLabelServiceTest {
 
     @Test
     void allocateCreatesUnusedBatch() {
+        when(labels.findMaxBatchIdMatching(any())).thenReturn(Optional.empty());
+
         BagLabelBatchView batch = service.allocate(new AllocateBagLabelsRequest(3));
 
         assertThat(batch.count()).isEqualTo(3);
         assertThat(batch.codes()).containsExactly("BG-000001", "BG-000002", "BG-000003");
-        assertThat(batch.batchId()).isNotBlank();
+        assertThat(batch.batchId()).matches("\\d{8}001");
         ArgumentCaptor<List<BagLabel>> saved = ArgumentCaptor.forClass(List.class);
         verify(labels).saveAll(saved.capture());
         assertThat(saved.getValue()).allMatch(label -> label.getStatus() == BagLabelStatus.UNUSED);
         assertThat(saved.getValue()).allMatch(label -> label.getCreatedBy().equals(3L));
         assertThat(saved.getValue()).allMatch(label -> batch.batchId().equals(label.getBatchId()));
+    }
+
+    @Test
+    void allocateIncrementsDailyBatchSequence() {
+        when(labels.findMaxBatchIdMatching(any())).thenAnswer(inv -> {
+            String pattern = inv.getArgument(0);
+            String day = pattern.replace("%", "");
+            return Optional.of(day + "002");
+        });
+
+        BagLabelBatchView batch = service.allocate(new AllocateBagLabelsRequest(1));
+
+        assertThat(batch.batchId()).matches("\\d{8}003");
     }
 
     @Test
@@ -148,8 +168,15 @@ class BagLabelServiceTest {
             assertThat(zip.getNextEntry().getName()).isEqualTo("BG-000002.png");
             assertThat(zip.getNextEntry()).isNull();
         }
-        verify(qr).encodePayload("golyt:BG-000001");
-        verify(qr).encodePayload("golyt:BG-000002");
+        verify(qr).encodePayload("http://localhost:8080/#/lost-and-found?bag=BG-000001");
+        verify(qr).encodePayload("http://localhost:8080/#/lost-and-found?bag=BG-000002");
+        verify(qr, org.mockito.Mockito.times(2)).encodePayload(any());
+    }
+
+    @Test
+    void publicLostAndFoundUrlUsesOpsBase() {
+        assertThat(service.publicLostAndFoundUrl("BG-9"))
+                .isEqualTo("http://localhost:8080/#/lost-and-found?bag=BG-9");
     }
 
     @Test

@@ -31,4 +31,6 @@ public interface SupportCaseRepository extends JpaRepository<SupportCase, Long> 
     List<SupportCase> findOverdue(@Param("now") Instant now, @Param("closed") Collection<CaseStatus> closed);
 
     Optional<SupportCase> findByCaseNumberIgnoreCase(String caseNumber);
+
+    List<SupportCase> findByCategoryIgnoreCaseOrderByUpdatedAtDesc(String category);
 }

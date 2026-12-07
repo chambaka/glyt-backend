@@ -26,4 +26,7 @@ public interface BagLabelRepository extends JpaRepository<BagLabel, Long> {
     List<BagLabel> findByBatchIdAndStatusOrderByCodeAsc(String batchId, BagLabelStatus status);
 
     List<BagLabel> findTop100ByOrderByCreatedAtDesc();
+
+    @Query("select max(l.batchId) from BagLabel l where l.batchId like :pattern")
+    Optional<String> findMaxBatchIdMatching(@Param("pattern") String pattern);
 }

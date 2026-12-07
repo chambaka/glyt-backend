@@ -108,6 +108,7 @@ public class CxService {
             case "unassigned" -> cases.findByOwnerIsNullOrderByUpdatedAtDesc();
             case "overdue" -> cases.findOverdue(Instant.now(), CLOSED);
             case "critical" -> cases.findByPriorityAndStatusNotInOrderByUpdatedAtDesc(Priority.CRITICAL, CLOSED);
+            case "lost" -> cases.findByCategoryIgnoreCaseOrderByUpdatedAtDesc("LOST_AND_FOUND");
             default -> cases.findAllByOrderByUpdatedAtDesc();
         };
         return rows.stream().map(this::toSummary).toList();

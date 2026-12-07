@@ -10,6 +10,8 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 public class GlytApplication {
 
     public static void main(String[] args) {
+        // Label artwork / QR compositing must work without a display (Docker, CI).
+        System.setProperty("java.awt.headless", "true");
         SpringApplication.run(GlytApplication.class, args);
     }
 }
