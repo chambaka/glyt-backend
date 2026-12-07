@@ -91,11 +91,6 @@ public class LostAndFoundService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Consent is required to submit a Lost & Found report.");
         }
 
-        String path = Texts.required(request.path(), "Path").trim().toUpperCase(Locale.ROOT);
-        if (!"GOLYT".equals(path) && !"NON_GOLYT".equals(path)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Path must be GOLYT or NON_GOLYT.");
-        }
-
         String fullName = cleanRequired(request.fullName(), "Full name", 120);
         String phone = cleanRequired(request.phone(), "Phone", 40);
         String email = cleanRequired(request.email(), "Email", 160).toLowerCase(Locale.ROOT);
@@ -118,30 +113,38 @@ public class LostAndFoundService {
         String arrivalDate = cleanOptional(request.arrivalDate(), 32);
         String hotelName = cleanOptional(request.hotelName(), 160);
 
-        if ("NON_GOLYT".equals(path)) {
-            Texts.required(airlineFlight, "Airline / flight number");
-            Texts.required(arrivalDate, "Arrival date");
+        // One form for everyone; path is derived for CX triage labels (legacy clients may still send GOLYT/NON_GOLYT).
+        String requestedPath = Texts.optional(request.path());
+        String path;
+        if (requestedPath != null) {
+            path = requestedPath.trim().toUpperCase(Locale.ROOT);
+            if (!"GOLYT".equals(path) && !"NON_GOLYT".equals(path) && !"UNIFIED".equals(path)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Path must be UNIFIED, GOLYT, or NON_GOLYT.");
+            }
+        } else {
+            path = "UNIFIED";
+        }
+        if ("UNIFIED".equals(path)) {
+            path = (bagCode != null || bookingNumber != null) ? "GOLYT" : "NON_GOLYT";
         }
 
         enforceRateLimit(email, clientIp);
 
         Bag matchedBag = null;
         Booking matchedBooking = null;
-        if ("GOLYT".equals(path)) {
-            if (bagCode != null) {
-                matchedBag = bags.findByCodeIgnoreCase(bagCode).orElse(null);
-            }
-            if (bookingNumber != null) {
-                matchedBooking = bookings.findByBookingNumberIgnoreCase(bookingNumber).orElse(null);
-            }
-            if (matchedBag != null && matchedBooking == null) {
-                matchedBooking = matchedBag.getBooking();
-            }
-            if (matchedBag == null && matchedBooking != null) {
-                var linked = bags.findByBookingId(matchedBooking.getId());
-                if (!linked.isEmpty()) {
-                    matchedBag = linked.getFirst();
-                }
+        if (bagCode != null) {
+            matchedBag = bags.findByCodeIgnoreCase(bagCode).orElse(null);
+        }
+        if (bookingNumber != null) {
+            matchedBooking = bookings.findByBookingNumberIgnoreCase(bookingNumber).orElse(null);
+        }
+        if (matchedBag != null && matchedBooking == null) {
+            matchedBooking = matchedBag.getBooking();
+        }
+        if (matchedBag == null && matchedBooking != null) {
+            var linked = bags.findByBookingId(matchedBooking.getId());
+            if (!linked.isEmpty()) {
+                matchedBag = linked.getFirst();
             }
         }
 
@@ -244,17 +247,14 @@ public class LostAndFoundService {
         if (photoNote != null) {
             sb.append("Photo note: ").append(photoNote).append("\n");
         }
-        if ("GOLYT".equals(path)) {
-            sb.append("Bag code provided: ").append(nullToDash(bagCode))
-                    .append(bagMatched ? " (matched)" : "").append("\n");
-            sb.append("Booking number provided: ").append(nullToDash(bookingNumber))
-                    .append(bookingMatched ? " (matched)" : "").append("\n");
-            sb.append("Travel date: ").append(nullToDash(travelDate)).append("\n");
-        } else {
-            sb.append("Airline / flight: ").append(nullToDash(airlineFlight)).append("\n");
-            sb.append("Arrival date: ").append(nullToDash(arrivalDate)).append("\n");
-            sb.append("Hotel / stay: ").append(nullToDash(hotelName)).append("\n");
-        }
+        sb.append("Bag code provided: ").append(nullToDash(bagCode))
+                .append(bagMatched ? " (matched)" : "").append("\n");
+        sb.append("Booking number provided: ").append(nullToDash(bookingNumber))
+                .append(bookingMatched ? " (matched)" : "").append("\n");
+        sb.append("Travel date: ").append(nullToDash(travelDate)).append("\n");
+        sb.append("Airline / flight: ").append(nullToDash(airlineFlight)).append("\n");
+        sb.append("Arrival date: ").append(nullToDash(arrivalDate)).append("\n");
+        sb.append("Hotel / stay: ").append(nullToDash(hotelName)).append("\n");
         if (details != null) {
             sb.append("Details: ").append(details).append("\n");
         }

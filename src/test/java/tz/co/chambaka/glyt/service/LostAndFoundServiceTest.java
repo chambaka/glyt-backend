@@ -91,8 +91,8 @@ class LostAndFoundServiceTest {
     }
 
     @Test
-    void nonGolytPathCreatesNormalPriorityCase() {
-        LostAndFoundResponse response = service.submit(nonGolytRequest(), "10.0.0.1");
+    void unifiedWithoutBagCodesCreatesNormalPriorityCase() {
+        LostAndFoundResponse response = service.submit(unifiedRequest(), "10.0.0.1");
 
         assertThat(response.caseNumber()).isEqualTo("CX-000042");
         ArgumentCaptor<SupportCase> caseCaptor = ArgumentCaptor.forClass(SupportCase.class);
@@ -101,7 +101,6 @@ class LostAndFoundServiceTest {
         assertThat(saved.getPriority()).isEqualTo(Priority.NORMAL);
         assertThat(saved.getDescription()).contains("NON_GOLYT").contains("KQ 480").contains("Park Hyatt");
         verify(caseBags, never()).save(any());
-        verify(bags, never()).findByCodeIgnoreCase(any());
     }
 
     @Test
@@ -135,26 +134,26 @@ class LostAndFoundServiceTest {
     }
 
     @Test
-    void nonGolytRequiresFlight() {
+    void unifiedAcceptsOptionalTravelFields() {
         LostAndFoundRequest request = new LostAndFoundRequest(
-                "NON_GOLYT", "Ada Lovelace", "+255700000001", "ada@example.com", "hotel",
-                "Black duffel", null, null, true, null, null, null, null, null, "2026-12-01", "Park Hyatt"
+                "UNIFIED", "Ada Lovelace", "+255700000001", "ada@example.com", "hotel",
+                "Black duffel", null, null, true, null, null, null, null, null, null, "Park Hyatt"
         );
-        assertThatThrownBy(() -> service.submit(request, "1.1.1.1"))
-                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.status()).isEqualTo(HttpStatus.BAD_REQUEST));
+        LostAndFoundResponse response = service.submit(request, "1.1.1.1");
+        assertThat(response.caseNumber()).isEqualTo("CX-000042");
     }
 
     private LostAndFoundRequest golytRequest(String bagCode, String bookingNumber) {
         return new LostAndFoundRequest(
-                "GOLYT", "Ada Lovelace", "+255700000001", "ada@example.com", "KIA",
+                "UNIFIED", "Ada Lovelace", "+255700000001", "ada@example.com", "KIA",
                 "Blue hard-shell with red ribbon", null, "Seen near check-in", true, null,
                 bagCode, bookingNumber, "2026-12-01", null, null, null
         );
     }
 
-    private LostAndFoundRequest nonGolytRequest() {
+    private LostAndFoundRequest unifiedRequest() {
         return new LostAndFoundRequest(
-                "NON_GOLYT", "Ada Lovelace", "+255700000001", "ada@example.com", "ZNZ",
+                "UNIFIED", "Ada Lovelace", "+255700000001", "ada@example.com", "ZNZ",
                 "Black duffel", "Photo on phone", "No GoLyt label", true, null,
                 null, null, null, "KQ 480", "2026-12-01", "Park Hyatt"
         );

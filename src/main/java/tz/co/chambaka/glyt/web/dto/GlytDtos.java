@@ -517,8 +517,8 @@ public final class GlytDtos {
     public record PublicTrack(String bagCode, String status, String lastUpdated, List<TimelineStep> timeline, PickupView pickup) {}
 
     /**
-     * Public Lost &amp; Found report. {@code path} is {@code GOLYT} or {@code NON_GOLYT}.
-     * {@code honeypot} must be blank (bots fill hidden fields).
+     * Public Lost &amp; Found report. {@code path} may be {@code UNIFIED} (preferred),
+     * or legacy {@code GOLYT} / {@code NON_GOLYT}. {@code honeypot} must be blank.
      */
     public record LostAndFoundRequest(
             String path,
