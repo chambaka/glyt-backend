@@ -17,7 +17,9 @@ import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BookingRepository;
 import tz.co.chambaka.glyt.repo.CustomerRepository;
+import tz.co.chambaka.glyt.repo.PartnerPasswordResetTokenRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
+import tz.co.chambaka.glyt.repo.PartnerUserRepository;
 import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
 import tz.co.chambaka.glyt.service.PhotoService.StoredFile;
@@ -55,6 +57,8 @@ public class PartnerService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PartnerRepository partners;
+    private final PartnerUserRepository partnerUsers;
+    private final PartnerPasswordResetTokenRepository resetTokens;
     private final BookingRepository bookings;
     private final CustomerRepository customers;
     private final QuotationRepository quotations;
@@ -70,6 +74,8 @@ public class PartnerService {
 
     public PartnerService(
             PartnerRepository partners,
+            PartnerUserRepository partnerUsers,
+            PartnerPasswordResetTokenRepository resetTokens,
             BookingRepository bookings,
             CustomerRepository customers,
             QuotationRepository quotations,
@@ -84,6 +90,8 @@ public class PartnerService {
             ObjectMapper json
     ) {
         this.partners = partners;
+        this.partnerUsers = partnerUsers;
+        this.resetTokens = resetTokens;
         this.bookings = bookings;
         this.customers = customers;
         this.quotations = quotations;
@@ -264,6 +272,23 @@ public class PartnerService {
         partner.setTokenVersion(partner.getTokenVersion() + 1);
         partners.save(partner);
         return toView(partner);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        staff.require(Role.ADMIN);
+        Partner partner = requirePartner(id);
+        long bookingCount = bookings.countByPartnerId(id);
+        if (bookingCount > 0) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Cannot delete " + partner.getLegalName() + ": "
+                            + bookingCount + " booking(s) still reference it. Disable instead."
+            );
+        }
+        resetTokens.deleteByPartnerId(id);
+        partnerUsers.deleteByPartnerId(id);
+        partners.delete(partner);
     }
 
     @Transactional

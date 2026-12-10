@@ -9,4 +9,6 @@ public interface PartnerUserRepository extends JpaRepository<PartnerUser, Long> 
     Optional<PartnerUser> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    void deleteByPartnerId(Long partnerId);
 }

@@ -64,6 +64,8 @@ class PartnerServiceTest {
     private static final String GOOD_PASSWORD = "Golyt#2026Partner";
 
     @Mock PartnerRepository partners;
+    @Mock PartnerUserRepository partnerUsers;
+    @Mock PartnerPasswordResetTokenRepository resetTokens;
     @Mock BookingRepository bookings;
     @Mock CustomerRepository customers;
     @Mock QuotationRepository quotations;
@@ -84,15 +86,16 @@ class PartnerServiceTest {
         JwtService jwt = new JwtService(TestFixtures.appProperties());
         auth = new PartnerAuthService(
                 partners,
-                mock(PartnerUserRepository.class),
-                mock(PartnerPasswordResetTokenRepository.class),
+                partnerUsers,
+                resetTokens,
                 passwords,
                 jwt,
                 TestFixtures.appProperties(),
                 mock(NotificationService.class)
         );
         service = new PartnerService(
-                partners, bookings, customers, quotations, payments, pricing, auth, bookingViews, codes, passwords, staff, objects, new ObjectMapper()
+                partners, partnerUsers, resetTokens, bookings, customers, quotations, payments, pricing, auth,
+                bookingViews, codes, passwords, staff, objects, new ObjectMapper()
         );
         when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
         when(passwords.encode(anyString())).thenReturn("ENCODED");
@@ -448,6 +451,22 @@ class PartnerServiceTest {
         assertThat(disabled.status()).isEqualTo("DISABLED");
         assertThat(disabled.active()).isFalse();
         assertThat(partner.getTokenVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void deleteRemovesPartnerWithoutBookings() {
+        when(bookings.countByPartnerId(9L)).thenReturn(0L);
+        service.delete(9L);
+        verify(resetTokens).deleteByPartnerId(9L);
+        verify(partnerUsers).deleteByPartnerId(9L);
+        verify(partners).delete(partner);
+    }
+
+    @Test
+    void deleteBlockedWhenPartnerHasBookings() {
+        when(bookings.countByPartnerId(9L)).thenReturn(2L);
+        api(() -> service.delete(9L), HttpStatus.CONFLICT, "Disable instead");
+        verify(partners, never()).delete(any(Partner.class));
     }
 
     @Test

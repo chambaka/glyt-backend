@@ -60,6 +60,12 @@ class PartnerControllerTest {
     }
 
     @Test
+    void deleteDelegates() {
+        assertThat(controller.delete(9L).getStatusCode().value()).isEqualTo(204);
+        verify(partners).delete(9L);
+    }
+
+    @Test
     void assignRateDelegates() {
         PartnerAssignRateRequest request = new PartnerAssignRateRequest(7000L, "USD");
         when(partners.assignRate(9L, request)).thenReturn(view);

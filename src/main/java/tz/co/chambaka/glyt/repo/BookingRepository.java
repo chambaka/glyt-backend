@@ -11,5 +11,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByPartnerIdOrderByCreatedAtDesc(Long partnerId);
 
+    long countByPartnerId(Long partnerId);
+
     Optional<Booking> findByBookingNumberIgnoreCase(String bookingNumber);
 }
