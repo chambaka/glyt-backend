@@ -4,6 +4,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.PartnerUser;
 import tz.co.chambaka.glyt.domain.enums.PartnerLicenceStatus;
@@ -19,15 +20,18 @@ public class PartnerSeeder implements CommandLineRunner {
     private static final long BRD_PARTNER_RATE = 7565L;
     private static final String DEMO_PASSWORD = "Golyt#2026";
 
+    private final AppProperties properties;
     private final PartnerRepository partners;
     private final PartnerUserRepository partnerUsers;
     private final PasswordEncoder passwords;
 
     public PartnerSeeder(
+            AppProperties properties,
             PartnerRepository partners,
             PartnerUserRepository partnerUsers,
             PasswordEncoder passwords
     ) {
+        this.properties = properties;
         this.partners = partners;
         this.partnerUsers = partnerUsers;
         this.passwords = passwords;
@@ -35,6 +39,9 @@ public class PartnerSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        if (!properties.seed().enabled()) {
+            return;
+        }
         Partner demo = ensurePartner(
                 "partner@golyt.co.tz",
                 "GoLyt Demo Partner Ltd",

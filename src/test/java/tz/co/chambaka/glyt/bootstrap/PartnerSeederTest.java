@@ -6,12 +6,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.PartnerUser;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.PartnerUserRole;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
 import tz.co.chambaka.glyt.repo.PartnerUserRepository;
+import tz.co.chambaka.glyt.support.TestFixtures;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +36,29 @@ class PartnerSeederTest {
     @Mock
     PasswordEncoder passwords;
 
+    private static AppProperties props(boolean seedEnabled) {
+        var base = TestFixtures.appProperties();
+        return new AppProperties(
+                base.jwt(),
+                base.cors(),
+                base.storage(),
+                base.ops(),
+                new AppProperties.Seed(seedEnabled),
+                base.mail(),
+                base.payments(),
+                base.geofence()
+        );
+    }
+
+    @Test
+    void skipsWhenSeedDisabled() throws Exception {
+        new PartnerSeeder(props(false), partners, partnerUsers, passwords).run();
+
+        verify(partners, never()).findByEmailIgnoreCase(anyString());
+        verify(partners, never()).save(any());
+        verify(partnerUsers, never()).save(any());
+    }
+
     @Test
     void skipsPartnerSaveWhenEmailsAlreadyExistButStillSeedsUsers() throws Exception {
         Partner existing = new Partner();
@@ -45,7 +70,7 @@ class PartnerSeederTest {
         when(passwords.encode("Golyt#2026")).thenReturn("HASH");
         when(partnerUsers.save(any(PartnerUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        new PartnerSeeder(partners, partnerUsers, passwords).run();
+        new PartnerSeeder(props(true), partners, partnerUsers, passwords).run();
 
         verify(partners, never()).save(any());
         verify(partnerUsers, times(2)).save(any(PartnerUser.class));
@@ -65,7 +90,7 @@ class PartnerSeederTest {
         when(partnerUsers.existsByEmailIgnoreCase(anyString())).thenReturn(false);
         when(partnerUsers.save(any(PartnerUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        new PartnerSeeder(partners, partnerUsers, passwords).run();
+        new PartnerSeeder(props(true), partners, partnerUsers, passwords).run();
 
         ArgumentCaptor<Partner> saved = ArgumentCaptor.forClass(Partner.class);
         verify(partners, times(2)).save(saved.capture());
