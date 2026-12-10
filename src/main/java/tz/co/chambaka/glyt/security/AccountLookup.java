@@ -5,7 +5,6 @@ import org.springframework.transaction.annotation.Transactional;
 import tz.co.chambaka.glyt.domain.CustomerAccount;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.UserAccount;
-import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.CustomerAccountRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
@@ -49,7 +48,7 @@ public class AccountLookup {
             Partner partner = partners.findById(parsed.id()).orElse(null);
             if (partner == null
                     || !partner.isActive()
-                    || partner.getStatus() != PartnerStatus.APPROVED
+                    || !partner.getStatus().canLogin()
                     || partner.getTokenVersion() != parsed.tokenVersion()) {
                 return null;
             }

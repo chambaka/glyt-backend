@@ -97,7 +97,7 @@ public class PartnerAuthService {
         if (!partner.isActive() || partner.getStatus() == PartnerStatus.DISABLED) {
             throw new ApiException(HttpStatus.FORBIDDEN, "This partner account is disabled.");
         }
-        if (partner.getStatus() != PartnerStatus.APPROVED) {
+        if (!partner.getStatus().canLogin()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "This partner account is awaiting approval.");
         }
     }
@@ -106,7 +106,7 @@ public class PartnerAuthService {
     public MessageResponse forgot(String email) {
         String token = partners.findByEmailIgnoreCase(email == null ? "" : email.trim())
                 .filter(Partner::isActive)
-                .filter(partner -> partner.getStatus() == PartnerStatus.APPROVED)
+                .filter(partner -> partner.getStatus().canLogin())
                 .map(this::issueEmailReset)
                 .orElse(null);
         return new MessageResponse(GENERIC, properties.mail().exposeResetToken() ? token : null);
@@ -133,6 +133,7 @@ public class PartnerAuthService {
         return PartnerService.toView(requirePartner());
     }
 
+    /** Login-level access: APPROVED (licence onboarding) or ACTIVATED (full portal). */
     public Partner requirePartner() {
         AuthUser principal = CurrentUser.get();
         if (principal.role() != Role.PARTNER) {
@@ -140,8 +141,18 @@ public class PartnerAuthService {
         }
         Partner partner = partners.findById(principal.id())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Sign in to continue."));
-        if (!partner.isActive() || partner.getStatus() != PartnerStatus.APPROVED) {
+        if (!partner.isActive() || !partner.getStatus().canLogin()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "This partner account is not active.");
+        }
+        return partner;
+    }
+
+    /** Full portal access after business-licence approval. */
+    public Partner requireActivatedPartner() {
+        Partner partner = requirePartner();
+        if (!partner.getStatus().isActivated()) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Upload your business licence and wait for GoLyt activation before using this feature.");
         }
         return partner;
     }

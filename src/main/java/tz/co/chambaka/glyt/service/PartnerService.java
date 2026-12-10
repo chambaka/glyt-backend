@@ -5,11 +5,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.PaymentTransaction;
 import tz.co.chambaka.glyt.domain.Quotation;
+import tz.co.chambaka.glyt.domain.UserAccount;
+import tz.co.chambaka.glyt.domain.enums.PartnerLicenceStatus;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BookingRepository;
@@ -17,18 +20,22 @@ import tz.co.chambaka.glyt.repo.CustomerRepository;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
 import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
+import tz.co.chambaka.glyt.service.PhotoService.StoredFile;
+import tz.co.chambaka.glyt.storage.ObjectStore;
 import tz.co.chambaka.glyt.web.ApiException;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAssignRateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCreateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCustomerView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerDashboardView;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerLicenceRejectRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerProfileUpdateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PaymentView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.QuotationView;
 
+import java.io.IOException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -40,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class PartnerService {
@@ -57,6 +65,7 @@ public class PartnerService {
     private final CodeGenerator codes;
     private final PasswordEncoder passwords;
     private final StaffContext staff;
+    private final ObjectStore objects;
     private final ObjectMapper json;
 
     public PartnerService(
@@ -71,6 +80,7 @@ public class PartnerService {
             CodeGenerator codes,
             PasswordEncoder passwords,
             StaffContext staff,
+            ObjectStore objects,
             ObjectMapper json
     ) {
         this.partners = partners;
@@ -84,6 +94,7 @@ public class PartnerService {
         this.codes = codes;
         this.passwords = passwords;
         this.staff = staff;
+        this.objects = objects;
         this.json = json;
     }
 
@@ -116,9 +127,14 @@ public class PartnerService {
         if (request.currency() != null && !request.currency().isBlank()) {
             partner.setCurrency(request.currency().trim().toUpperCase(Locale.ROOT));
         }
-        PartnerStatus status = parseStatus(request.status(), PartnerStatus.APPROVED);
+        PartnerStatus status = parseStatus(request.status(), PartnerStatus.ACTIVATED);
         partner.setStatus(status);
         partner.setActive(status != PartnerStatus.DISABLED);
+        if (status == PartnerStatus.ACTIVATED) {
+            partner.setLicenceStatus(PartnerLicenceStatus.APPROVED);
+        } else {
+            partner.setLicenceStatus(PartnerLicenceStatus.NONE);
+        }
         partners.save(partner);
         return toView(partner);
     }
@@ -131,6 +147,7 @@ public class PartnerService {
         partner.setPasswordHash(passwords.encode(Texts.password(request.password(), partner.getEmail(), partner.getLegalName())));
         partner.setReferralCode(generateReferralCode());
         partner.setStatus(PartnerStatus.PENDING);
+        partner.setLicenceStatus(PartnerLicenceStatus.NONE);
         partner.setActive(true);
         partners.save(partner);
         return toView(partner);
@@ -140,6 +157,98 @@ public class PartnerService {
     public PartnerView approve(Long id) {
         staff.require(Role.ADMIN);
         Partner partner = requirePartner(id);
+        partner.setStatus(PartnerStatus.APPROVED);
+        partner.setActive(true);
+        if (partner.getLicenceStatus() == null) {
+            partner.setLicenceStatus(PartnerLicenceStatus.NONE);
+        }
+        partners.save(partner);
+        return toView(partner);
+    }
+
+    @Transactional
+    public PartnerView uploadLicence(MultipartFile file) {
+        Partner partner = auth.requirePartner();
+        if (partner.getStatus() != PartnerStatus.APPROVED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Business licence upload is only available after partner approval and before activation.");
+        }
+        if (file == null || file.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A business licence file is required.");
+        }
+        String contentType = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
+        String ext = licenceExtensionFor(contentType, file.getOriginalFilename());
+        String key = "partners/" + partner.getId() + "/licence-" + UUID.randomUUID() + "." + ext;
+        try {
+            objects.put(key, file.getBytes(), contentType.isBlank() ? "application/octet-stream" : contentType);
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The licence file could not be saved.");
+        }
+        partner.setLicenceObjectKey(key);
+        String original = file.getOriginalFilename();
+        partner.setLicenceFileName(original == null || original.isBlank() ? "licence." + ext : original);
+        partner.setLicenceContentType(contentType.isBlank() ? "application/octet-stream" : contentType);
+        partner.setLicenceUploadedAt(Instant.now());
+        partner.setLicenceStatus(PartnerLicenceStatus.SUBMITTED);
+        partner.setLicenceRejectionReason(null);
+        partner.setLicenceReviewedAt(null);
+        partner.setLicenceReviewedBy(null);
+        partners.save(partner);
+        return toView(partner);
+    }
+
+    @Transactional(readOnly = true)
+    public StoredFile loadOwnLicence() {
+        Partner partner = auth.requirePartner();
+        return loadLicenceFile(partner);
+    }
+
+    @Transactional(readOnly = true)
+    public StoredFile loadLicenceForAdmin(Long id) {
+        staff.require(Role.ADMIN);
+        return loadLicenceFile(requirePartner(id));
+    }
+
+    @Transactional
+    public PartnerView approveLicence(Long id) {
+        staff.require(Role.ADMIN);
+        UserAccount actor = staff.account();
+        Partner partner = requirePartner(id);
+        if (partner.getStatus() != PartnerStatus.APPROVED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Only APPROVED partners can be activated via licence review.");
+        }
+        if (partner.getLicenceObjectKey() == null || partner.getLicenceObjectKey().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Partner has not uploaded a business licence yet.");
+        }
+        partner.setLicenceStatus(PartnerLicenceStatus.APPROVED);
+        partner.setLicenceRejectionReason(null);
+        partner.setLicenceReviewedAt(Instant.now());
+        partner.setLicenceReviewedBy(actor.getFullName());
+        partner.setStatus(PartnerStatus.ACTIVATED);
+        partner.setActive(true);
+        partners.save(partner);
+        return toView(partner);
+    }
+
+    @Transactional
+    public PartnerView rejectLicence(Long id, PartnerLicenceRejectRequest request) {
+        staff.require(Role.ADMIN);
+        UserAccount actor = staff.account();
+        Partner partner = requirePartner(id);
+        if (partner.getStatus() != PartnerStatus.APPROVED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Licence rejection applies to APPROVED partners awaiting activation.");
+        }
+        String reason = Texts.required(request == null ? null : request.reason(), "Rejection reason");
+        if (reason.length() > 1000) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Rejection reason must be at most 1000 characters.");
+        }
+        if (partner.getLicenceObjectKey() == null || partner.getLicenceObjectKey().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Partner has not uploaded a business licence yet.");
+        }
+        partner.setLicenceStatus(PartnerLicenceStatus.REJECTED);
+        partner.setLicenceRejectionReason(reason);
+        partner.setLicenceReviewedAt(Instant.now());
+        partner.setLicenceReviewedBy(actor.getFullName());
         partner.setStatus(PartnerStatus.APPROVED);
         partner.setActive(true);
         partners.save(partner);
@@ -192,7 +301,7 @@ public class PartnerService {
 
     @Transactional(readOnly = true)
     public List<BookingView> myBookings() {
-        Partner partner = auth.requirePartner();
+        Partner partner = auth.requireActivatedPartner();
         return bookings.findByPartnerIdOrderByCreatedAtDesc(partner.getId()).stream()
                 .map(booking -> bookingViews.getBooking(booking.getId()))
                 .toList();
@@ -200,7 +309,7 @@ public class PartnerService {
 
     @Transactional(readOnly = true)
     public PartnerDashboardView dashboard() {
-        Partner partner = auth.requirePartner();
+        Partner partner = auth.requireActivatedPartner();
         List<Booking> rows = bookings.findByPartnerIdOrderByCreatedAtDesc(partner.getId());
         long bookingCount = rows.size();
         long bagEstimate = rows.stream()
@@ -223,7 +332,7 @@ public class PartnerService {
 
     @Transactional(readOnly = true)
     public List<PartnerCustomerView> myCustomers() {
-        Partner partner = auth.requirePartner();
+        Partner partner = auth.requireActivatedPartner();
         Map<Long, PartnerCustomerView> distinct = new LinkedHashMap<>();
         for (Booking booking : bookings.findByPartnerIdOrderByCreatedAtDesc(partner.getId())) {
             Customer customer = booking.getCustomer();
@@ -242,7 +351,7 @@ public class PartnerService {
 
     @Transactional(readOnly = true)
     public List<PaymentView> myPayments() {
-        Partner partner = auth.requirePartner();
+        Partner partner = auth.requireActivatedPartner();
         return payments.findByBookingPartnerIdOrderByCreatedAtDesc(partner.getId()).stream()
                 .map(PartnerService::toPaymentView)
                 .toList();
@@ -305,7 +414,7 @@ public class PartnerService {
 
     @Transactional
     public BookingView createBooking(PartnerBookingRequestAdapter request) {
-        Partner partner = auth.requirePartner();
+        Partner partner = auth.requireActivatedPartner();
         if (!Boolean.TRUE.equals(request.termsAccepted())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You must accept the terms to create a booking.");
         }
@@ -397,7 +506,7 @@ public class PartnerService {
             return null;
         }
         return partners.findByReferralCodeIgnoreCase(code.trim())
-                .filter(partner -> partner.getStatus() == PartnerStatus.APPROVED && partner.isActive())
+                .filter(partner -> partner.getStatus().isActivated() && partner.isActive())
                 .map(Partner::getReferralCode)
                 .orElse(null);
     }
@@ -492,6 +601,10 @@ public class PartnerService {
     }
 
     static PartnerView toView(Partner partner) {
+        PartnerLicenceStatus licenceStatus = partner.getLicenceStatus() == null
+                ? PartnerLicenceStatus.NONE
+                : partner.getLicenceStatus();
+        boolean licenceOnFile = partner.getLicenceObjectKey() != null && !partner.getLicenceObjectKey().isBlank();
         return new PartnerView(
                 partner.getId(),
                 partner.getLegalName(),
@@ -509,9 +622,49 @@ public class PartnerService {
                 partner.getWholesaleRateMinor(),
                 partner.getCurrency(),
                 partner.isActive(),
+                licenceStatus.name(),
+                partner.getLicenceFileName(),
+                partner.getLicenceContentType(),
+                partner.getLicenceUploadedAt() == null ? null : partner.getLicenceUploadedAt().toString(),
+                partner.getLicenceRejectionReason(),
+                partner.getLicenceReviewedAt() == null ? null : partner.getLicenceReviewedAt().toString(),
+                partner.getLicenceReviewedBy(),
+                licenceOnFile,
                 partner.getCreatedAt().toString(),
                 partner.getUpdatedAt().toString()
         );
+    }
+
+    private StoredFile loadLicenceFile(Partner partner) {
+        if (partner.getLicenceObjectKey() == null || partner.getLicenceObjectKey().isBlank()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No business licence is on file for this partner.");
+        }
+        String contentType = partner.getLicenceContentType() == null || partner.getLicenceContentType().isBlank()
+                ? "application/octet-stream"
+                : partner.getLicenceContentType();
+        return new StoredFile(objects.get(partner.getLicenceObjectKey()), contentType);
+    }
+
+    private static String licenceExtensionFor(String contentType, String filename) {
+        if (contentType.contains("pdf")) {
+            return "pdf";
+        }
+        if (contentType.contains("png")) {
+            return "png";
+        }
+        if (contentType.contains("jpeg") || contentType.contains("jpg")) {
+            return "jpg";
+        }
+        if (filename != null) {
+            int dot = filename.lastIndexOf('.');
+            if (dot > 0 && dot < filename.length() - 1) {
+                String ext = filename.substring(dot + 1).toLowerCase(Locale.ROOT);
+                if (ext.equals("pdf") || ext.equals("png") || ext.equals("jpg") || ext.equals("jpeg")) {
+                    return ext.equals("jpeg") ? "jpg" : ext;
+                }
+            }
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, "Business licence must be PDF, JPEG, or PNG.");
     }
 
     private QuotationView toQuote(Quotation quotation) {

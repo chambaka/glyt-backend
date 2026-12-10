@@ -1,14 +1,20 @@
 package tz.co.chambaka.glyt.web;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import tz.co.chambaka.glyt.service.PartnerAuthService;
 import tz.co.chambaka.glyt.service.PartnerService;
 import tz.co.chambaka.glyt.service.PartnerService.PartnerBookingRequestAdapter;
+import tz.co.chambaka.glyt.service.PhotoService.StoredFile;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.BookingView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.ForgotRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.LoginRequest;
@@ -65,6 +71,24 @@ public class PartnerPortalController {
     @PutMapping("/me")
     public PartnerView updateMe(@RequestBody PartnerProfileUpdateRequest request) {
         return partners.updateProfile(request);
+    }
+
+    @PostMapping(value = "/me/licence", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PartnerView uploadLicence(@RequestPart("file") MultipartFile file) {
+        return partners.uploadLicence(file);
+    }
+
+    @GetMapping("/me/licence/file")
+    public ResponseEntity<byte[]> downloadOwnLicence() {
+        PartnerView view = auth.me();
+        StoredFile file = partners.loadOwnLicence();
+        String filename = view.licenceFileName() == null || view.licenceFileName().isBlank()
+                ? "licence"
+                : view.licenceFileName();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename.replace("\"", "") + "\"")
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .body(file.bytes());
     }
 
     @GetMapping("/dashboard")

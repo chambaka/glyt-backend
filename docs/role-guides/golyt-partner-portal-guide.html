@@ -360,7 +360,7 @@
         <h3>Partners do</h3>
         <ul>
           <li>Self-register (or wait for Admin create)</li>
-          <li>Sign in after APPROVED</li>
+          <li>Sign in after APPROVED; full access after ACTIVATED</li>
           <li>Create bookings for travellers</li>
           <li>Pay the partner rate via Card/CRDB or mobile money</li>
           <li>Share booking / tracking guidance with guests</li>
@@ -391,7 +391,7 @@
   <section class="part-divider">
     <div class="letter">01</div>
     <h2>Register and login</h2>
-    <p>PENDING until Admin approves — then sign in at #/partner.</p>
+    <p>PENDING → Admin APPROVED (login + licence upload) → licence review → ACTIVATED full portal.</p>
   </section>
 
   <section class="page">
@@ -406,15 +406,16 @@
     <ol>
       <li>Open the GoLyt website and navigate to <code>#/partner</code>.</li>
       <li>Complete self-registration: legal name, country, contact person, email, password.</li>
-      <li>Status is <code>PENDING</code> until an Admin sets you to <strong>APPROVED</strong> (optional referral code). Business Partner rate is under Ops → Configuration → Pricing.</li>
+      <li>Status is <code>PENDING</code> until Admin sets <strong>APPROVED</strong> (login + business-licence upload only). After licence approval you become <strong>ACTIVATED</strong> with full portal access. Business Partner rate is under Ops → Configuration → Pricing (or per-partner Assign rate).</li>
       <li>Alternatively, Admin creates the partner under Ops → Partners and shares credentials.</li>
       <li>Sign in at <code>#/partner</code> with email/password.</li>
     </ol>
     <table class="grid">
       <tr><th>Partner status</th><th>Meaning</th><th>What you can do</th></tr>
-      <tr><td><code>PENDING</code></td><td>Registration received</td><td>Wait for Admin approval</td></tr>
-      <tr><td><code>APPROVED</code></td><td>Active Business Partner</td><td>Login, book, pay at Business Partner pricing</td></tr>
-      <tr><td><code>DISABLED</code></td><td>Deactivated by Admin</td><td>Cannot book — contact GoLyt</td></tr>
+      <tr><td><code>PENDING</code></td><td>Registration received</td><td>Wait for Admin partner approval</td></tr>
+      <tr><td><code>APPROVED</code></td><td>Identity approved</td><td>Login and upload / re-upload business licence only</td></tr>
+      <tr><td><code>ACTIVATED</code></td><td>Licence approved</td><td>Full portal: book, pay, customers, reports</td></tr>
+      <tr><td><code>DISABLED</code></td><td>Deactivated by Admin</td><td>Cannot login — contact GoLyt</td></tr>
     </table>
     <div class="callout">
       Change the demo password before production use. Do not share partner credentials across agencies.
@@ -540,6 +541,7 @@
         <h3>Common issues</h3>
         <ul>
           <li><strong>Cannot login:</strong> still PENDING or DISABLED — contact GoLyt Admin</li>
+          <li><strong>Can login but cannot book:</strong> still APPROVED — upload licence and wait for ACTIVATED</li>
           <li><strong>Retail price showing:</strong> not logged into portal</li>
           <li><strong>Traveller charged at desk:</strong> booking not OPEN — finish Pay</li>
           <li><strong>Wrong hotel:</strong> escalate amendment via CX / Admin after dispatch rules apply</li>

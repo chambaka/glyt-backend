@@ -73,7 +73,7 @@ class PartnerSeederTest {
         assertThat(rows).extracting(Partner::getEmail)
                 .containsExactlyInAnyOrder("partner@golyt.co.tz", "ops@chamaeleon-reisen.de");
         Partner demo = rows.stream().filter(p -> p.getEmail().startsWith("partner@")).findFirst().orElseThrow();
-        assertThat(demo.getStatus()).isEqualTo(PartnerStatus.APPROVED);
+        assertThat(demo.getStatus()).isEqualTo(PartnerStatus.ACTIVATED);
         assertThat(demo.getReferralCode()).isEqualTo("GOLYT-REF");
         assertThat(demo.getWholesaleRateMinor()).isEqualTo(7565L);
         assertThat(demo.getPasswordHash()).isEqualTo("HASH");

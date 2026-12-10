@@ -143,7 +143,7 @@ class AccountLookupTest {
     // ---- partners ----
 
     @Test
-    void partnerLoadsApprovedActiveAccount() {
+    void partnerLoadsApprovedOrActivatedActiveAccount() {
         Partner partner = new Partner();
         partner.setId(9L);
         partner.setEmail("partner@golyt.co.tz");
@@ -154,8 +154,11 @@ class AccountLookupTest {
         when(partners.findById(9L)).thenReturn(Optional.of(partner));
 
         AuthUser loaded = lookup().load(new AuthUser(9L, "old", "old", Role.PARTNER, null, 1, false));
-
         assertThat(loaded).isEqualTo(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner", Role.PARTNER, null, 1, false));
+
+        partner.setStatus(PartnerStatus.ACTIVATED);
+        assertThat(lookup().load(new AuthUser(9L, "old", "old", Role.PARTNER, null, 1, false)))
+                .isEqualTo(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner", Role.PARTNER, null, 1, false));
         verifyNoInteractions(users, customers);
     }
 

@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import tz.co.chambaka.glyt.domain.enums.PartnerLicenceStatus;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 
 import java.time.Instant;
@@ -64,6 +65,31 @@ public class Partner {
 
     @Column(nullable = false, length = 3)
     private String currency = "USD";
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "licence_status", nullable = false, length = 20)
+    private PartnerLicenceStatus licenceStatus = PartnerLicenceStatus.NONE;
+
+    @Column(name = "licence_object_key", length = 512)
+    private String licenceObjectKey;
+
+    @Column(name = "licence_file_name", length = 255)
+    private String licenceFileName;
+
+    @Column(name = "licence_content_type", length = 120)
+    private String licenceContentType;
+
+    @Column(name = "licence_uploaded_at")
+    private Instant licenceUploadedAt;
+
+    @Column(name = "licence_rejection_reason", length = 1000)
+    private String licenceRejectionReason;
+
+    @Column(name = "licence_reviewed_at")
+    private Instant licenceReviewedAt;
+
+    @Column(name = "licence_reviewed_by", length = 160)
+    private String licenceReviewedBy;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;

@@ -6,6 +6,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.PartnerUser;
+import tz.co.chambaka.glyt.domain.enums.PartnerLicenceStatus;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.PartnerUserRole;
 import tz.co.chambaka.glyt.repo.PartnerRepository;
@@ -79,7 +80,8 @@ public class PartnerSeeder implements CommandLineRunner {
             partner.setEmail(email);
             partner.setPhone(phone);
             partner.setRegistrationDetails(details);
-            partner.setStatus(PartnerStatus.APPROVED);
+            partner.setStatus(PartnerStatus.ACTIVATED);
+            partner.setLicenceStatus(PartnerLicenceStatus.APPROVED);
             partner.setReferralCode(referral);
             partner.setWholesaleRateMinor(BRD_PARTNER_RATE);
             partner.setCurrency("USD");

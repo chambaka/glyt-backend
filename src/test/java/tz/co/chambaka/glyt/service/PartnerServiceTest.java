@@ -16,6 +16,8 @@ import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.Quotation;
+import tz.co.chambaka.glyt.domain.UserAccount;
+import tz.co.chambaka.glyt.domain.enums.PartnerLicenceStatus;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
 import tz.co.chambaka.glyt.domain.enums.Role;
 import tz.co.chambaka.glyt.repo.BookingRepository;
@@ -27,6 +29,7 @@ import tz.co.chambaka.glyt.repo.PaymentTransactionRepository;
 import tz.co.chambaka.glyt.repo.QuotationRepository;
 import tz.co.chambaka.glyt.security.AuthUser;
 import tz.co.chambaka.glyt.security.JwtService;
+import tz.co.chambaka.glyt.storage.ObjectStore;
 import tz.co.chambaka.glyt.support.ServiceTestData;
 import tz.co.chambaka.glyt.support.TestFixtures;
 import tz.co.chambaka.glyt.web.ApiException;
@@ -35,6 +38,7 @@ import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAssignRateRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerAuthResponse;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerBookingRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerCreateRequest;
+import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerLicenceRejectRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerRegisterRequest;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.PartnerView;
 import tz.co.chambaka.glyt.web.dto.GlytDtos.QuotationView;
@@ -69,6 +73,7 @@ class PartnerServiceTest {
     @Mock CodeGenerator codes;
     @Mock PasswordEncoder passwords;
     @Mock StaffContext staff;
+    @Mock ObjectStore objects;
 
     private PartnerAuthService auth;
     private PartnerService service;
@@ -87,7 +92,7 @@ class PartnerServiceTest {
                 mock(NotificationService.class)
         );
         service = new PartnerService(
-                partners, bookings, customers, quotations, payments, pricing, auth, bookingViews, codes, passwords, staff, new ObjectMapper()
+                partners, bookings, customers, quotations, payments, pricing, auth, bookingViews, codes, passwords, staff, objects, new ObjectMapper()
         );
         when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
         when(passwords.encode(anyString())).thenReturn("ENCODED");
@@ -108,9 +113,12 @@ class PartnerServiceTest {
         when(customers.findByPassportNumberIgnoreCaseAndNationalityIgnoreCase(anyString(), anyString()))
                 .thenReturn(Optional.empty());
 
-        partner = approvedPartner(9L);
+        partner = activatedPartner(9L);
         when(partners.findById(9L)).thenReturn(Optional.of(partner));
         when(partners.findByEmailIgnoreCase("partner@golyt.co.tz")).thenReturn(Optional.of(partner));
+        UserAccount admin = new UserAccount();
+        admin.setFullName("Admin Desk");
+        when(staff.account()).thenReturn(admin);
     }
 
     @AfterEach
@@ -118,7 +126,21 @@ class PartnerServiceTest {
         ServiceTestData.clearAuth();
     }
 
+    private static Partner activatedPartner(long id) {
+        Partner row = basePartner(id);
+        row.setStatus(PartnerStatus.ACTIVATED);
+        row.setLicenceStatus(PartnerLicenceStatus.APPROVED);
+        return row;
+    }
+
     private static Partner approvedPartner(long id) {
+        Partner row = basePartner(id);
+        row.setStatus(PartnerStatus.APPROVED);
+        row.setLicenceStatus(PartnerLicenceStatus.NONE);
+        return row;
+    }
+
+    private static Partner basePartner(long id) {
         Partner row = new Partner();
         row.setId(id);
         row.setLegalName("Demo Partner Ltd");
@@ -126,7 +148,6 @@ class PartnerServiceTest {
         row.setContactPerson("Partner Desk");
         row.setEmail("partner@golyt.co.tz");
         row.setPhone("+255700000010");
-        row.setStatus(PartnerStatus.APPROVED);
         row.setReferralCode("GOLYT-REF");
         row.setWholesaleRateMinor(7565L);
         row.setCurrency("USD");
@@ -256,11 +277,14 @@ class PartnerServiceTest {
     }
 
     @Test
-    void loginIssuesPartnerJwtForApprovedPartner() {
+    void loginIssuesPartnerJwtForApprovedOrActivatedPartner() {
         PartnerAuthResponse response = auth.login("partner@golyt.co.tz", GOOD_PASSWORD);
         assertThat(response.token()).isNotBlank();
         assertThat(response.partner().email()).isEqualTo("partner@golyt.co.tz");
         assertThat(response.partner().referralCode()).isEqualTo("GOLYT-REF");
+
+        partner.setStatus(PartnerStatus.APPROVED);
+        assertThat(auth.login("partner@golyt.co.tz", GOOD_PASSWORD).partner().status()).isEqualTo("APPROVED");
 
         partner.setStatus(PartnerStatus.PENDING);
         api(() -> auth.login("partner@golyt.co.tz", GOOD_PASSWORD), HttpStatus.FORBIDDEN, "awaiting approval");
@@ -278,7 +302,7 @@ class PartnerServiceTest {
         partner.setStatus(PartnerStatus.DISABLED);
         api(() -> auth.login("partner@golyt.co.tz", GOOD_PASSWORD), HttpStatus.FORBIDDEN, "disabled");
 
-        partner.setStatus(PartnerStatus.APPROVED);
+        partner.setStatus(PartnerStatus.ACTIVATED);
         when(passwords.matches("bad", "ENCODED")).thenReturn(false);
         api(() -> auth.login("partner@golyt.co.tz", "bad"), HttpStatus.UNAUTHORIZED, "not correct");
     }
@@ -324,7 +348,7 @@ class PartnerServiceTest {
         Booking own = booking.getValue();
         own.setId(50L);
         Booking foreign = ServiceTestData.booking(99L, ServiceTestData.customer(2L));
-        Partner other = approvedPartner(8L);
+        Partner other = activatedPartner(8L);
         foreign.setPartner(other);
         when(bookings.findByPartnerIdOrderByCreatedAtDesc(9L)).thenReturn(List.of(own));
         when(bookingViews.getBooking(50L)).thenReturn(expected);
@@ -427,9 +451,12 @@ class PartnerServiceTest {
     }
 
     @Test
-    void resolveReferralCodeOnlyForApprovedPartners() {
+    void resolveReferralCodeOnlyForActivatedPartners() {
         when(partners.findByReferralCodeIgnoreCase(anyString())).thenReturn(Optional.of(partner));
         assertThat(service.resolveReferralCodeIfKnown(" golyt-ref ")).isEqualTo("GOLYT-REF");
+
+        partner.setStatus(PartnerStatus.APPROVED);
+        assertThat(service.resolveReferralCodeIfKnown("GOLYT-REF")).isNull();
 
         partner.setStatus(PartnerStatus.DISABLED);
         assertThat(service.resolveReferralCodeIfKnown("GOLYT-REF")).isNull();
@@ -437,6 +464,36 @@ class PartnerServiceTest {
         assertThat(service.resolveReferralCodeIfKnown("UNKNOWN")).isNull();
         assertThat(service.resolveReferralCodeIfKnown("  ")).isNull();
         assertThat(service.resolveReferralCodeIfKnown(null)).isNull();
+    }
+
+    @Test
+    void bookingRequiresActivatedPartner() {
+        ServiceTestData.authenticate(new AuthUser(9L, "partner@golyt.co.tz", "Demo Partner Ltd", Role.PARTNER, null, 0, false));
+        partner.setStatus(PartnerStatus.APPROVED);
+        api(() -> service.createBooking(bookingRequest(true, true)), HttpStatus.FORBIDDEN, "business licence");
+    }
+
+    @Test
+    void approveAndRejectLicence() {
+        Partner pendingLicence = approvedPartner(9L);
+        pendingLicence.setLicenceObjectKey("partners/9/licence.pdf");
+        pendingLicence.setLicenceFileName("licence.pdf");
+        pendingLicence.setLicenceStatus(PartnerLicenceStatus.SUBMITTED);
+        when(partners.findById(9L)).thenReturn(Optional.of(pendingLicence));
+
+        PartnerView activated = service.approveLicence(9L);
+        assertThat(activated.status()).isEqualTo("ACTIVATED");
+        assertThat(activated.licenceStatus()).isEqualTo("APPROVED");
+        assertThat(pendingLicence.getLicenceReviewedBy()).isEqualTo("Admin Desk");
+
+        Partner rejected = approvedPartner(9L);
+        rejected.setLicenceObjectKey("partners/9/licence.pdf");
+        rejected.setLicenceStatus(PartnerLicenceStatus.SUBMITTED);
+        when(partners.findById(9L)).thenReturn(Optional.of(rejected));
+        PartnerView view = service.rejectLicence(9L, new PartnerLicenceRejectRequest("Blurry scan"));
+        assertThat(view.status()).isEqualTo("APPROVED");
+        assertThat(view.licenceStatus()).isEqualTo("REJECTED");
+        assertThat(view.licenceRejectionReason()).isEqualTo("Blurry scan");
     }
 
     @Test

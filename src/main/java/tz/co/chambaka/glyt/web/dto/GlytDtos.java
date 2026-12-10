@@ -917,6 +917,8 @@ public final class GlytDtos {
 
     public record PartnerAssignRateRequest(Long wholesaleRateMinor, String currency) {}
 
+    public record PartnerLicenceRejectRequest(String reason) {}
+
     /** Partner self-service profile fields (email, referral code, and wholesale rate stay admin-managed). */
     public record PartnerProfileUpdateRequest(
             String displayName,
@@ -940,6 +942,14 @@ public final class GlytDtos {
             Long wholesaleRateMinor,
             String currency,
             boolean active,
+            String licenceStatus,
+            String licenceFileName,
+            String licenceContentType,
+            String licenceUploadedAt,
+            String licenceRejectionReason,
+            String licenceReviewedAt,
+            String licenceReviewedBy,
+            boolean licenceOnFile,
             String createdAt,
             String updatedAt
     ) {}
