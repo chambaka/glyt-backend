@@ -16,6 +16,7 @@ import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.Partner;
 import tz.co.chambaka.glyt.domain.Quotation;
+import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.UserAccount;
 import tz.co.chambaka.glyt.domain.enums.PartnerLicenceStatus;
 import tz.co.chambaka.glyt.domain.enums.PartnerStatus;
@@ -76,26 +77,29 @@ class PartnerServiceTest {
     @Mock PasswordEncoder passwords;
     @Mock StaffContext staff;
     @Mock ObjectStore objects;
+    @Mock NotificationService notifications;
 
     private PartnerAuthService auth;
     private PartnerService service;
     private Partner partner;
+    private AppProperties properties;
 
     @BeforeEach
     void setUp() {
-        JwtService jwt = new JwtService(TestFixtures.appProperties());
+        properties = TestFixtures.appProperties();
+        JwtService jwt = new JwtService(properties);
         auth = new PartnerAuthService(
                 partners,
                 partnerUsers,
                 resetTokens,
                 passwords,
                 jwt,
-                TestFixtures.appProperties(),
+                properties,
                 mock(NotificationService.class)
         );
         service = new PartnerService(
                 partners, partnerUsers, resetTokens, bookings, customers, quotations, payments, pricing, auth,
-                bookingViews, codes, passwords, staff, objects, new ObjectMapper()
+                bookingViews, codes, passwords, staff, objects, notifications, properties, new ObjectMapper()
         );
         when(pricing.require()).thenReturn(TestFixtures.pricingSettings());
         when(passwords.encode(anyString())).thenReturn("ENCODED");
@@ -264,6 +268,24 @@ class PartnerServiceTest {
         assertThat(view.active()).isTrue();
         assertThat(view.referralCode()).startsWith("P-");
         verify(staff, never()).require(any());
+        verify(notifications).enqueue(
+                org.mockito.ArgumentMatchers.eq("EMAIL"),
+                org.mockito.ArgumentMatchers.eq("self@example.co.tz"),
+                org.mockito.ArgumentMatchers.eq("PARTNER_WELCOME"),
+                org.mockito.ArgumentMatchers.contains("Self Serve")
+        );
+    }
+
+    @Test
+    void createDoesNotSendWelcomeEmail() {
+        when(partners.existsByEmailIgnoreCase("new@example.co.tz")).thenReturn(false);
+        when(partners.existsByReferralCodeIgnoreCase(anyString())).thenReturn(false);
+
+        service.create(new PartnerCreateRequest(
+                "New Partner", "KE", "Desk", "new@example.co.tz", "+255711000222",
+                "Reg", "Secure#Pass99!!", null, null, null, null));
+
+        verify(notifications, never()).enqueue(anyString(), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -504,6 +526,12 @@ class PartnerServiceTest {
         assertThat(activated.status()).isEqualTo("ACTIVATED");
         assertThat(activated.licenceStatus()).isEqualTo("APPROVED");
         assertThat(pendingLicence.getLicenceReviewedBy()).isEqualTo("Admin Desk");
+        verify(notifications).enqueue(
+                org.mockito.ArgumentMatchers.eq("EMAIL"),
+                org.mockito.ArgumentMatchers.eq("partner@golyt.co.tz"),
+                org.mockito.ArgumentMatchers.eq("PARTNER_ACTIVATED"),
+                org.mockito.ArgumentMatchers.contains("GOLYT-REF")
+        );
 
         Partner rejected = approvedPartner(9L);
         rejected.setLicenceObjectKey("partners/9/licence.pdf");

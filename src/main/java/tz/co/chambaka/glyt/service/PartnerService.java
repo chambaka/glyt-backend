@@ -1,11 +1,14 @@
 package tz.co.chambaka.glyt.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import tz.co.chambaka.glyt.config.AppProperties;
 import tz.co.chambaka.glyt.domain.Booking;
 import tz.co.chambaka.glyt.domain.Customer;
 import tz.co.chambaka.glyt.domain.Partner;
@@ -70,6 +73,8 @@ public class PartnerService {
     private final PasswordEncoder passwords;
     private final StaffContext staff;
     private final ObjectStore objects;
+    private final NotificationService notifications;
+    private final AppProperties properties;
     private final ObjectMapper json;
 
     public PartnerService(
@@ -87,6 +92,8 @@ public class PartnerService {
             PasswordEncoder passwords,
             StaffContext staff,
             ObjectStore objects,
+            NotificationService notifications,
+            AppProperties properties,
             ObjectMapper json
     ) {
         this.partners = partners;
@@ -103,6 +110,8 @@ public class PartnerService {
         this.passwords = passwords;
         this.staff = staff;
         this.objects = objects;
+        this.notifications = notifications;
+        this.properties = properties;
         this.json = json;
     }
 
@@ -158,6 +167,7 @@ public class PartnerService {
         partner.setLicenceStatus(PartnerLicenceStatus.NONE);
         partner.setActive(true);
         partners.save(partner);
+        enqueuePartnerEmail(partner, "PARTNER_WELCOME");
         return toView(partner);
     }
 
@@ -235,6 +245,7 @@ public class PartnerService {
         partner.setStatus(PartnerStatus.ACTIVATED);
         partner.setActive(true);
         partners.save(partner);
+        enqueuePartnerEmail(partner, "PARTNER_ACTIVATED");
         return toView(partner);
     }
 
@@ -658,6 +669,31 @@ public class PartnerService {
                 partner.getCreatedAt().toString(),
                 partner.getUpdatedAt().toString()
         );
+    }
+
+    private void enqueuePartnerEmail(Partner partner, String templateCode) {
+        ObjectNode payload = json.createObjectNode();
+        payload.put("name", partner.getContactPerson() == null ? "" : partner.getContactPerson());
+        payload.put("legalName", partner.getLegalName() == null ? "" : partner.getLegalName());
+        payload.put("portalUrl", partnerPortalUrl());
+        payload.put("referralCode", partner.getReferralCode() == null ? "" : partner.getReferralCode());
+        payload.put("supportHint", supportHint());
+        notifications.enqueue("EMAIL", partner.getEmail(), templateCode, payload.toString());
+    }
+
+    private String partnerPortalUrl() {
+        String base = properties.ops() == null || properties.ops().publicBaseUrl() == null
+                ? ""
+                : properties.ops().publicBaseUrl().replaceAll("/$", "");
+        if (!StringUtils.hasText(base)) {
+            return "https://golyt.co.tz/#/partner";
+        }
+        return base + "/#/partner";
+    }
+
+    private String supportHint() {
+        String phone = properties.ops() == null ? null : properties.ops().pickupPhone();
+        return StringUtils.hasText(phone) ? " on " + phone.trim() : "";
     }
 
     private StoredFile loadLicenceFile(Partner partner) {

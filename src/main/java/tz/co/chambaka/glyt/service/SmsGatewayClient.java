@@ -100,8 +100,20 @@ public class SmsGatewayClient {
         if (StringUtils.hasText(properties.emailProvider())) {
             payload.put("provider", properties.emailProvider().trim());
         }
+        if (looksLikeHtml(body)) {
+            payload.put("isHtml", true);
+        }
         payload.put("credentials", credentials);
         return post(payload, email, tag, "EMAIL");
+    }
+
+    private static boolean looksLikeHtml(String body) {
+        if (!StringUtils.hasText(body)) {
+            return false;
+        }
+        String trimmed = body.stripLeading();
+        return trimmed.regionMatches(true, 0, "<!DOCTYPE", 0, 9)
+                || trimmed.regionMatches(true, 0, "<html", 0, 5);
     }
 
     private Map<String, Object> basePayload(

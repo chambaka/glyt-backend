@@ -218,6 +218,21 @@ class SmsGatewayClientTest {
         assertThat(body.path("client").asText()).isEqualTo("golyt");
         assertThat(body.path("credentials").path("password").asText()).isEqualTo("mail-pass");
         assertThat(body.path("credentials").path("username").asText()).isEqualTo("api");
+        assertThat(body.path("isHtml").isMissingNode() || body.path("isHtml").isNull()).isTrue();
+    }
+
+    @Test
+    void queueEmailSetsIsHtmlForHtmlDocuments() throws Exception {
+        assertThat(client(true, "secret", "").queueEmail(
+                "partner@example.com",
+                "Welcome",
+                "<!DOCTYPE html><html><body><p>Hello</p></body></html>",
+                "GOLYT_PARTNER_WELCOME",
+                "welcome-1"
+        )).isTrue();
+        JsonNode body = sentJson();
+        assertThat(body.path("isHtml").asBoolean()).isTrue();
+        assertThat(body.path("body").asText()).startsWith("<!DOCTYPE html>");
     }
 
     @Test

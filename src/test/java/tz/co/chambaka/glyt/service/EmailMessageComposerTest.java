@@ -18,6 +18,8 @@ class EmailMessageComposerTest {
             "PASSWORD_RESET, GOLYT_PASSWORD_RESET",
             "PASSWORD_CHANGED, GOLYT_PASSWORD_CHANGED",
             "CUSTOMER_WELCOME, GOLYT_CUSTOMER_WELCOME",
+            "PARTNER_WELCOME, GOLYT_PARTNER_WELCOME",
+            "PARTNER_ACTIVATED, GOLYT_PARTNER_ACTIVATED",
             "BOOKING_CREATED, GOLYT_BOOKING_CREATED",
             "BOOKING_CANCELLED, GOLYT_BOOKING_CANCELLED",
             "SUPPORT_TICKET_CREATED, GOLYT_SUPPORT_TICKET",
@@ -64,6 +66,54 @@ class EmailMessageComposerTest {
         assertThat(mail.subject()).containsIgnoringCase("password reset");
         assertThat(mail.body()).contains("A7K3M").contains("Ada");
         assertThat(mail.tag()).isEqualTo("GOLYT_PASSWORD_RESET");
+    }
+
+    @Test
+    void partnerWelcomeIncludesPortalAndLegalName() {
+        var mail = composer.compose("PARTNER_WELCOME", """
+                {
+                  "name":"Desk",
+                  "legalName":"Safari & Tours",
+                  "portalUrl":"https://golyt.co.tz/#/partner",
+                  "supportHint":" on +255 777 000 111"
+                }
+                """);
+        assertThat(mail.subject()).isEqualTo("Welcome to GoLyt Business Partners");
+        assertThat(mail.tag()).isEqualTo("GOLYT_PARTNER_WELCOME");
+        assertThat(mail.body())
+                .startsWith("<!DOCTYPE html>")
+                .contains("Desk")
+                .contains("Safari &amp; Tours")
+                .contains("href=\"https://golyt.co.tz/#/partner\"")
+                .contains("Open partner portal")
+                .contains("Application received")
+                .contains("on +255 777 000 111")
+                .contains("cannot book travellers yet")
+                .contains("— GoLyt");
+    }
+
+    @Test
+    void partnerActivatedIncludesReferralCode() {
+        var mail = composer.compose("PARTNER_ACTIVATED", """
+                {
+                  "name":"Desk",
+                  "legalName":"Safari Tours",
+                  "portalUrl":"https://golyt.co.tz/#/partner",
+                  "referralCode":"SAFARI-1",
+                  "supportHint":""
+                }
+                """);
+        assertThat(mail.subject()).isEqualTo("Your GoLyt partner account is activated");
+        assertThat(mail.tag()).isEqualTo("GOLYT_PARTNER_ACTIVATED");
+        assertThat(mail.body())
+                .startsWith("<!DOCTYPE html>")
+                .contains("activated on GoLyt")
+                .contains("SAFARI-1")
+                .contains("Sign in to partner portal")
+                .contains("href=\"https://golyt.co.tz/#/partner\"")
+                .contains("Activated")
+                .contains("full partner portal access")
+                .contains("— GoLyt");
     }
 
     @Test
